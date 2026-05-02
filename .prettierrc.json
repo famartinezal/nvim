@@ -1,0 +1,30 @@
+{
+  "proseWrap": "preserve",
+  "tabWidth": 2,
+  "useTabs": false,
+  "singleQuote": false,
+  "trailingComma": "none",
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "overrides": [
+    {
+      "files": "*.qmd",
+      "options": {
+        "parser": "markdown",
+        "proseWrap": "preserve",
+        "tabWidth": 2,
+        "printWidth": 80,
+        "embeddedLanguageFormatting": "off"
+      }
+    },
+    {
+      "files": "*.md",
+      "options": {
+        "parser": "markdown",
+        "proseWrap": "preserve",
+        "tabWidth": 2,
+        "printWidth": 80
+      }
+    }
+  ]
+}

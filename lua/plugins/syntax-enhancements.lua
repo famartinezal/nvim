@@ -1,0 +1,165 @@
+-- Enhanced Syntax Highlighting for Citations and Cross-References
+-- Provides syntax highlighting for LaTeX, Markdown/Quarto, and Typst citations
+
+return {
+  {
+    name = "syntax-enhancements",
+    dir = vim.fn.stdpath("config"),
+    lazy = false,
+    priority = 500,
+    dependencies = {},
+    config = function()
+      -- Define highlight groups for citations and cross-references
+      local function setup_highlight_groups()
+        -- Citation highlight groups
+        vim.api.nvim_set_hl(0, "CitationKey", { fg = "#059669", bold = true }) -- Green, bold
+        vim.api.nvim_set_hl(0, "CitationBracket", { fg = "#22C55E" }) -- Green
+        vim.api.nvim_set_hl(0, "CrossReference", { fg = "#DC2626", italic = true }) -- Red, italic
+        vim.api.nvim_set_hl(0, "ReferenceLabel", { fg = "#EA580C", underline = true }) -- Orange, underline
+        vim.api.nvim_set_hl(0, "CitationCommand", { fg = "#1D4ED8", bold = true }) -- Blue, bold
+      end
+
+      -- Setup syntax highlighting for different file types
+      local function setup_syntax_highlighting()
+        -- LaTeX syntax enhancements
+        vim.api.nvim_create_autocmd("FileType", {
+          pattern = { "tex", "latex" },
+          callback = function()
+            local buf = vim.api.nvim_get_current_buf()
+
+            -- Citation commands: \cite{key}, \citep{key}, \citet{key}, etc.
+            vim.fn.matchadd(
+              "CitationCommand",
+              "\\\\\\(cite\\|citep\\|citet\\|citealt\\|citealp\\|citeauthor\\|citeyear\\|shortcite\\)"
+            )
+            vim.fn.matchadd("CitationBracket", "{\\|}")
+            vim.fn.matchadd("CitationKey", "\\\\cite[pt]\\?{\\zs[^}]\\+\\ze}")
+
+            -- Reference commands: \ref{}, \autoref{}, \cref{}, \eqref{}
+            vim.fn.matchadd("CitationCommand", "\\\\\\(ref\\|autoref\\|cref\\|Cref\\|eqref\\|pageref\\)")
+            vim.fn.matchadd(
+              "CrossReference",
+              "\\\\\\(ref\\|autoref\\|cref\\|Cref\\|eqref\\|pageref\\){\\zs[^}]\\+\\ze}"
+            )
+
+            -- Label commands: \label{}
+            vim.fn.matchadd("CitationCommand", "\\\\label")
+            vim.fn.matchadd("ReferenceLabel", "\\\\label{\\zs[^}]\\+\\ze}")
+
+            -- Special LaTeX citation packages
+            vim.fn.matchadd("CitationCommand", "\\\\\\(textcite\\|parencite\\|footcite\\|fullcite\\|nocite\\)")
+            vim.fn.matchadd(
+              "CitationKey",
+              "\\\\\\(textcite\\|parencite\\|footcite\\|fullcite\\|nocite\\){\\zs[^}]\\+\\ze}"
+            )
+          end,
+        })
+
+        -- Markdown/Quarto syntax enhancements
+        vim.api.nvim_create_autocmd("FileType", {
+          pattern = { "markdown", "quarto", "rmd" },
+          callback = function()
+            local buf = vim.api.nvim_get_current_buf()
+
+            -- Citations: [@key], [@key1; @key2]
+            vim.fn.matchadd("CitationBracket", "\\[\\|\\]")
+            vim.fn.matchadd("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze[\\];]")
+            vim.fn.matchadd("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze\\]")
+
+            -- Cross-references: @fig-, @tbl-, @eq-, @sec-
+            vim.fn.matchadd("CrossReference", "@\\(fig\\|tbl\\|eq\\|sec\\|lst\\)-[a-zA-Z0-9_-]\\+")
+
+            -- Quarto-specific citations
+            vim.fn.matchadd("CitationKey", "@[a-zA-Z0-9_-]\\+\\ze[^a-zA-Z0-9_-]")
+
+            -- Reference links: [text](#label)
+            vim.fn.matchadd("ReferenceLabel", "(#[a-zA-Z0-9_-]\\+)")
+          end,
+        })
+
+        -- Typst syntax enhancements
+        vim.api.nvim_create_autocmd("FileType", {
+          pattern = { "typst" },
+          callback = function()
+            local buf = vim.api.nvim_get_current_buf()
+
+            -- Citations: #cite("key"), #cite(label("key"))
+            vim.fn.matchadd("CitationCommand", "#cite")
+            vim.fn.matchadd("CitationBracket", "(\\|)")
+            vim.fn.matchadd("CitationKey", '#cite(\\s*"\\zs[^"]\\+\\ze"')
+            vim.fn.matchadd("CitationKey", '#cite(\\s*label(\\s*"\\zs[^"]\\+\\ze"')
+
+            -- References: #ref(), @label
+            vim.fn.matchadd("CitationCommand", "#ref")
+            vim.fn.matchadd("CrossReference", "#ref(\\s*<\\zs[^>]\\+\\ze>")
+            vim.fn.matchadd("CrossReference", "@[a-zA-Z0-9_-]\\+")
+
+            -- Labels: #label()
+            vim.fn.matchadd("CitationCommand", "#label")
+            vim.fn.matchadd("ReferenceLabel", '#label(\\s*"\\zs[^"]\\+\\ze"')
+            vim.fn.matchadd("ReferenceLabel", "#label(\\s*<\\zs[^>]\\+\\ze>")
+
+            -- Bibliography: #bibliography()
+            vim.fn.matchadd("CitationCommand", "#bibliography")
+          end,
+        })
+      end
+
+      -- Enhanced citation detection and completion
+      local function setup_citation_features()
+        -- Custom text objects for citations
+        vim.api.nvim_create_autocmd("FileType", {
+          pattern = { "tex", "latex", "markdown", "quarto", "rmd", "typst" },
+          callback = function()
+            local buf = vim.api.nvim_get_current_buf()
+
+            -- Text object for citation keys (ic, ac for inner/around citation)
+            vim.keymap.set({ "x", "o" }, "ic", function()
+              local filetype = vim.bo.filetype
+              local patterns = {
+                tex = "\\\\cite[^{]*{\\zs[^}]*\\ze}",
+                latex = "\\\\cite[^{]*{\\zs[^}]*\\ze}",
+                markdown = "\\[@\\zs[^\\]]*\\ze\\]",
+                quarto = "\\[@\\zs[^\\]]*\\ze\\]",
+                rmd = "\\[@\\zs[^\\]]*\\ze\\]",
+                typst = '#cite(\\s*"\\zs[^"]*\\ze"',
+              }
+
+              local pattern = patterns[filetype] or patterns.markdown
+              vim.fn.search(pattern, "bc")
+              vim.cmd("normal! v")
+              vim.fn.search(pattern, "ce")
+            end, { buffer = buf, desc = "Inner citation key" })
+
+            -- Keymap to jump to bibliography from citation
+            vim.keymap.set("n", "gb", function()
+              local word = vim.fn.expand("<cword>")
+              if word and word ~= "" then
+                local bib_file = vim.fn.expand("~/Dropbox/cy_colombia/code/biblio.bib")
+                if vim.fn.filereadable(bib_file) == 1 then
+                  vim.cmd("edit " .. bib_file)
+                  vim.fn.search("@.*{" .. word)
+                  vim.notify("📚 Found citation: " .. word, vim.log.levels.INFO)
+                else
+                  vim.notify("❌ Bibliography file not found", vim.log.levels.ERROR)
+                end
+              end
+            end, { buffer = buf, desc = "Go to bibliography entry" })
+          end,
+        })
+      end
+
+      -- Set up all enhancements
+      setup_highlight_groups()
+      setup_syntax_highlighting()
+      setup_citation_features()
+
+      -- Refresh highlights when colorscheme changes
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        callback = setup_highlight_groups,
+        desc = "Refresh citation highlight groups on colorscheme change",
+      })
+
+    end,
+  },
+}

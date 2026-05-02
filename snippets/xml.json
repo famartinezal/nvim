@@ -1,0 +1,279 @@
+{
+  "XML Declaration": {
+    "prefix": "xmldecl",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+    ],
+    "description": "XML declaration with UTF-8 encoding"
+  },
+  "XML Declaration with Standalone": {
+    "prefix": "xmldeclsa",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+    ],
+    "description": "XML declaration with standalone attribute"
+  },
+  "XML Element": {
+    "prefix": "element",
+    "body": [
+      "<${1:elementName}>",
+      "\t$2",
+      "</${1:elementName}>"
+    ],
+    "description": "XML element with content"
+  },
+  "XML Self-Closing Element": {
+    "prefix": "selfclose",
+    "body": [
+      "<${1:elementName} ${2:attribute}=\"${3:value}\" />"
+    ],
+    "description": "Self-closing XML element with attribute"
+  },
+  "XML Element with Attributes": {
+    "prefix": "elemattr",
+    "body": [
+      "<${1:elementName} ${2:attribute}=\"${3:value}\">",
+      "\t$4",
+      "</${1:elementName}>"
+    ],
+    "description": "XML element with attributes and content"
+  },
+  "XML Comment": {
+    "prefix": "comment",
+    "body": [
+      "<!-- ${1:comment} -->"
+    ],
+    "description": "XML comment"
+  },
+  "XML Comment Block": {
+    "prefix": "commentblock",
+    "body": [
+      "<!--",
+      " ${1:Multi-line comment}",
+      " ${2:Additional details}",
+      "-->"
+    ],
+    "description": "Multi-line XML comment block"
+  },
+  "CDATA Section": {
+    "prefix": "cdata",
+    "body": [
+      "<![CDATA[",
+      "${1:content}",
+      "]]>"
+    ],
+    "description": "CDATA section for literal text"
+  },
+  "DOCTYPE Declaration": {
+    "prefix": "doctype",
+    "body": [
+      "<!DOCTYPE ${1:rootElement} [",
+      "\t${2:declarations}",
+      "]>"
+    ],
+    "description": "DOCTYPE declaration with internal DTD"
+  },
+  "External DOCTYPE": {
+    "prefix": "doctypeext",
+    "body": [
+      "<!DOCTYPE ${1:rootElement} SYSTEM \"${2:systemId}\">"
+    ],
+    "description": "External DOCTYPE declaration"
+  },
+  "Public DOCTYPE": {
+    "prefix": "doctypepub",
+    "body": [
+      "<!DOCTYPE ${1:rootElement} PUBLIC \"${2:publicId}\" \"${3:systemId}\">"
+    ],
+    "description": "Public DOCTYPE declaration"
+  },
+  "XML Schema Instance": {
+    "prefix": "xsi",
+    "body": [
+      "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+    ],
+    "description": "XML Schema Instance namespace declaration"
+  },
+  "Schema Location": {
+    "prefix": "schemaloc",
+    "body": [
+      "xsi:schemaLocation=\"${1:namespace} ${2:schemaLocation}\""
+    ],
+    "description": "Schema location attribute"
+  },
+  "No Namespace Schema Location": {
+    "prefix": "nonamespace",
+    "body": [
+      "xsi:noNamespaceSchemaLocation=\"${1:schemaLocation}\""
+    ],
+    "description": "No namespace schema location"
+  },
+  "Namespace Declaration": {
+    "prefix": "xmlns",
+    "body": [
+      "xmlns${1::prefix}=\"${2:namespace}\""
+    ],
+    "description": "XML namespace declaration"
+  },
+  "XSL Stylesheet": {
+    "prefix": "xslstylesheet",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+      "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">",
+      "\t${1:content}",
+      "</xsl:stylesheet>"
+    ],
+    "description": "Basic XSL stylesheet template"
+  },
+  "XSL Template": {
+    "prefix": "xsltemplate",
+    "body": [
+      "<xsl:template match=\"${1:pattern}\">",
+      "\t${2:content}",
+      "</xsl:template>"
+    ],
+    "description": "XSL template"
+  },
+  "XSL For Each": {
+    "prefix": "xslforeach",
+    "body": [
+      "<xsl:for-each select=\"${1:expression}\">",
+      "\t${2:content}",
+      "</xsl:for-each>"
+    ],
+    "description": "XSL for-each loop"
+  },
+  "XSL Value Of": {
+    "prefix": "xslvalue",
+    "body": [
+      "<xsl:value-of select=\"${1:expression}\" />"
+    ],
+    "description": "XSL value-of element"
+  },
+  "XSL If": {
+    "prefix": "xslif",
+    "body": [
+      "<xsl:if test=\"${1:condition}\">",
+      "\t${2:content}",
+      "</xsl:if>"
+    ],
+    "description": "XSL conditional statement"
+  },
+  "XSL Choose": {
+    "prefix": "xslchoose",
+    "body": [
+      "<xsl:choose>",
+      "\t<xsl:when test=\"${1:condition}\">",
+      "\t\t${2:content}",
+      "\t</xsl:when>",
+      "\t<xsl:otherwise>",
+      "\t\t${3:default}",
+      "\t</xsl:otherwise>",
+      "</xsl:choose>"
+    ],
+    "description": "XSL choose/when/otherwise statement"
+  },
+  "XML Schema Element": {
+    "prefix": "xsdelement",
+    "body": [
+      "<xs:element name=\"${1:elementName}\" type=\"${2:type}\" />"
+    ],
+    "description": "XML Schema element declaration"
+  },
+  "XML Schema Complex Type": {
+    "prefix": "xsdcomplex",
+    "body": [
+      "<xs:complexType name=\"${1:typeName}\">",
+      "\t<xs:sequence>",
+      "\t\t${2:elements}",
+      "\t</xs:sequence>",
+      "</xs:complexType>"
+    ],
+    "description": "XML Schema complex type with sequence"
+  },
+  "XML Schema Simple Type": {
+    "prefix": "xsdsimple",
+    "body": [
+      "<xs:simpleType name=\"${1:typeName}\">",
+      "\t<xs:restriction base=\"${2:baseType}\">",
+      "\t\t${3:facets}",
+      "\t</xs:restriction>",
+      "</xs:simpleType>"
+    ],
+    "description": "XML Schema simple type with restriction"
+  },
+  "XML Schema Attribute": {
+    "prefix": "xsdattribute",
+    "body": [
+      "<xs:attribute name=\"${1:attributeName}\" type=\"${2:type}\" ${3:use=\"required\"} />"
+    ],
+    "description": "XML Schema attribute declaration"
+  },
+  "SOAP Envelope": {
+    "prefix": "soapenv",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+      "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">",
+      "\t<soap:Header>",
+      "\t\t${1:headers}",
+      "\t</soap:Header>",
+      "\t<soap:Body>",
+      "\t\t${2:body}",
+      "\t</soap:Body>",
+      "</soap:Envelope>"
+    ],
+    "description": "SOAP envelope template"
+  },
+  "Maven POM Basic": {
+    "prefix": "pombasic",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+      "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"",
+      "         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
+      "         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0",
+      "         http://maven.apache.org/xsd/maven-4.0.0.xsd\">",
+      "\t<modelVersion>4.0.0</modelVersion>",
+      "\t<groupId>${1:com.example}</groupId>",
+      "\t<artifactId>${2:my-project}</artifactId>",
+      "\t<version>${3:1.0.0}</version>",
+      "\t<packaging>${4:jar}</packaging>",
+      "\t${5:content}",
+      "</project>"
+    ],
+    "description": "Basic Maven POM.xml template"
+  },
+  "Maven Dependency": {
+    "prefix": "dependency",
+    "body": [
+      "<dependency>",
+      "\t<groupId>${1:groupId}</groupId>",
+      "\t<artifactId>${2:artifactId}</artifactId>",
+      "\t<version>${3:version}</version>",
+      "</dependency>"
+    ],
+    "description": "Maven dependency"
+  },
+  "Web.xml Servlet": {
+    "prefix": "servlet",
+    "body": [
+      "<servlet>",
+      "\t<servlet-name>${1:servletName}</servlet-name>",
+      "\t<servlet-class>${2:servletClass}</servlet-class>",
+      "</servlet>",
+      "<servlet-mapping>",
+      "\t<servlet-name>${1:servletName}</servlet-name>",
+      "\t<url-pattern>${3:urlPattern}</url-pattern>",
+      "</servlet-mapping>"
+    ],
+    "description": "Web.xml servlet configuration"
+  },
+  "Spring Bean": {
+    "prefix": "springbean",
+    "body": [
+      "<bean id=\"${1:beanId}\" class=\"${2:className}\">",
+      "\t${3:properties}",
+      "</bean>"
+    ],
+    "description": "Spring framework bean definition"
+  }
+}

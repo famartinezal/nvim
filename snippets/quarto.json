@@ -1,0 +1,407 @@
+{
+  "qparams": {
+    "prefix": ["qparams", "params"],
+    "description": "YAML: parámetros para documento Quarto",
+    "body": [
+      "params:",
+      "  ${1:dataset}: ${2:\"data.csv\"}",
+      "  ${3:threshold}: ${4:0.8}"
+    ]
+  },
+  "comment": {
+    "prefix": ["comment", "//"],
+    "description": "Comentario HTML <!-- ... -->",
+    "body": ["<!-- ${1:tu comentario} -->"]
+  },
+  "qexec": {
+    "prefix": ["qexec", "execute"],
+    "description": "YAML: opciones globales de ejecución",
+    "body": [
+      "execute:",
+      "  echo: ${1:false}",
+      "  warning: ${2:false}",
+      "  message: ${3:false}",
+      "  freeze: ${4:auto}"
+    ]
+  },
+  "qcrossref": {
+    "prefix": ["qcrossref", "crossref"],
+    "description": "YAML: configuración de referencias cruzadas",
+    "body": [
+      "crossref:",
+      "  fig-title: Figura",
+      "  tbl-title: Tabla",
+      "  eq-title: Ecuación",
+      "  fig-prefix: Figura",
+      "  tbl-prefix: Tabla",
+      "  eq-prefix: Eq.",
+      "  title-delim: \".\""
+    ]
+  },
+  "codefold_yaml": {
+    "prefix": ["codefold"],
+    "description": "YAML: plegado de código",
+    "body": [
+      "code-fold: ${1:show}",
+      "code-summary: \"${2:Mostrar/ocultar código}\""
+    ]
+  },
+  "qproject_min": {
+    "prefix": ["qproject"],
+    "description": "quarto-project.yaml mínimo",
+    "body": [
+      "project:",
+      "  type: ${1:website}",
+      "  output-dir: ${2:_site}",
+      "",
+      "format:",
+      "  html:",
+      "    theme: ${3:cosmo}",
+      "    toc: ${4:true}"
+    ]
+  },
+  "panel_tabset": {
+    "prefix": ["tabset", "paneltabset"],
+    "description": "Pestañas (panel-tabset)",
+    "body": [
+      ":::: {.panel-tabset}",
+      "",
+      "### ${1:Pestaña 1}",
+      "",
+      "${2:Contenido 1}",
+      "",
+      "### ${3:Pestaña 2}",
+      "",
+      "${4:Contenido 2}",
+      "",
+      "::::"
+    ]
+  },
+  "callout_tip": {
+    "prefix": ["calltip"],
+    "description": "Callout tipo tip",
+    "body": ["::: {.callout-tip}", "${1:Consejo o buena práctica}", ":::"]
+  },
+  "callout_warning": {
+    "prefix": ["callwarn"],
+    "description": "Callout tipo warning",
+    "body": ["::: {.callout-warning}", "${1:Advertencia importante}", ":::"]
+  },
+  "callout_caution": {
+    "prefix": ["callcaution"],
+    "description": "Callout tipo caution",
+    "body": ["::: {.callout-caution}", "${1:Usar con precaución}", ":::"]
+  },
+  "callout_important": {
+    "prefix": ["callimp"],
+    "description": "Callout tipo important",
+    "body": ["::: {.callout-important}", "${1:Punto clave o requisito}", ":::"]
+  },
+  "margin_column": {
+    "prefix": ["margin", "colmargin"],
+    "description": "Columna de margen (HTML/PDF con diseño lateral)",
+    "body": ["::: {.column-margin}", "${1:Contenido en el margen}", ":::"]
+  },
+  "aside_block": {
+    "prefix": ["aside"],
+    "description": "Bloque aside",
+    "body": [
+      "::: {.aside}",
+      "${1:Nota al margen o información adicional}",
+      ":::"
+    ]
+  },
+  "iframe_embed": {
+    "prefix": ["iframe"],
+    "description": "Incrustar iframe (HTML)",
+    "body": [
+      "<iframe src=\"${1:https://example.com}\" width=\"${2:100%}\" height=\"${3:420}\" allowfullscreen loading=\"lazy\"></iframe>"
+    ]
+  },
+  "video_embed": {
+    "prefix": ["video"],
+    "description": "Video HTML5 embebido",
+    "body": [
+      "<video src=\"${1:video.mp4}\" controls width=\"${2:100%}\" poster=\"${3:poster.png}\">",
+      "  ${4:Tu navegador no soporta el elemento video.}",
+      "</video>"
+    ]
+  },
+  "rfig": {
+    "prefix": ["rfig"],
+    "description": "Figura generada con R",
+    "body": [
+      "```{r}",
+      "#| label: fig-$1",
+      "#| fig-cap: \"$2\"",
+      "",
+      "$3",
+      "```"
+    ]
+  },
+  "include_code": {
+    "prefix": ["includecode", "incode"],
+    "description": "Incluir archivo de código con resaltado",
+    "body": [
+      "```{${1:python}}",
+      "#| code-summary: \"${2:Ver código}\"",
+      "#| code-fold: ${3:true}",
+      "#| file: ${4:script.py}",
+      "```"
+    ]
+  },
+  "include_text": {
+    "prefix": ["includetext", "inctext"],
+    "description": "Incluir texto/markdown externo",
+    "body": ["```{include}", "file: ${1:fragment.md}", "```"]
+  },
+  "fig_grid": {
+    "prefix": ["figgrid", "fig2"],
+    "description": "Cuadrícula de figuras (2 en una fila)",
+    "body": [
+      "::: {#fig-${1:label} layout-ncol=\"2\"}",
+      "",
+      "![${2:subcap 1}](${3:img1.png}){#fig-${4:sub1}}",
+      "",
+      "![${5:subcap 2}](${6:img2.png}){#fig-${7:sub2}}",
+      "",
+      "${8:Caption general}",
+      ":::"
+    ]
+  },
+  "tbl_cap_label": {
+    "prefix": ["tblcap", "tblx"],
+    "description": "Tabla con caption y label estilo Quarto",
+    "body": [
+      "| ${1:Col1} | ${2:Col2} |",
+      "|---|---|",
+      "| ${3:a} | ${4:b} |",
+      "",
+      ": ${5:Caption de la tabla} {#tbl-${6:label}}"
+    ]
+  },
+  "chunk_cache": {
+    "prefix": ["cache"],
+    "description": "Opción de cache para chunk",
+    "body": ["#| cache: ${1:true}"]
+  },
+  "chunk_figsize": {
+    "prefix": ["figsize"],
+    "description": "Opciones de tamaño de figura para chunk",
+    "body": ["#| fig-width: ${1:8}", "#| fig-height: ${2:5}"]
+  },
+  "qinclude_graphics": {
+    "prefix": ["img", "figure"],
+    "description": "Figura con atributos completos",
+    "body": [
+      "![${1:Caption}](${2:path/to/image.png}){#fig-${3:label} fig-align=\"${4:center}\" width=\"${5:80%}\"}"
+    ]
+  },
+  "qcallout_generic": {
+    "prefix": ["call"],
+    "description": "Callout genérico (tipo configurable)",
+    "body": ["::: {.callout-${1:note}}", "${2:Contenido del callout}", ":::"]
+  },
+  "qdetails": {
+    "prefix": ["details"],
+    "description": "Bloque colapsable <details>",
+    "body": [
+      "::: {.details}",
+      "### ${1:Título}",
+      "",
+      "${2:Contenido ocultable}",
+      ":::"
+    ]
+  },
+  "qcode_download": {
+    "prefix": ["codedl"],
+    "description": "Chunk con descarga del código",
+    "body": [
+      "```{${1:python}}",
+      "#| code-tools: true",
+      "#| code-links: ${2:true}",
+      "#| code-download: ${3:true}",
+      "",
+      "$4",
+      "```"
+    ]
+  },
+  "qref_see": {
+    "prefix": ["see"],
+    "description": "Texto ‘ver Figura/Tabla/Ecuación ...’ con referencia",
+    "body": ["Véase ${1:Figura} @${2:fig-mi-figura}."]
+  },
+  "sec_label": {
+    "prefix": ["seclabel"],
+    "description": "Sección con label (Quarto)",
+    "body": ["## ${1:Título} {#sec-${2:label}}", "", "$3"]
+  },
+  "blockquote": {
+    "prefix": ["quote"],
+    "description": "Bloque de cita Markdown",
+    "body": ["> ${1:Texto de la cita}", "> — ${2:Autor}"]
+  },
+  "italic_md": {
+    "prefix": ["i", "italic"],
+    "description": "Texto en cursiva *...*",
+    "body": ["*${1:texto}*"]
+  },
+  "bold_md": {
+    "prefix": ["b", "bold"],
+    "description": "Texto en negrita **...**",
+    "body": ["**${1:texto}**"]
+  },
+  "inline_code_md": {
+    "prefix": ["code", "icode"],
+    "description": "Código inline `...`",
+    "body": ["`${1:código}`"]
+  },
+  "ojs_block": {
+    "prefix": ["ojs"],
+    "description": "Observable JavaScript code block",
+    "body": ["```{ojs}", "${1:// Your Observable JavaScript code here}", "```"]
+  },
+  "ojs_variable": {
+    "prefix": ["ojsvar"],
+    "description": "Observable JavaScript variable",
+    "body": ["```{ojs}", "${1:myVariable} = ${2:42}", "```"]
+  },
+  "ojs_viewof": {
+    "prefix": ["ojsview", "viewof"],
+    "description": "Observable JavaScript viewof input",
+    "body": [
+      "```{ojs}",
+      "viewof ${1:myInput} = ${2:html`<input type=\"range\" min=0 max=100 value=50>`}",
+      "```"
+    ]
+  },
+  "ojs_d3": {
+    "prefix": ["ojsd3"],
+    "description": "Observable JavaScript D3 import",
+    "body": ["```{ojs}", "d3 = require('d3@7')", "```"]
+  },
+  "ojs_plot": {
+    "prefix": ["ojsplot"],
+    "description": "Observable JavaScript Plot visualization",
+    "body": [
+      "```{ojs}",
+      "Plot = import('https://cdn.jsdelivr.net/npm/@observablehq/plot/+esm')",
+      "```",
+      "",
+      "```{ojs}",
+      "Plot.plot({",
+      "  marks: [",
+      "    Plot.dot(${1:data}, {x: \"${2:x}\", y: \"${3:y}\"})",
+      "  ],",
+      "  width: ${4:640},",
+      "  height: ${5:400}",
+      "})",
+      "```"
+    ]
+  },
+  "ojs_inputs": {
+    "prefix": ["ojsinputs"],
+    "description": "Observable JavaScript Inputs library",
+    "body": [
+      "```{ojs}",
+      "import {${1:text, select, range}} from '@observablehq/inputs'",
+      "```"
+    ]
+  },
+  "ojs_data": {
+    "prefix": ["ojsdata"],
+    "description": "Observable JavaScript data loading",
+    "body": [
+      "```{ojs}",
+      "${1:data} = FileAttachment(\"${2:data.csv}\").csv({typed: true})",
+      "```"
+    ]
+  },
+  "ojs_reactive": {
+    "prefix": ["ojsreact"],
+    "description": "Observable JavaScript reactive cell",
+    "body": [
+      "```{ojs}",
+      "${1:result} = {",
+      "  // This cell reacts to changes in other cells",
+      "  return ${2:someVariable} * ${3:2};",
+      "}",
+      "```"
+    ]
+  },
+  "ojs_import": {
+    "prefix": ["ojsimp"],
+    "description": "Observable JavaScript import from notebook",
+    "body": [
+      "```{ojs}",
+      "import {${1:chart}} from \"${2:@d3/bar-chart}\"",
+      "```"
+    ]
+  },
+  "ojs_generator": {
+    "prefix": ["ojsgen"],
+    "description": "Observable JavaScript generator function",
+    "body": [
+      "```{ojs}",
+      "function* ${1:myGenerator}() {",
+      "  ${2:yield 1;}",
+      "  ${3:yield 2;}",
+      "}",
+      "```"
+    ]
+  },
+  "ojs_arquero": {
+    "prefix": ["ojsaq"],
+    "description": "Observable JavaScript Arquero data manipulation",
+    "body": [
+      "```{ojs}",
+      "aq = require('arquero@latest')",
+      "```",
+      "",
+      "```{ojs}",
+      "${1:filtered} = aq.from(${2:data})",
+      "  .filter(d => d.${3:column} > ${4:value})",
+      "  .derive({${5:newCol}: d => d.${6:col1} + d.${7:col2}})",
+      "```"
+    ]
+  },
+  "chunk_r_basic": {
+    "prefix": ["rchunk", "rchunk", "r"],
+    "description": "Chunk R con opciones output/echo/label (Quarto)",
+    "body": [
+      "```{r}",
+      "#| output: ${1:true}",
+      "#| echo: ${2:true}",
+      "#| label: ${3:chunk-r}",
+      "",
+      "${4:# código R aquí}",
+      "```"
+    ]
+  },
+  "chunk_py_basic": {
+    "prefix": ["pychunk", "py", "pythonchunk"],
+    "description": "Chunk Python con opciones output/echo/label (Quarto)",
+    "body": [
+      "```{python}",
+      "#| output: ${1:true}",
+      "#| echo: ${2:true}",
+      "#| label: ${3:chunk-py}",
+      "",
+      "${4:# código Python aquí}",
+      "```"
+    ]
+  },
+  "chunk_jl_basic": {
+    "prefix": ["jlchunk", "juliachunk", "jl"],
+    "description": "Chunk Julia con opciones output/echo/label (Quarto)",
+    "body": [
+      "```{julia}",
+      "#| output: ${1:true}",
+      "#| echo: ${2:true}",
+      "#| label: ${3:chunk-jl}",
+      "",
+      "${4:# código Julia aquí}",
+      "```"
+    ]
+  }
+}

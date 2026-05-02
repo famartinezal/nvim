@@ -1,0 +1,29 @@
+# Performance settings to prevent crashes
+--max-filesize=1M
+--max-columns=500
+--max-columns-preview=100
+
+# Ignore common directories and files that can cause issues
+--glob=!.git/*
+--glob=!node_modules/*
+--glob=!.venv/*
+--glob=!venv/*
+--glob=!target/*
+--glob=!build/*
+--glob=!dist/*
+--glob=!__pycache__/*
+--glob=!*.lock
+--glob=!*.log
+--glob=!*.tmp
+--glob=!*.cache
+--glob=!*.pyc
+--glob=!*.pyo
+--glob=!*.so
+--glob=!*.dylib
+--glob=!*.dll
+
+# File type restrictions
+--type-not=binary
+--type-not=image
+--type-not=video
+--type-not=audio

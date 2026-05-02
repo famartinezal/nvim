@@ -1,0 +1,56 @@
+-- Options are automatically loaded before lazy.nvim startup
+-- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
+-- Add any additional options here
+
+-- ===================================================================
+-- CLIPBOARD CONFIGURATION - System clipboard integration
+-- ===================================================================
+
+-- Enable system clipboard integration (y/p sync with system clipboard)
+vim.opt.clipboard = "unnamedplus"
+
+-- Smooth scrolling configuration
+vim.opt.smoothscroll = true
+vim.opt.scrolloff = 8 -- Keep 8 lines visible when scrolling
+
+-- Word wrap configuration
+vim.opt.wrap = true -- Enable line wrapping
+vim.opt.linebreak = true -- Break lines at word boundaries, not in middle of words
+vim.opt.breakindent = true -- Preserve indentation when wrapping
+vim.opt.showbreak = "↪ " -- Show this character at the start of wrapped lines
+vim.opt.textwidth = 0 -- Don't auto-wrap while typing (0 = disabled)
+
+-- Disable swap files to avoid annoying prompts
+vim.opt.swapfile = false
+vim.opt.updatetime = 250
+
+-- Auto-reload files when changed externally
+vim.opt.autoread = true
+
+-- Native auto-save configuration (optimized)
+vim.opt.autowrite = true -- Auto-save when switching buffers
+-- vim.opt.autowriteall = true -- Disabled - can cause performance issues
+
+-- Add vertical line at column 80
+vim.opt.colorcolumn = "80"
+
+-- Cursor mixto: bloque en Normal, barra en Insert, subrayado en Replace
+-- (requiere soporte DECSCUSR del terminal)
+vim.opt.guicursor = "n-v-c-sm:block,i-ci-ve:ver20,r-cr-o:hor20"
+
+-- Folding defaults: do NOT create folds automatically on open
+vim.o.foldmethod = "manual"
+vim.o.foldenable = false
+vim.o.foldlevel = 99
+vim.o.foldlevelstart = 99
+
+-- ===================================================================
+-- AUTO-RELOAD CONFIGURATION - No confirmation prompts
+-- ===================================================================
+
+-- Deshabilitar TODOS los prompts de recarga para OpenCode
+vim.opt.backup = false
+vim.opt.writebackup = false
+
+-- Silenciar confirmaciones de archivo
+vim.opt.shortmess:append("F")  -- No mostrar info de archivo al editar

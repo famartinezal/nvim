@@ -1,0 +1,25 @@
+- FIXED: Tmux pane targeting improved with robust fallback strategy and automatic pane creation
+- ADDED: PDF text search with ripgrep-all (rga) supporting PDF, DOCX, EPUB, and more document formats
+- FIXED: OpenCode model configuration y blink.cmp integration (COMPLETO + MEJORADO)
+  - Default model: Claude Sonnet 3.7 latest (`anthropic/claude-3.7-sonnet-latest`)
+  - Terminal usa `opencode` (lee `OPENCODE_MODEL`), sin hardcodear parámetros
+  - Config global mínima en `~/.config/opencode/config.json`: `{"model": "anthropic/claude-3.7-sonnet-latest"}`
+  - Variable `OPENCODE_MODEL` exportada en init del plugin
+  - `auto_register_cmp_sources` vuelve a incluir `{ "opencode", "buffer" }` (blink.cmp funciona)
+  - Commented out per_filetype opencode configuration in blink.lua:22-24
+  - Resolves "model_not_supported" error from GitHub Copilot provider
+  - Resolves "Requested provider opencode has not been configured" error in blink.cmp
+  - Resolves "Unrecognized key: preferences" config validation error
+  - DESHABILITADO `<leader>iA`: causaba output extraño de comandos en terminal
+  - SOLUCIONADO `<leader>ia` con comportamiento adaptativo según entorno:
+    - **En tmux**: usa `prompt()` directamente (evita enumeración de contextos que causaba output de git)
+    - **Fuera de tmux**: usa `ask()` con input interactivo y autocompletado
+    - Usa placeholder `@this` (selección si existe, si no cursor)
+    - Usa `with_opencode()` wrapper para auto-inicio si OpenCode no está corriendo
+    - Funciona en modo normal y visual
+  - Mejorado contexto `@bookmarks`: ahora silencia stderr y limita profundidad de búsqueda
+  - FORMAS DE USO:
+    - `<leader>it`: abre/cierra terminal OpenCode integrada
+    - `<leader>ia`: pregunta directa (tmux) o con popup (non-tmux)
+  - Note: "Couldn't find any opencode processes" is normal on first launch - plugin auto-starts terminal
+  - Note: @[Image #1], @[Image #2] references indicate image content not renderable in terminal

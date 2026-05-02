@@ -1,0 +1,37 @@
+% LaTeX Citation Testing Demo
+\documentclass{article}
+\begin{document}
+
+\title{Citation Test Document}
+\author{Test Author}
+\maketitle
+
+\section{Introduction}
+This is a test document for the LaTeX citation system.
+
+\subsection{Testing Citation Insertion}
+% Place cursor after this text and press <leader>tb to insert citation: 
+
+\subsection{Testing Reference Commands}
+These should be highlighted with enhanced syntax:
+\begin{itemize}
+\item Citation: \cite{smith2023}
+\item Multiple citations: \cite{smith2023,jones2022}
+\item Text citation: \citet{brown2021}
+\item Parenthetical: \citep{davis2020}
+\item Reference: \ref{fig:example}
+\item Auto reference: \autoref{tab:results}
+\item Equation reference: \eqref{eq:formula}
+\item Label: \label{sec:methods}
+\end{itemize
+\subsection{Test Bibliography Access}
+Press \texttt{<leader>qb} to open the bibliography file.
+
+\subsection{Test Text Objects}
+Place cursor on citation key and try:
+\begin{itemize}
+	\item \texttt{vic} to select inner citation
+	\item \texttt{gb} to go to bibliography entry
+\end{itemize}
+
+\end{document}

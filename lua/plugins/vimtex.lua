@@ -1,0 +1,133 @@
+return {
+  -- Treesitter para mejorar el resaltado de sintaxis
+  {
+    "nvim-treesitter/nvim-treesitter",
+    opts = function(_, opts)
+      opts.highlight = opts.highlight or {}
+      -- Deshabilitar LaTeX parser temporalmente por problemas de ABI
+      -- VimTeX proporciona excelente highlighting de LaTeX
+      opts.highlight.disable = opts.highlight.disable or {}
+      if type(opts.highlight.disable) == "table" then
+        vim.list_extend(opts.highlight.disable, { "latex", "bibtex" })
+      else
+        opts.highlight.disable = { "latex", "bibtex" }
+      end
+      -- No auto-instalar parsers problemáticos
+      opts.ignore_install = opts.ignore_install or {}
+      if type(opts.ignore_install) == "table" then
+        vim.list_extend(opts.ignore_install, { "latex", "bibtex" })
+      else
+        opts.ignore_install = { "latex", "bibtex" }
+      end
+    end,
+  },
+
+  -- VimTeX para manejar archivos LaTeX
+  {
+    "lervag/vimtex",
+    ft = { "tex", "latex" }, -- Solo cargar en archivos LaTeX
+    config = function()
+      -- Configuraciones básicas
+      vim.g.vimtex_view_method = "zathura"
+      vim.g.vimtex_compiler_method = "latexmk"
+
+      -- Configuración mínima para evitar conflictos
+      vim.g.vimtex_disable_version_warning = 1
+      vim.g.vimtex_complete_enabled = 0
+      vim.g.vimtex_imaps_enabled = 0
+
+      -- Deshabilitar solo mappings específicos problemáticos
+      vim.g.vimtex_mappings_disable = {
+        ["n"] = { "K" },
+        ["i"] = { "<Tab>", "<S-Tab>" },
+      }
+
+      -- Configuración específica para archivos LaTeX
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "tex", "latex" },
+        callback = function()
+          local buf = vim.api.nvim_get_current_buf()
+
+          -- Citations handled by config.citations with <leader>tb / <leader>qb
+          vim.keymap.set("n", "<leader>tc", ":VimtexCompile<CR>", {
+            desc = "LaTeX: Compile",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "<leader>tv", ":VimtexView<CR>", {
+            desc = "LaTeX: View PDF",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "<leader>tq", ":VimtexStop<CR>", {
+            desc = "LaTeX: Stop compilation",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "<leader>tt", ":VimtexTocToggle<CR>", {
+            desc = "LaTeX: Toggle TOC",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "<leader>te", ":VimtexErrors<CR>", {
+            desc = "LaTeX: Show errors",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "<leader>tl", ":VimtexClean<CR>", {
+            desc = "LaTeX: Clean auxiliary files",
+            buffer = buf,
+          })
+
+          -- Text objects sin conflictos
+          vim.keymap.set("x", "ie", "<plug>(vimtex-ie)", {
+            desc = "LaTeX: Environment text object",
+            buffer = buf,
+          })
+          vim.keymap.set("x", "ae", "<plug>(vimtex-ae)", {
+            desc = "LaTeX: Around environment",
+            buffer = buf,
+          })
+          vim.keymap.set("x", "i$", "<plug>(vimtex-i$)", {
+            desc = "LaTeX: Inside math",
+            buffer = buf,
+          })
+          vim.keymap.set("x", "a$", "<plug>(vimtex-a$)", {
+            desc = "LaTeX: Around math",
+            buffer = buf,
+          })
+
+          -- Motion commands
+          vim.keymap.set("n", "]]", "<plug>(vimtex-]])", {
+            desc = "LaTeX: Next section",
+            buffer = buf,
+          })
+          vim.keymap.set("n", "[[", "<plug>(vimtex-[[)", {
+            desc = "LaTeX: Previous section",
+            buffer = buf,
+          })
+        end,
+      })
+    end,
+  },
+
+  -- Configuración de LSP para LaTeX con texlab
+  {
+    "neovim/nvim-lspconfig",
+    optional = true,
+    opts = {
+      servers = {
+        texlab = {
+          settings = {
+            texlab = {
+              build = {
+                executable = "latexmk",
+                args = { "-pdf", "-interaction=nonstopmode", "-synctex=1", "%f" },
+                onSave = true,
+              },
+              forwardSearch = {
+                executable = "zathura",
+                args = { "--synctex-forward", "%l:1:%f", "%p" },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}

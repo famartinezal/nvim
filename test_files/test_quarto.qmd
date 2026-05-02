@@ -1,0 +1,66 @@
+---
+title: "Test Quarto Document"
+format: html
+---
+
+# Test Quarto file for hover functionality
+
+This document tests hover functionality in Quarto files with embedded code chunks.
+
+## Python Code Chunk
+
+```{python}
+# Position cursor on 'numpy', 'pandas', 'len', 'print' and press K
+import numpy as np
+import pandas as pd
+
+data = [1, 2, 3, 4, 5]
+arr = np.array(data)  # hover on 'np' or 'array'
+print(f"Array length: {len(arr)}")  # hover on 'len' or 'print'
+
+df = pd.DataFrame({'x': arr, 'y': arr * 2})  # hover on 'pd' or 'DataFrame'
+print(df.head())  # hover on 'head'
+```
+
+## R Code Chunk
+
+```{r}
+# Position cursor on 'ggplot', 'aes', 'mean', 'summary' and press K
+library(ggplot2)
+
+data <- mtcars
+avg_mpg <- mean(data$mpg)  # hover on 'mean'
+summary_data <- summary(data)  # hover on 'summary'
+
+plot <- ggplot(data, aes(x = wt, y = mpg)) +  # hover on 'ggplot' or 'aes'
+  geom_point()  # hover on 'geom_point'
+
+print(avg_mpg)
+```
+
+## JavaScript (OJS) Code Chunk
+
+```{ojs}
+// Position cursor on 'd3', 'data', 'Plot' and press K
+d3 = require('d3@7')  // hover on 'd3'
+
+data = [
+  {name: "A", value: 30},
+  {name: "B", value: 80},
+  {name: "C", value: 45}
+]
+
+Plot.plot({  // hover on 'Plot'
+  marks: [
+    Plot.barY(data, {x: "name", y: "value"})  // hover on 'barY'
+  ]
+})
+```
+
+## Testing Notes
+
+- Position cursor on highlighted words and press `K`
+- Should show floating window with rounded borders
+- If LSP is working, should show comprehensive documentation
+- If LSP fails, should show fallback documentation
+- Quarto files should use otter.nvim for embedded languages
