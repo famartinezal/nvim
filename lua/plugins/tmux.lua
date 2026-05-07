@@ -432,8 +432,6 @@ return {
           local result = table.concat(para_lines, "\n")
           
           -- Debug output
-          vim.notify("Paragraph (" .. #para_lines .. " lines): " .. result:gsub("\n", " | "), vim.log.levels.INFO)
-          
           return result
         end
         

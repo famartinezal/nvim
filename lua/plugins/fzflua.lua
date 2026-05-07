@@ -419,56 +419,53 @@ return {
 
     -- Zoxide integration (moved from zoxide.lua to avoid conflicts)
     vim.keymap.set("n", "<leader>fz", function()
-      -- Get zoxide list without scores
-      local handle = io.popen("zoxide query --list 2>/dev/null")
-      if not handle then
+      if vim.fn.executable("zoxide") == 0 then
         vim.notify("Zoxide not available", vim.log.levels.WARN)
         return
       end
 
-      local result = handle:read("*a")
-      handle:close()
+      local home = vim.fn.expand("~") -- cachear antes del callback (hilo principal)
 
-      local dirs = {}
-      for line in result:gmatch("[^\r\n]+") do
-        -- Extract just the path, ignore scores if present
-        local path = line:match("^[%d%.]* *(.+)") or line
-        if path and path ~= "" then
-          -- Format path nicely
-          local formatted_path = path:gsub(vim.fn.expand("~"), "󰋜 ")
-          formatted_path = formatted_path:gsub("/home/[^/]+", "󰋜 ")
-          table.insert(dirs, formatted_path .. " → " .. path) -- Show formatted but keep original for action
+      vim.system({ "zoxide", "query", "--list" }, { text = true }, function(obj)
+        local dirs = {}
+        if obj.stdout then
+          for line in obj.stdout:gmatch("[^\r\n]+") do
+            local path = line:match("^[%d%.]* *(.+)") or line
+            if path and path ~= "" then
+              local formatted_path = path:gsub(home, "󰋜 ")
+              formatted_path = formatted_path:gsub("/home/[^/]+", "󰋜 ")
+              table.insert(dirs, formatted_path .. " → " .. path)
+            end
+          end
         end
-      end
 
-      require("fzf-lua").fzf_exec(dirs, {
-        prompt = "🗂️  Zoxide ⟩ ",
-        winopts = {
-          title = "Zoxide Directories",
-          title_pos = "center",
-        },
-        actions = {
-          ["default"] = function(selected, opts)
-            if selected and #selected > 0 then
-              -- Extract original path from formatted display
-              local display_line = selected[1]
-              local path = display_line:match(" → (.+)$") or display_line
-              vim.cmd("cd " .. vim.fn.fnameescape(path))
-              vim.notify("📁 Changed to: " .. vim.fn.fnamemodify(path, ":t"), vim.log.levels.INFO)
-            end
-          end,
-          ["ctrl-y"] = function(selected, opts)
-            if selected and #selected > 0 then
-              -- Extract original path from formatted display
-              local display_line = selected[1]
-              local path = display_line:match(" → (.+)$") or display_line
-              vim.fn.setreg("+", path)
-              vim.notify("📋 Path copied: " .. vim.fn.fnamemodify(path, ":t"), vim.log.levels.INFO)
-            end
-            return false -- Keep picker open
-          end,
-        },
-      })
+        vim.schedule(function()
+          require("fzf-lua").fzf_exec(dirs, {
+            prompt = "🗂️  Zoxide ⟩ ",
+            winopts = {
+              title = "Zoxide Directories",
+              title_pos = "center",
+            },
+            actions = {
+              ["default"] = function(selected, _)
+                if selected and #selected > 0 then
+                  local path = selected[1]:match(" → (.+)$") or selected[1]
+                  vim.cmd("cd " .. vim.fn.fnameescape(path))
+                  vim.notify("📁 Changed to: " .. vim.fn.fnamemodify(path, ":t"), vim.log.levels.INFO)
+                end
+              end,
+              ["ctrl-y"] = function(selected, _)
+                if selected and #selected > 0 then
+                  local path = selected[1]:match(" → (.+)$") or selected[1]
+                  vim.fn.setreg("+", path)
+                  vim.notify("📋 Path copied: " .. vim.fn.fnamemodify(path, ":t"), vim.log.levels.INFO)
+                end
+                return false
+              end,
+            },
+          })
+        end)
+      end)
     end, { desc = "Search zoxide directories" })
 
     -- TODO search keymaps are provided by enhancements.lua using Snacks.picker

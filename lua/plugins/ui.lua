@@ -45,7 +45,7 @@ return {
   {
     "nvim-lualine/lualine.nvim",
     event = "VeryLazy",
-    requires = { "nvim-tree/nvim-web-devicons", opt = true },
+    dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {
       options = {
         theme = "auto", -- Automatically detect theme from colorscheme
@@ -102,20 +102,6 @@ return {
         end,
       })
     end,
-  },
-
-  -- Plugin: zen-mode.nvim
-  {
-    "folke/zen-mode.nvim",
-    cmd = "ZenMode",
-    opts = {
-      plugins = {
-        gitsigns = true,
-        kitty = { enabled = false, font = "+2" },
-        twilight = { enabled = true },
-      },
-    },
-    keys = { { "<leader>z", "<cmd>ZenMode<cr>", desc = "Zen Mode" } },
   },
 
   -- dressing.nvim removed - snacks.nvim handles UI replacements

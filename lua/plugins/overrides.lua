@@ -313,9 +313,7 @@ return {
 
         -- 🔧 OPCIONES AVANZADAS
         nerd_font = "auto",
-        on_first_symbols = function()
-          vim.notify("Aerial symbols loaded", vim.log.levels.INFO)
-        end,
+        on_first_symbols = nil,
       })
     end,
   },

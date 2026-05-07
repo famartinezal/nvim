@@ -1,7 +1,7 @@
 return {
   {
     "rmagatti/goto-preview",
-    event = "BufEnter",
+    lazy = true,
     config = true,
     keys = {
       { "gpd", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", desc = "goto preview definition" },

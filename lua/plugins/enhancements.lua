@@ -742,15 +742,4 @@ return {
     end,
   },
 
-  -- Enhanced project-wide search
-  {
-    "nvim-pack/nvim-spectre",
-    build = false,
-    cmd = "Spectre",
-    keys = {
-      { "<leader>sp", function() require("spectre").toggle() end, desc = "Replace in Project (Spectre)" },
-      { "<leader>sw", function() require("spectre").open_visual({ select_word = true }) end, desc = "Replace Word (Spectre)" },
-      { "<leader>sf", function() require("spectre").open_file_search({ select_word = true }) end, desc = "Replace in File (Spectre)" },
-    },
-  },
 }

@@ -1,149 +1,97 @@
--- nightfox theme configuration with shared highlight utilities
-
--- Function to setup spell checking colors
 local function setup_spell_colors()
   vim.api.nvim_create_autocmd("ColorScheme", {
     pattern = "*",
     callback = function()
-      -- Enhanced spell checking colors that work across themes
-      vim.api.nvim_set_hl(0, "SpellBad", {
-        fg = "#ff6b6b",
-        undercurl = true,
-        sp = "#ff6b6b",
-      })
-      vim.api.nvim_set_hl(0, "SpellRare", {
-        fg = "#ffa8a8",
-        undercurl = true,
-        sp = "#ffa8a8",
-      })
-      vim.api.nvim_set_hl(0, "SpellCap", {
-        fg = "#ffb347",
-        undercurl = true,
-        sp = "#ffb347",
-      })
-      vim.api.nvim_set_hl(0, "SpellLocal", {
-        fg = "#74c0fc",
-        undercurl = true,
-        sp = "#74c0fc",
-      })
+      vim.api.nvim_set_hl(0, "SpellBad", { fg = "#ff6b6b", undercurl = true, sp = "#ff6b6b" })
+      vim.api.nvim_set_hl(0, "SpellRare", { fg = "#ffa8a8", undercurl = true, sp = "#ffa8a8" })
+      vim.api.nvim_set_hl(0, "SpellCap", { fg = "#ffb347", undercurl = true, sp = "#ffb347" })
+      vim.api.nvim_set_hl(0, "SpellLocal", { fg = "#74c0fc", undercurl = true, sp = "#74c0fc" })
     end,
   })
 end
 
--- Function to create theme switching commands for nightfox variants
-local function setup_theme_commands()
-  local variants = {
-    Nord = "nordfox",
-    Night = "nightfox",
-    Day = "dayfox",
-    Dawn = "dawnfox",
-    Dusk = "duskfox",
-    Terra = "terafox",
-    Carbon = "carbonfox",
-  }
-
-  for suffix, scheme in pairs(variants) do
-    vim.api.nvim_create_user_command("Fox" .. suffix, function()
-      vim.b.manual_theme_change = true
-      vim.cmd("colorscheme " .. scheme)
-      vim.g.colors_name = scheme
-    end, { desc = "Switch to " .. scheme .. " theme" })
-  end
-end
-
--- Function to create theme switching commands for tokyonight variants
-local function setup_tokyonight_commands()
-  local variants = {
-    Storm = "tokyonight-storm",
-    Night = "tokyonight-night",
-    Moon = "tokyonight-moon",
-    Day = "tokyonight-day",
-  }
-
-  for suffix, scheme in pairs(variants) do
-    vim.api.nvim_create_user_command("Tokyo" .. suffix, function()
-      vim.b.manual_theme_change = true
-      vim.cmd("colorscheme " .. scheme)
-      vim.g.colors_name = scheme
-    end, { desc = "Switch to " .. scheme .. " theme" })
-  end
-end
-
 return {
-  -- Nightfox theme configuration
   {
-    "EdenEast/nightfox.nvim",
-    lazy = false,
+    "catppuccin/nvim",
+    name = "catppuccin",
     priority = 1000,
     opts = {
-      options = {
-        transparent = false,
-        terminal_colors = true,
-        dim_inactive = false,
-        styles = {
-          comments = "italic",
-          keywords = "bold",
-          types = "italic,bold",
+      flavour = "mocha",
+      transparent_background = true,
+      term_colors = true,
+    },
+  },
+
+  {
+    "Gentleman-Programming/gentleman-kanagawa-blur",
+    name = "gentleman-kanagawa-blur",
+    priority = 1000,
+    lazy = false,
+  },
+
+  {
+    "Alan-TheGentleman/oldworld.nvim",
+    lazy = false,
+    priority = 1000,
+    opts = {},
+  },
+
+  {
+    "rebelot/kanagawa.nvim",
+    priority = 1000,
+    lazy = true,
+    config = function()
+      require("kanagawa").setup({
+        compile = false,
+        undercurl = true,
+        commentStyle = { italic = true },
+        functionStyle = {},
+        keywordStyle = { italic = true },
+        statementStyle = { bold = true },
+        typeStyle = {},
+        transparent = true,
+        dimInactive = false,
+        terminalColors = true,
+        colors = {
+          palette = {},
+          theme = {
+            wave = {},
+            lotus = {},
+            dragon = {},
+            all = {
+              ui = {
+                bg_gutter = "none",
+                bg_sidebar = "none",
+                bg_float = "none",
+              },
+            },
+          },
         },
-      },
-      palettes = {},
-      specs = {},
-      groups = {},
-    },
-    config = function(_, opts)
-      local ok, nightfox = pcall(require, "nightfox")
-      if not ok then
-        return
-      end
-
-      nightfox.setup(opts)
-      setup_spell_colors()
-      setup_theme_commands()
+        overrides = function(_)
+          return {
+            LineNr = { bg = "none" },
+            NormalFloat = { bg = "none" },
+            FloatBorder = { bg = "none" },
+            FloatTitle = { bg = "none" },
+            TelescopeNormal = { bg = "none" },
+            TelescopeBorder = { bg = "none" },
+            LspInfoBorder = { bg = "none" },
+          }
+        end,
+        theme = "wave",
+        background = { dark = "wave", light = "lotus" },
+      })
     end,
   },
 
-  -- Tokyonight theme configuration
-  {
-    "folke/tokyonight.nvim",
-    lazy = false,
-    priority = 1000,
-    opts = {
-      style = "storm",
-      transparent = false,
-      terminal_colors = true,
-      styles = {
-        comments = { italic = true },
-        keywords = { bold = true },
-        functions = {},
-        variables = {},
-        sidebars = "dark",
-        floats = "dark",
-      },
-      dim_inactive = false,
-      lualine_bold = true,
-    },
-    config = function(_, opts)
-      local ok, tokyonight = pcall(require, "tokyonight")
-      if not ok then
-        return
-      end
-
-      tokyonight.setup(opts)
-      setup_tokyonight_commands()
-
-      -- Set default theme on startup (tokyonight-storm)
-      vim.schedule(function()
-        vim.cmd("colorscheme tokyonight-storm")
-        vim.g.colors_name = "tokyonight-storm"
-      end)
-    end,
-  },
-
-  -- LazyVim colorscheme configuration
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "tokyonight-storm",
+      colorscheme = "gentleman-kanagawa-blur",
     },
+    config = function(_, opts)
+      setup_spell_colors()
+      require("lazyvim.config").setup(opts)
+    end,
   },
 }

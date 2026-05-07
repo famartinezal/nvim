@@ -3,15 +3,14 @@
 
 return {
   "stevearc/conform.nvim",
-  lazy = true,
-  event = { "BufWritePre" }, -- Solo cargar cuando se va a guardar un archivo
+  event = { "BufReadPre", "BufNewFile" },
   cmd = { "ConformInfo" },
   -- Nota: <leader>qf se gestiona en quarto.lua
   opts = {
     -- Habilita formateo automático al guardar (crítico para Python)
     format_on_save = {
-      timeout_ms = 500,
-      lsp_fallback = true,
+      timeout_ms = 3000,
+      lsp_format = "fallback",
     },
     formatters_by_ft = {
       -- Lua (para tu config de Neovim)
@@ -117,9 +116,8 @@ return {
       -- Shell formatting
       shfmt = { prepend_args = { "-i", "2", "-ci", "-bn" } },
 
-      -- Python con Ruff (formateo)
+      -- Python con Ruff (usa los defaults de conform: --force-exclude, etc.)
       ruff_format = {
-        args = { "format", "--stdin-filename", "$FILENAME", "--line-length", "88", "-" },
         timeout = 10000,
       },
 
@@ -135,12 +133,18 @@ return {
         },
         stdin = true,
         timeout = 30000,
-        condition = function()
-          local handle = io.popen("R --slave -e \"cat(ifelse(require(styler, quietly=TRUE), 'yes', 'no'))\" 2>/dev/null")
-          local result = handle and handle:read("*a") or ""
-          if handle then handle:close() end
-          return result:match("yes") ~= nil
-        end,
+        condition = (function()
+          local cached = nil
+          return function()
+            if cached == nil then
+              local handle = io.popen("R --slave -e \"cat(ifelse(require(styler, quietly=TRUE), 'yes', 'no'))\" 2>/dev/null")
+              local result = handle and handle:read("*a") or ""
+              if handle then handle:close() end
+              cached = result:match("yes") ~= nil
+            end
+            return cached
+          end
+        end)(),
       },
     },
   },

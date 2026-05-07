@@ -133,10 +133,9 @@ return {
       prompts = prompts,
 
       -- ── Modelo y comportamiento del LLM ────────────────────────────────────
-      model = "claude-sonnet-4", -- Cambiá con :CopilotChatModels
+      model = "auto", -- Cambiá con :CopilotChatModels
       temperature = 0.1, -- 0-2, creatividad
       language = "Spanish", -- Idioma de respuesta
-      resources = "selection", -- Recursos por defecto adjuntos al prompt
       sticky = nil, -- Mensajes "sticky" persistentes (string|table)
       tools = nil, -- Tools habilitadas (nil = todas)
       trusted_tools = nil, -- 'copilot' | { 'file', 'grep' } | true
@@ -187,7 +186,6 @@ return {
       proxy = nil, -- "https://user:pass@host:port"
       allow_insecure = false, -- TLS sin verificar
       chat_autocomplete = true, -- Completado dentro del buffer del chat
-      selection = "visual", -- Selección por defecto: 'visual'|'buffer'|...
       instruction_files = { ".github/copilot-instructions.md", "AGENTS.md" },
 
       -- ── Mappings dentro de la ventana del chat ─────────────────────────────
