@@ -129,13 +129,12 @@ return {
     opts = {
       servers = {
         r_language_server = {
+          -- Usar el paquete languageserver de mi R; la copia de Mason queda incompleta
+          mason = false,
+          cmd = { "R", "--no-echo", "-e", "languageserver::run()" },
           offset_encoding = "utf-8",
           -- Lógica para detectar la raíz de un proyecto de R
-          root_dir = function(fname)
-            return require("lspconfig.util").root_pattern("DESCRIPTION", "NAMESPACE", ".Rbuildignore")(fname)
-              or require("lspconfig.util").find_git_ancestor(fname)
-              or vim.loop.os_homedir()
-          end,
+          root_markers = { "DESCRIPTION", "NAMESPACE", ".Rbuildignore", ".git" },
         },
       },
     },

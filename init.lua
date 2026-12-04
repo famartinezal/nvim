@@ -5,6 +5,7 @@ vim.o.keywordprg = ""
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
 
+require("config.rutas").agregar_rtools()
 require("config.nodejs").setup()
 require("config.lazy")
 -- Load lightweight citations module (commands + keymaps)

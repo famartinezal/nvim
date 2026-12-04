@@ -52,6 +52,11 @@ return {
       if buftype ~= "" then
         return false
       end
+
+      -- No enviar a Copilot las carpetas privadas de la bóveda
+      if require("config.rutas").es_privado(bufname) then
+        return false
+      end
       
       -- Don't attach to certain filetypes
       local disabled_filetypes = {

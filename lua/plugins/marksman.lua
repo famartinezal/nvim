@@ -4,39 +4,14 @@ return {
   {
     "neovim/nvim-lspconfig",
     ft = { "markdown", "md" }, -- Only load for markdown files
-    config = function()
-      local lspconfig = require("lspconfig")
-      
-      -- Configure Marksman with robust error handling
-      lspconfig.marksman.setup({
+    -- Como opts y no como config, para sumarse a los demás servidores de lenguaje
+    opts = {
+      servers = {
+      marksman = {
         offset_encoding = "utf-8",
-        filetypes = { "markdown", "md" },
-        root_dir = function(fname)
-          -- Limit root directory to prevent Marksman from scanning entire home directory
-          local util = require("lspconfig.util")
-          
-          -- First check for Obsidian vault (.obsidian folder)
-          local obsidian_root = util.root_pattern(".obsidian")(fname)
-          if obsidian_root then
-            return obsidian_root
-          end
-          
-          -- Check for git repository
-          local git_root = util.find_git_ancestor(fname)
-          if git_root then
-            return git_root
-          end
-          
-          -- Check for marksman config
-          local marksman_root = util.root_pattern(".marksman.toml")(fname)
-          if marksman_root then
-            return marksman_root
-          end
-          
-          -- Fallback: Use the directory containing the markdown file
-          -- This prevents scanning the entire home directory
-          return vim.fn.fnamemodify(fname, ":h")
-        end,
+        filetypes = { "markdown" },
+        -- Carpeta del proyecto: la bóveda, la configuración de marksman o el repositorio
+        root_markers = { ".obsidian", ".marksman.toml", ".git" },
         settings = {
           marksman = {
             completion = {
@@ -61,13 +36,13 @@ return {
           end
           
           -- Get buffer path safely
-          local buf_path = vim.api.nvim_buf_get_name(bufnr)
+          local buf_path = vim.fs.normalize(vim.api.nvim_buf_get_name(bufnr))
           if buf_path == "" then
             return
           end
           
           -- Check if we're in Obsidian vault
-          local obsidian_notes_path = vim.fn.expand("~/Dropbox/Notes")
+          local obsidian_notes_path = require("config.rutas").boveda
           local is_obsidian_vault = buf_path:find(obsidian_notes_path, 1, true) ~= nil
           
           -- Base options for keymaps
@@ -244,8 +219,9 @@ return {
             end, vim.tbl_extend("force", opts, { desc = "Format document" }))
           end
         end,
-      })
-    end,
+      },
+      },
+    },
   },
   
   -- Optional: Enhanced markdown rendering with tree-sitter support

@@ -1,10 +1,12 @@
+local rutas = require("config.rutas")
+
 return {
   "obsidian-nvim/obsidian.nvim",
   version = "*", -- recommended, use latest release instead of latest commit
   lazy = true,
   event = {
-    "BufReadPre " .. os.getenv("HOME") .. "/Dropbox/Notes/**.md",
-    "BufNewFile " .. os.getenv("HOME") .. "/Dropbox/Notes/**.md",
+    "BufReadPre " .. rutas.boveda .. "/**.md",
+    "BufNewFile " .. rutas.boveda .. "/**.md",
   },
   enabled = function()
     return not vim.g.disable_obsidian
@@ -19,12 +21,15 @@ return {
     workspaces = {
       {
         name = "Notes",
-        path = os.getenv("HOME") .. "/Dropbox/Notes",
+        path = rutas.boveda,
       },
     },
 
-    -- Guardar nuevas notas en la raíz del vault
-    notes_subdir = ".",
+    -- En Windows las notas nuevas van a la bandeja; en Linux, a la raíz
+    notes_subdir = rutas.es_windows and "00_Bandeja" or ".",
+
+    -- No reescribir las propiedades de las notas al guardar
+    frontmatter = { enabled = false },
     new_notes_location = "notes_subdir",
 
     -- Estilo de enlaces y auto-actualización al renombrar
@@ -36,7 +41,7 @@ return {
 
     daily_notes = {
       enabled = true,
-      folder = "daily",
+      folder = rutas.es_windows and "00_Bandeja/Diario" or "daily",
       date_format = "%Y-%m-%d",
       default_tags = { "daily-notes" },
       workdays_only = false,
@@ -54,16 +59,14 @@ return {
       hl_group = "Comment",
     },
 
-    -- Completado de [[wikilinks]] vía blink.cmp
+    -- El completado de [[wikilinks]] lo da el servidor obsidian-ls
     completion = {
-      blink = true,
-      nvim_cmp = false,
       min_chars = 2,
       create_new = true,
     },
 
     picker = {
-      name = "snacks.pick",
+      name = "snacks.picker",
       note_mappings = {
         new = "<C-x>",
         insert_link = "<C-l>",
@@ -75,7 +78,7 @@ return {
     },
 
     attachments = {
-      folder = "assets/imgs",
+      folder = rutas.es_windows and "90_Sistema/Adjuntos" or "assets/imgs",
       confirm_img_paste = true,
     },
 
@@ -98,7 +101,7 @@ return {
     },
 
     templates = {
-      folder = "templates",
+      folder = rutas.es_windows and "90_Sistema/Plantillas" or "templates",
       date_format = "%Y-%m-%d-%a",
       time_format = "%H:%M",
       substitutions = {},

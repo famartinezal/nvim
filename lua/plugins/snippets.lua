@@ -2,7 +2,7 @@ return {
   -- LuaSnip snippet engine
   {
     "L3MON4D3/LuaSnip",
-    build = "make install_jsregexp",
+    build = vim.fn.executable("make") == 1 and "make install_jsregexp" or nil,
     dependencies = {
       -- Friendly snippets collection
       {
@@ -46,7 +46,8 @@ return {
       ls.setup(opts)
       
       -- Load custom snippets
-      require("luasnip.loaders.from_lua").load({ paths = "~/.config/nvim/snippets/" })
+      local carpeta = require("config.rutas").config .. "/snippets"
+      require("luasnip.loaders.from_lua").load({ paths = carpeta })
       
       -- Set up snippet loading priority
       ls.filetype_extend("quarto", {"markdown", "python", "r"})
@@ -55,9 +56,9 @@ return {
       
       -- Auto-reload snippets when edited
       vim.api.nvim_create_autocmd("BufWritePost", {
-        pattern = vim.fn.stdpath("config") .. "/snippets/*.lua",
+        pattern = carpeta .. "/*.lua",
         callback = function()
-          require("luasnip.loaders.from_lua").load({ paths = "~/.config/nvim/snippets/" })
+          require("luasnip.loaders.from_lua").load({ paths = carpeta })
           print("🔄 Snippets reloaded")
         end,
       })

@@ -19,7 +19,9 @@ return {
     opts = {
       servers = {
         -- SQL Language Server for spatial databases (using sqls from mason)
+        -- sqls necesita Go para instalarse. La alternativa, sqlls, no arranca (2026-12)
         sqls = {
+          enabled = vim.fn.executable("go") == 1,
           filetypes = { "sql", "mysql", "pgsql" },
           settings = {
             sql = {

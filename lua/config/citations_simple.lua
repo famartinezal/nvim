@@ -5,7 +5,7 @@
 local M = {}
 
 local function get_bib()
-  return vim.fn.expand("~/Dropbox/cy_colombia/code/biblio.bib")
+  return require("config.rutas").bibliografia
 end
 
 local function insert_at_cursor(text)

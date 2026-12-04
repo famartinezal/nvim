@@ -28,7 +28,7 @@ return {
     ft = { "tex", "latex" }, -- Solo cargar en archivos LaTeX
     config = function()
       -- Configuraciones básicas
-      vim.g.vimtex_view_method = "zathura"
+      vim.g.vimtex_view_method = vim.fn.executable("zathura") == 1 and "zathura" or "general"
       vim.g.vimtex_compiler_method = "latexmk"
 
       -- Configuración mínima para evitar conflictos

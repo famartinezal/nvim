@@ -7,8 +7,8 @@ return {
   cmd = { "ConformInfo" },
   -- Nota: <leader>qf se gestiona en quarto.lua
   opts = {
-    -- Habilita formateo automático al guardar (crítico para Python)
-    format_on_save = {
+    -- LazyVim ya formatea al guardar; aquí solo se fijan el tiempo y el respaldo
+    default_format_opts = {
       timeout_ms = 3000,
       lsp_format = "fallback",
     },

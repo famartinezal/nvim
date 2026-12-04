@@ -54,14 +54,9 @@ return {
         },
       },
     },
-    config = function(_, opts)
-      -- Configure tinymist only if available
-      if vim.fn.executable("tinymist") == 1 then
-        require("lspconfig").tinymist.setup(opts.servers.tinymist or {})
-      else
-        vim.notify("tinymist not found. Install with: cargo install --git https://github.com/Myriad-Dreamin/tinymist", vim.log.levels.WARN)
-      end
-
+    -- Se usa init y no config: un config aquí reemplaza el de LazyVim y deja
+    -- sin activar los demás servidores de lenguaje (Python, R, LaTeX...)
+    init = function()
       -- Enhanced Typst compilation and watching
       local typst_state = {}
 
@@ -217,21 +212,12 @@ return {
           return
         end
         
-        -- Cross-platform PDF opening
-        local open_cmd = nil
-        if vim.fn.has("mac") == 1 then
-          open_cmd = { "open", paths.pdf }
-        elseif vim.fn.has("unix") == 1 then
-          open_cmd = { "xdg-open", paths.pdf }
-        elseif vim.fn.has("win32") == 1 then
-          open_cmd = { "start", paths.pdf }
-        end
-        
-        if open_cmd then
-          vim.fn.jobstart(open_cmd, { detach = true })
-          vim.notify("Opened " .. paths.basename .. ".pdf", vim.log.levels.INFO)
+        -- vim.ui.open usa el programa predeterminado del sistema
+        local _, err = vim.ui.open(paths.pdf)
+        if err then
+          vim.notify("Unable to open PDF: " .. err, vim.log.levels.ERROR)
         else
-          vim.notify("Unable to open PDF on this platform", vim.log.levels.ERROR)
+          vim.notify("Opened " .. paths.basename .. ".pdf", vim.log.levels.INFO)
         end
       end
 
@@ -270,7 +256,7 @@ return {
     end,
     opts = {
       -- Use the built-in server; adjust port if needed
-      get_open_cmd = function(url) return { "xdg-open", url } end,
+      get_open_cmd = vim.fn.has("win32") == 0 and function(url) return { "xdg-open", url } end or nil,
     },
     keys = {
       { "<leader>tp", function()

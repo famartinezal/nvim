@@ -135,7 +135,7 @@ return {
             vim.keymap.set("n", "gb", function()
               local word = vim.fn.expand("<cword>")
               if word and word ~= "" then
-                local bib_file = vim.fn.expand("~/Dropbox/cy_colombia/code/biblio.bib")
+                local bib_file = require("config.rutas").bibliografia
                 if vim.fn.filereadable(bib_file) == 1 then
                   vim.cmd("edit " .. bib_file)
                   vim.fn.search("@.*{" .. word)

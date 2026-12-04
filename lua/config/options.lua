@@ -54,3 +54,17 @@ vim.opt.writebackup = false
 
 -- Silenciar confirmaciones de archivo
 vim.opt.shortmess:append("F")  -- No mostrar info de archivo al editar
+
+-- ===================================================================
+-- BÓVEDA DE OBSIDIAN - No reformatear las notas al guardar
+-- ===================================================================
+
+-- Va aquí, y no en autocmds.lua, para registrarse antes que el formateador
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePre" }, {
+  group = vim.api.nvim_create_augroup("boveda_sin_formato", { clear = true }),
+  callback = function(ev)
+    if require("config.rutas").en_boveda(vim.api.nvim_buf_get_name(ev.buf)) then
+      vim.b[ev.buf].autoformat = false
+    end
+  end,
+})

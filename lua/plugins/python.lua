@@ -1,4 +1,4 @@
-local python_path = vim.fn.exepath("python3") or vim.fn.exepath("python") or "/usr/bin/python3"
+local python_path = require("config.rutas").python()
 
 return {
   {

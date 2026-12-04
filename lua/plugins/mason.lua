@@ -14,7 +14,6 @@ return {
         "markdown-toc",
 
         -- R
-        "r-languageserver", -- LSP R
 
         -- Rust
         "rust-analyzer", -- LSP Rust
@@ -45,8 +44,6 @@ return {
         "taplo", -- TOML LSP (pyproject.toml, config files)
         "yaml-language-server", -- YAML LSP (docker-compose, CI/CD)
         "dockerfile-language-server", -- Docker LSP
-        "sqls", -- SQL LSP
-        "sqlls", -- SQL Language Server
 
         -- XML/HTML
         "lemminx", -- XML LSP (Eclipse LemMinX)
@@ -64,25 +61,34 @@ return {
     },
   },
   {
+    -- Quitar repetidos: los extras de LazyVim también piden codelldb, y Mason
+    -- se detiene con "Package is already installing" sin instalar el resto
+    "mason-org/mason.nvim",
+    opts = function(_, opts)
+      opts.ensure_installed = LazyVim.dedup(opts.ensure_installed or {})
+      -- sqls (asistente de SQL) necesita Go para instalarse
+      if vim.fn.executable("go") == 1 then
+        table.insert(opts.ensure_installed, "sqls")
+      end
+    end,
+  },
+  {
     "mason-org/mason-lspconfig.nvim",
     opts = {
       -- Auto-instalar LSPs configurados
       ensure_installed = {
         "pyright", -- Python (inteligencia)
         "ruff",    -- Ruff LSP (diagnósticos rápidos)
-        "r_language_server", -- R (this is correct for mason-lspconfig)
         "rust_analyzer", -- Rust
         "texlab", -- LaTeX
         "julials", -- Julia (this is correct for mason-lspconfig)
         "lua_ls", -- Lua
-        "sqls", -- SQL
         "taplo", -- TOML
         "yamlls", -- YAML
         "dockerls", -- Docker
         "lemminx", -- XML (Eclipse LemMinX)
         "html", -- HTML
         "marksman", -- Markdown
-        "tsserver", -- TypeScript (alternative name)
         "tinymist", -- Typst LSP
       },
     },
