@@ -71,7 +71,9 @@ local function mostrar_salidas(buf, datos)
 end
 
 local function leer(archivo)
-  local r = vim.system(orden("abrir", archivo), { text = true }):wait(60000)
+  local iniciado, proceso = pcall(vim.system, orden("abrir", archivo), { text = true })
+  if not iniciado then return nil, tostring(proceso) end
+  local r = proceso:wait(60000)
   local ok, datos = pcall(vim.json.decode, r.stdout or "")
   if r.code ~= 0 or not ok then
     return nil, ultima_linea(r.stderr)
@@ -86,11 +88,11 @@ local function abrir(buf, archivo)
     if not datos then
       -- Se muestra el archivo tal como es, para no arriesgarlo
       avisar("No se pudo abrir como cuaderno: " .. err, vim.log.levels.ERROR)
-      vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.fn.readfile(archivo))
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "No se pudo abrir el cuaderno.", "", tostring(err), "", "Corrige el error y usa :edit para reintentar." })
       vim.b[buf].cuaderno_crudo = true
       vim.bo[buf].modified = false
       vim.bo[buf].readonly = true
-      vim.bo[buf].filetype = "json"
+      vim.bo[buf].filetype = "text"
       return
     end
     lineas = vim.split(datos.texto:gsub("\n+$", ""), "\n", { plain = true })

@@ -9,6 +9,7 @@
 # Los metadatos de Colab, los identificadores y las salidas se conservan: el texto que se
 # edita solo contiene el contenido de las celdas.
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -76,6 +77,19 @@ def lenguaje(datos):
     return {"ir": "R", "r": "R"}.get(nombre.lower(), nombre)
 
 
+# Mantener los recursos incrustados en el archivo, fuera de la vista editable.
+RECURSO = re.compile(r"(data:([\w.+-]+/[\w.+-]+);base64,)([A-Za-z0-9+/=]{32,})", re.I)
+MARCA = re.compile(r"nvim-recurso:[a-f0-9]{64}")
+
+
+def compacto(texto, recursos):
+    def sustituir(m):
+        clave = "nvim-recurso:" + hashlib.sha256(m[0].encode()).hexdigest()
+        recursos[clave] = m[0]
+        return clave
+    return RECURSO.sub(sustituir, texto)
+
+
 def a_texto(datos):
     import jupytext
     from nbformat import v4
@@ -83,7 +97,7 @@ def a_texto(datos):
     celdas = []
     for c in datos["cells"]:
         crear = {"code": v4.new_code_cell, "markdown": v4.new_markdown_cell}.get(c["cell_type"], v4.new_raw_cell)
-        celdas.append(crear(fuente(c)))
+        celdas.append(crear(compacto(fuente(c), {})))
     lang = lenguaje(datos)
     nb = v4.new_notebook(
         cells=celdas,
@@ -116,7 +130,14 @@ def guardar(ruta):
     existe = os.path.exists(ruta) and os.path.getsize(ruta) > 0
     datos, original = leer(ruta) if existe else (nuevo(), "")
     viejas = datos["cells"]
-    nuevas = de_texto(sys.stdin.read(), datos)
+    recursos = {}
+    for celda in viejas:
+        compacto(fuente(celda), recursos)
+    def restaurar(m):
+        if m[0] not in recursos:
+            terminar("Falta el recurso incrustado original; se canceló el guardado")
+        return recursos[m[0]]
+    nuevas = [(tipo, MARCA.sub(restaurar, texto)) for tipo, texto in de_texto(sys.stdin.read(), datos)]
     # Se compara sin los espacios del final, que el texto no conserva
     a = [(c["cell_type"], fuente(c).strip()) for c in viejas]
     b = [(t, s.strip()) for t, s in nuevas]
@@ -168,7 +189,7 @@ def resumen(celda, maximo=12):
             lineas.append("[contenido web: F7 para verlo]")
     if len(lineas) > maximo:
         lineas = lineas[: maximo - 1] + [f"… {len(lineas) - maximo + 1} líneas más: F7 para verlas"]
-    return lineas
+    return [linea if len(linea) <= 220 else linea[:217] + "…" for linea in lineas]
 
 
 def abrir(ruta):

@@ -248,6 +248,14 @@ local function con_formato(buf, archivo, elegir, seguir)
   local guardado = vim.b[buf].quarto_formatos
 
   local function decidir(formatos)
+    if elegir then
+      formatos = vim.deepcopy(formatos)
+      for _, formato in ipairs({ "html", "pdf", "docx", "typst", "revealjs", "pptx", "epub", "gfm" }) do
+        if not vim.tbl_contains(formatos, formato) then
+          formatos[#formatos + 1] = formato
+        end
+      end
+    end
     if #formatos < 2 then
       return seguir(formatos[1])
     end
@@ -263,7 +271,7 @@ local function con_formato(buf, archivo, elegir, seguir)
     end)
   end
 
-  if guardado and guardado.huella == huella then
+  if not elegir and guardado and guardado.huella == huella then
     return decidir(guardado.formatos)
   end
   avisar("Leyendo el documento…", nil, true)
