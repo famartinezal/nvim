@@ -1,13 +1,30 @@
-local function setup_spell_colors()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    pattern = "*",
-    callback = function()
-      vim.api.nvim_set_hl(0, "SpellBad", { fg = "#ff6b6b", undercurl = true, sp = "#ff6b6b" })
-      vim.api.nvim_set_hl(0, "SpellRare", { fg = "#ffa8a8", undercurl = true, sp = "#ffa8a8" })
-      vim.api.nvim_set_hl(0, "SpellCap", { fg = "#ffb347", undercurl = true, sp = "#ffb347" })
-      vim.api.nvim_set_hl(0, "SpellLocal", { fg = "#74c0fc", undercurl = true, sp = "#74c0fc" })
-    end,
-  })
+local function setup_theme_selector()
+  local themes = {
+    { label = "Catppuccin Frappé - lectura oscura", colorscheme = "catppuccin-frappe" },
+    { label = "Kanagawa Wave - oscuro y cálido", colorscheme = "kanagawa-wave" },
+    { label = "Kanagawa Lotus - claro", colorscheme = "kanagawa-lotus" },
+    { label = "Catppuccin Mocha - oscuro y suave", colorscheme = "catppuccin-mocha" },
+    { label = "Catppuccin Latte - claro", colorscheme = "catppuccin-latte" },
+    { label = "Gentleman Kanagawa Blur", colorscheme = "gentleman-kanagawa-blur" },
+    { label = "Oldworld - oscuro y terroso", colorscheme = "oldworld" },
+  }
+
+  pcall(vim.api.nvim_del_user_command, "ThemeSelect")
+  vim.api.nvim_create_user_command("ThemeSelect", function()
+    vim.ui.select(themes, {
+      prompt = "Elige un tema",
+      format_item = function(theme)
+        return theme.label
+      end,
+    }, function(theme)
+      if theme then
+        vim.cmd.colorscheme(theme.colorscheme)
+        vim.notify("Tema activo: " .. theme.label, vim.log.levels.INFO)
+      end
+    end)
+  end, { desc = "Elegir tema de color" })
+
+  vim.keymap.set("n", "<leader>uT", "<cmd>ThemeSelect<cr>", { desc = "UI: Elegir tema" })
 end
 
 return {
@@ -16,9 +33,12 @@ return {
     name = "catppuccin",
     priority = 1000,
     opts = {
-      flavour = "mocha",
-      transparent_background = true,
+      flavour = "frappe",
+      transparent_background = false,
       term_colors = true,
+      integrations = {
+        render_markdown = true,
+      },
     },
   },
 
@@ -26,12 +46,12 @@ return {
     "Gentleman-Programming/gentleman-kanagawa-blur",
     name = "gentleman-kanagawa-blur",
     priority = 1000,
-    lazy = false,
+    lazy = true,
   },
 
   {
     "Alan-TheGentleman/oldworld.nvim",
-    lazy = false,
+    lazy = true,
     priority = 1000,
     opts = {},
   },
@@ -49,35 +69,9 @@ return {
         keywordStyle = { italic = true },
         statementStyle = { bold = true },
         typeStyle = {},
-        transparent = true,
+        transparent = false,
         dimInactive = false,
         terminalColors = true,
-        colors = {
-          palette = {},
-          theme = {
-            wave = {},
-            lotus = {},
-            dragon = {},
-            all = {
-              ui = {
-                bg_gutter = "none",
-                bg_sidebar = "none",
-                bg_float = "none",
-              },
-            },
-          },
-        },
-        overrides = function(_)
-          return {
-            LineNr = { bg = "none" },
-            NormalFloat = { bg = "none" },
-            FloatBorder = { bg = "none" },
-            FloatTitle = { bg = "none" },
-            TelescopeNormal = { bg = "none" },
-            TelescopeBorder = { bg = "none" },
-            LspInfoBorder = { bg = "none" },
-          }
-        end,
         theme = "wave",
         background = { dark = "wave", light = "lotus" },
       })
@@ -87,10 +81,11 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "gentleman-kanagawa-blur",
+      colorscheme = "catppuccin-frappe",
     },
     config = function(_, opts)
-      setup_spell_colors()
+
+      setup_theme_selector()
       require("lazyvim.config").setup(opts)
     end,
   },
