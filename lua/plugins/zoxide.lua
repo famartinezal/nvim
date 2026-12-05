@@ -1,9 +1,9 @@
--- Zoxide Integration - Minimal setup (search functionality handled by fzf-lua)
+-- Zoxide Integration - Minimal setup (la búsqueda está en buscador.lua)
 return {
   {
     "nanotee/zoxide.vim",
     config = function()
-      -- Basic zoxide commands without fzf integration (handled by fzf-lua)
+      -- Basic zoxide commands
       vim.api.nvim_create_user_command("Zoxide", function(opts)
         local cmd = opts.args
         if cmd == "" then

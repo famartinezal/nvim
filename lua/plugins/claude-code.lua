@@ -1,33 +1,56 @@
+-- Claude Code se ejecuta en un panel de Herdr, no dentro de Neovim.
+-- Este plugin solo los conecta: Claude ve el archivo y la selección, y sus cambios
+-- se revisan aquí. Si Claude ya estaba abierto, se conecta con /ide.
+
+-- Va al Claude de esta pestaña o de este espacio; si no hay, abre uno a la derecha
+local function ir_a_claude()
+  if vim.env.HERDR_ENV ~= "1" then
+    vim.notify("Neovim no está dentro de Herdr", vim.log.levels.WARN, { title = "Claude Code" })
+    return
+  end
+  local function herdr(...)
+    local r = vim.system({ vim.env.HERDR_BIN_PATH or "herdr", ... }, { text = true }):wait(5000)
+    local ok, datos = pcall(vim.json.decode, r.stdout or "")
+    return ok and datos.result or {}
+  end
+  local elegido
+  for _, a in ipairs(herdr("agent", "list").agents or {}) do
+    if a.agent == "claude" and a.workspace_id == vim.env.HERDR_WORKSPACE_ID then
+      if a.tab_id == vim.env.HERDR_TAB_ID then
+        elegido = a.pane_id
+        break
+      end
+      elegido = elegido or a.pane_id
+    end
+  end
+  if elegido then
+    herdr("agent", "focus", elegido)
+    return
+  end
+  local r = herdr("pane", "split", "--pane", vim.env.HERDR_PANE_ID, "--direction", "right", "--cwd", vim.fn.getcwd())
+  if r.pane then
+    herdr("pane", "run", r.pane.pane_id, "claude --ide")
+  end
+end
+
 return {
   "coder/claudecode.nvim",
-  dependencies = { "folke/snacks.nvim" },
+  event = "VeryLazy", -- debe estar cargado para que Claude pueda encontrar este Neovim
   opts = {
-    terminal = {
-      split_side = "left",
-      split_width_percentage = 0.30,
-      provider = "snacks",
-    },
+    terminal = { provider = "none" },
   },
   keys = {
-    { "<leader>a", nil, desc = "AI/Claude Code" },
-    { "<leader>ac", "<cmd>ClaudeCode<cr>", desc = "Toggle Claude" },
-    { "<leader>af", "<cmd>ClaudeCodeFocus<cr>", desc = "Focus Claude" },
-    { "<leader>ar", "<cmd>ClaudeCode --resume<cr>", desc = "Resume Claude" },
-    { "<leader>aC", "<cmd>ClaudeCode --continue<cr>", desc = "Continue Claude" },
-    { "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model" },
-    { "<leader>ab", "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer" },
-    { "<leader>as", "<cmd>ClaudeCodeSend<cr>", mode = "v", desc = "Send to Claude" },
+    { "<leader>ac", ir_a_claude, desc = "Ir a Claude (Herdr)" },
+    { "<leader>ai", "<cmd>ClaudeCodeStatus<cr>", desc = "Ver conexión con Claude" },
+    { "<leader>ab", "<cmd>ClaudeCodeAdd %<cr>", desc = "Enviar este archivo a Claude" },
+    { "<leader>as", "<cmd>ClaudeCodeSend<cr>", mode = "v", desc = "Enviar selección a Claude" },
     {
       "<leader>as",
       "<cmd>ClaudeCodeTreeAdd<cr>",
-      desc = "Add file",
-      ft = { "NvimTree", "neo-tree", "oil", "minifiles" },
+      desc = "Enviar archivo a Claude",
+      ft = { "oil", "minifiles" },
     },
-    -- Diff management
-    { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept diff" },
-    { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny diff" },
-    -- Preserved existing keymaps
-    { "<leader>at", "<cmd>ClaudeCodeContinue<cr>", desc = "Continue recent conversation" },
-    { "<leader>av", "<cmd>ClaudeCodeVerbose<cr>", desc = "Verbose logging" },
+    { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Aceptar cambio de Claude" },
+    { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Rechazar cambio de Claude" },
   },
 }

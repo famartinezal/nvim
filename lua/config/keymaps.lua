@@ -87,19 +87,17 @@ end
 -- Citations: buffer-local keymaps are defined in config.citations_simple
 -- No global citation keymaps - they are handled per filetype for proper isolation
 
--- Helper function to perform grep with snacks.picker priority
+-- Ctrl+h/j/k/l: moverse entre ventanas de Neovim y, en el borde, entre paneles de Herdr
+for tecla, direccion in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  vim.keymap.set("n", "<C-" .. tecla .. ">", function()
+    require("config.herdr").mover(tecla, direccion)
+  end, { desc = "Ir a la ventana o panel vecino (" .. tecla .. ")" })
+end
+
 local function grep_with_picker(search_text, opts)
   opts = opts or {}
   opts.search = search_text
-  
-  -- Try snacks.picker first
-  local ok, snacks = pcall(require, 'snacks')
-  if ok and snacks.picker and snacks.picker.grep then
-    snacks.picker.grep(opts)
-  else
-    -- Fallback to fzf-lua
-    require("fzf-lua").live_grep(opts)
-  end
+  Snacks.picker.grep(opts)
 end
 
 -- Grep keybinding for visual mode - search selected text
@@ -115,8 +113,7 @@ vim.keymap.set("v", "<leader>sG", function()
   local selected_text = get_selected_text()
   if selected_text then
     -- Get git root or fallback to cwd
-    local git_root = vim.fn.system("git rev-parse --show-toplevel 2>/dev/null"):gsub("\n", "")
-    local root = vim.v.shell_error == 0 and git_root ~= "" and git_root or vim.fn.getcwd()
+    local root = vim.fs.root(0, ".git") or vim.fn.getcwd()
 
     grep_with_picker(selected_text, { cwd = root })
   end
@@ -132,7 +129,7 @@ end, { desc = "🗑️  Mark: Delete All Vim Marks (a-z, A-Z, 0-9)" })
 --------------------------------------------------------------------------------
 -- Code Chunk Insertions Functions
 --------------------------------------------------------------------------------
--- NOTE: insert_code_marker function removed - now handled in tmux.lua with full cell creation
+-- NOTE: insert_code_marker function removed - now handled in herdr.lua with full cell creation
 
 local function insert_code_chunk(lang)
   local is_in_chunk = require("otter.keeper").get_current_language_context()
@@ -163,7 +160,7 @@ local chunk_inserters = {
 }
 
 -- Code chunk keymaps using <leader>ci (code insert) prefix to avoid conflicts
--- NOTE: <leader>cim is now handled in tmux.lua for creating complete cells with both delimiters
+-- NOTE: <leader>cim is now handled in herdr.lua for creating complete cells with both delimiters
 vim.keymap.set("n", "<leader>cir", chunk_inserters.r, { desc = "Insert R chunk" })
 vim.keymap.set("n", "<leader>cip", chunk_inserters.python, { desc = "Insert Python chunk" })
 vim.keymap.set("n", "<leader>cil", chunk_inserters.lua, { desc = "Insert Lua chunk" })

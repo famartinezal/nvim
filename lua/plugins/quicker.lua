@@ -449,8 +449,8 @@ return {
         end
         
         -- Determine search scope - prefer git root, fallback to cwd
-        local git_root = vim.fn.system("git rev-parse --show-toplevel 2>/dev/null"):gsub("\n", "")
-        local search_root = vim.v.shell_error == 0 and git_root ~= "" and git_root or vim.fn.getcwd()
+        local git_root = vim.fs.root(0, ".git")
+        local search_root = git_root or vim.fn.getcwd()
         
         -- Use ripgrep for fast, project-scoped search
         local cmd = string.format(
@@ -463,7 +463,7 @@ return {
         if vim.v.shell_error == 0 and output ~= "" then
           local qf_entries = {}
           for line in output:gmatch("[^\n]+") do
-            local file, lnum, col, text = line:match("^([^:]+):(%d+):(%d+):(.*)$")
+            local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
             if file and lnum and col and text then
               table.insert(qf_entries, {
                 filename = file,
@@ -488,161 +488,6 @@ return {
         end
       end,
       desc = "Grep word to quickfix (project-scoped)",
-    },
-    -- Enhanced quickfix picker with snacks.picker integration
-    {
-      "<leader>qP",
-      function()
-        -- Enhanced quickfix picker using snacks or fzf-lua
-        local qf_list = vim.fn.getqflist()
-        if #qf_list == 0 then
-          vim.notify("No quickfix entries available", vim.log.levels.WARN)
-          return
-        end
-        
-        -- Prepare picker items with letter-based navigation
-        local picker_items = {}
-        local item_lookup = {}
-        local letters = "abcdefghijklmnopqrstuvwxyz"
-        
-        for i, entry in ipairs(qf_list) do
-          if entry.valid == 1 and i <= 26 then -- Limit to 26 for letter navigation
-            local bufname = entry.bufnr > 0 and vim.api.nvim_buf_get_name(entry.bufnr) or "Unknown"
-            local filename = vim.fn.fnamemodify(bufname, ":t")
-            local text = entry.text or "No description"
-            local letter = letters:sub(i, i)
-            
-            -- Create display with letter prefix
-            local display = string.format("%s) %s:%d │ %s", 
-              letter, filename, entry.lnum, text:gsub("^%s+", ""))
-            
-            table.insert(picker_items, display)
-            item_lookup[display] = {
-              entry = entry,
-              letter = letter,
-              filename = bufname,
-            }
-          end
-        end
-        
-        -- Try fzf-lua first for better UI
-        local fzf_ok, fzf = pcall(require, "fzf-lua")
-        if fzf_ok then
-          fzf.fzf_exec(picker_items, {
-            prompt = "⚙️ Quickfix ⟩ ",
-            winopts = {
-              title = "Enhanced Quickfix (" .. #picker_items .. " entries) - Press letter to jump",
-              title_pos = "center",
-              height = 0.8,
-              width = 0.95,
-              preview = {
-                type = "cmd",
-                fn = function(items)
-                  local item = items[1]
-                  if item and item_lookup[item] then
-                    local data = item_lookup[item]
-                    local entry = data.entry
-                    if entry.bufnr > 0 and vim.api.nvim_buf_is_valid(entry.bufnr) then
-                      local lines = vim.api.nvim_buf_get_lines(entry.bufnr,
-                        math.max(0, entry.lnum - 5),
-                        entry.lnum + 10, false)
-                      -- Highlight the matching line
-                      for i, line in ipairs(lines) do
-                        if i == math.min(5, entry.lnum) then
-                          lines[i] = "> " .. line
-                        else
-                          lines[i] = "  " .. line
-                        end
-                      end
-                      return table.concat(lines, "\n")
-                    end
-                  end
-                  return "No preview available"
-                end,
-              },
-            },
-            actions = {
-              ["default"] = function(selected)
-                if selected and #selected > 0 then
-                  local choice = selected[1]
-                  if item_lookup[choice] then
-                    local data = item_lookup[choice]
-                    local entry = data.entry
-                    
-                    -- Jump to the quickfix entry
-                    if entry.bufnr > 0 and vim.api.nvim_buf_is_valid(entry.bufnr) then
-                      vim.api.nvim_set_current_buf(entry.bufnr)
-                    else
-                      vim.cmd("edit " .. vim.fn.fnameescape(data.filename))
-                    end
-                    
-                    vim.api.nvim_win_set_cursor(0, { entry.lnum, entry.col > 0 and entry.col - 1 or 0 })
-                    vim.notify("⚙️ Jumped to quickfix entry", vim.log.levels.INFO)
-                  end
-                end
-              end,
-              ["ctrl-v"] = function(selected)
-                if selected and #selected > 0 then
-                  local choice = selected[1]
-                  if item_lookup[choice] then
-                    local data = item_lookup[choice]
-                    local entry = data.entry
-                    vim.cmd("vsplit")
-                    if entry.bufnr > 0 and vim.api.nvim_buf_is_valid(entry.bufnr) then
-                      vim.api.nvim_set_current_buf(entry.bufnr)
-                    else
-                      vim.cmd("edit " .. vim.fn.fnameescape(data.filename))
-                    end
-                    vim.api.nvim_win_set_cursor(0, { entry.lnum, entry.col > 0 and entry.col - 1 or 0 })
-                  end
-                end
-                return false
-              end,
-              ["ctrl-x"] = function(selected)
-                if selected and #selected > 0 then
-                  local choice = selected[1]
-                  if item_lookup[choice] then
-                    local data = item_lookup[choice]
-                    local entry = data.entry
-                    vim.cmd("split")
-                    if entry.bufnr > 0 and vim.api.nvim_buf_is_valid(entry.bufnr) then
-                      vim.api.nvim_set_current_buf(entry.bufnr)
-                    else
-                      vim.cmd("edit " .. vim.fn.fnameescape(data.filename))
-                    end
-                    vim.api.nvim_win_set_cursor(0, { entry.lnum, entry.col > 0 and entry.col - 1 or 0 })
-                  end
-                end
-                return false
-              end,
-            },
-            -- Add letter-based keymaps
-            fzf_opts = {
-              ["--expect"] = table.concat(vim.split(letters:sub(1, #picker_items), ""), ","),
-            },
-          })
-        else
-          -- Fallback to vim.ui.select
-          vim.ui.select(picker_items, {
-            prompt = "Enhanced Quickfix:",
-            format_item = function(item) return item end,
-          }, function(choice)
-            if choice and item_lookup[choice] then
-              local data = item_lookup[choice]
-              local entry = data.entry
-              
-              if entry.bufnr > 0 and vim.api.nvim_buf_is_valid(entry.bufnr) then
-                vim.api.nvim_set_current_buf(entry.bufnr)
-              else
-                vim.cmd("edit " .. vim.fn.fnameescape(data.filename))
-              end
-              
-              vim.api.nvim_win_set_cursor(0, { entry.lnum, entry.col > 0 and entry.col - 1 or 0 })
-            end
-          end)
-        end
-      end,
-      desc = "Enhanced quickfix picker (letter navigation)",
     },
     {
       "<leader>qH",

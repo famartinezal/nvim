@@ -1,1 +1,4 @@
 /.luarc.json
+
+# Caché de Python
+__pycache__/

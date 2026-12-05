@@ -32,7 +32,7 @@ return {
       -- Hover helpers
       { "<C-p>", desc = "hover.nvim (previous source)", mode = { "n" } },
       { "<C-n>", desc = "hover.nvim (next source)", mode = { "n" } },
-      -- File/Find operations (FzfLua primary)
+      -- File/Find operations (Snacks)
       { "<leader>f", group = "🔍 Find/Files" },
       { "<leader>ff", desc = "Files" },
       { "<leader>fg", desc = "Live Grep" },
@@ -40,7 +40,6 @@ return {
       { "<leader>fr", desc = "Recent" },
       { "<leader>fc", desc = "Commands" },
       { "<leader>fh", desc = "Help" },
-      { "<leader>f@", desc = "PDF Citations" },
       { "<leader>fG", desc = "Geodata" },
       { "<leader>fd", desc = "Data Files" },
       { "<leader>fD", desc = "Documents" },
@@ -54,44 +53,9 @@ return {
       -- Version control
       { "<leader>g", group = "🐙 Git" },
       
-      -- AI Assistant (claudecode.nvim)
+      -- Claude Code, que se ejecuta en un panel de Herdr (claudecode.nvim)
       { "<leader>a", group = "🤖 Claude Code" },
-      { "<leader>ac", desc = "Toggle Claude" },
-      { "<leader>af", desc = "Focus Claude" },
-      { "<leader>ar", desc = "Resume Claude" },
-      { "<leader>aC", desc = "Continue Claude" },
-      { "<leader>am", desc = "Select Claude model" },
-      { "<leader>ab", desc = "Add current buffer" },
-      { "<leader>as", desc = "Send to Claude", mode = { "n", "v" } },
-      { "<leader>aa", desc = "Accept diff" },
-      { "<leader>ad", desc = "Deny diff" },
-      { "<leader>at", desc = "Continue recent conversation" },
-      { "<leader>av", desc = "Verbose logging" },
-
-      -- Codex prompts
-      { "<leader>I", group = "🤖 Codex" },
-      { "<leader>Ia", desc = "Codex: Toggle chat" },
-      { "<leader>Ii", desc = "Codex: Explicar código" },
-      { "<leader>Ir", desc = "Codex: Revisar código" },
-      { "<leader>It", desc = "Codex: Generar tests" },
-      { "<leader>Ic", desc = "Codex: Commit message" },
-
-      -- OpenCode specific keymaps
-      { "<leader>i", group = "🤖 OpenCode AI" },
-      { "<leader>it", desc = "OpenCode: Toggle terminal" },
-      { "<leader>iA", desc = "OpenCode: Ask (interactive)" },
-      { "<leader>ia", desc = "OpenCode: Ask about cursor/selection" },
-      { "<leader>ie", desc = "OpenCode: Explain this code" },
-      { "<leader>ir", desc = "OpenCode: Review code" },
-      { "<leader>iR", desc = "OpenCode: Refactor code" },
-      { "<leader>id", desc = "OpenCode: Debug with diagnostics" },
-      { "<leader>i+", desc = "OpenCode: Add to prompt" },
-      { "<leader>in", desc = "OpenCode: New session" },
-      { "<leader>iH", desc = "OpenCode: Share session" },
-      { "<leader>iI", desc = "OpenCode: Interrupt session" },
-      { "<leader>iC", desc = "OpenCode: Cycle agent" },
-      { "<leader>iS", desc = "OpenCode: Select prompt" },
-      { "<leader>ig", desc = "OpenCode: Review git diff" },
+      { "<leader>C", group = "☁️ Colab" },
 
       -- Development tools
       { "<leader>d", group = "🐛 Debug" },
@@ -122,33 +86,23 @@ return {
       { "<leader>qH", desc = "Show Quicker Help" },
       { "<leader>qP", desc = "Enhanced Quickfix Picker" },
       
-      -- Code execution (TMUX integration)
+      -- Ejecutar código en una consola de Herdr (herdr.lua)
       { "<leader>c", group = "💻 Code Execution & Creation" },
       { "<leader>ci", group = "📝 Insert Code Elements" },
       { "<leader>cim", desc = "📦 Insert New Markdown Code Cell" },
-      { "<leader>cx", group = "▶️ Execute Code via TMUX" },
-      { "<leader>cxc", desc = "🏃 Execute Current Code Cell" },
-      { "<leader>cxl", desc = "📏 Execute Current Line Only" },
-      { "<leader>cxs", desc = "🎯 Execute Selected Text/Code" },
-      { "<leader>cxp", desc = "📄 Execute Entire Paragraph" },
-      { "<leader>cxb", desc = "📚 Load Standard Libraries (Python/R)" },
-      { "<leader>cxi", desc = "🚀 Initialize REPL Environment" },
+      { "<leader>cx", group = "▶️ Ejecutar código en Herdr" },
       
       -- Snacks features
       { "<leader>S", desc = "🗒️ Scratch Buffer" },
       { "<leader>z", group = "🧘 Focus" },
       { "<leader>zz", desc = "Zen Mode" },
       { "<leader>zZ", desc = "Zen Zoom" },
-      { "<leader>t", group = "🔧 Toggle/Tmux" },
+      { "<leader>t", group = "🔧 Toggle" },
       { "<leader>tn", desc = "Line Numbers" },
       { "<leader>tr", desc = "Relative Numbers" },
       { "<leader>ts", desc = "Spell Check" },
       { "<leader>tw", desc = "Word Wrap" },
       { "<leader>tH", desc = "Highlight Search" },
-      { "<leader>th", desc = "Tmux: Navigate Left" },
-      { "<leader>tj", desc = "Tmux: Navigate Down" },
-      { "<leader>tk", desc = "Tmux: Navigate Up" },
-      { "<leader>tl", desc = "Tmux: Navigate Right" },
       { "<leader>n", group = "🔔 Notifications" },
       { "<leader>w", group = "💾 Save Operations" },
       { "<leader>nh", desc = "History" },

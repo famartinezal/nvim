@@ -7,9 +7,8 @@ return {
   { "dinhhuy258/git.nvim", enabled = true },
   { "lewis6991/gitsigns.nvim", enabled = true },
 
-  -- AI tools - OpenCode.nvim como principal, otros opcionales
+  -- IA: los agentes (Claude Code, Codex) se usan en Herdr; aquí queda el chat de Copilot
   { "CopilotC-Nvim/CopilotChat.nvim", enabled = true },
-  { "greggh/claude-code.nvim", enabled = false },
 
   -- File explorer - disable neo-tree completely, we use oil.nvim
   { "nvim-neo-tree/neo-tree.nvim", enabled = false },

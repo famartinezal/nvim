@@ -4,7 +4,6 @@ return {
   dependencies = { 
     "saghen/blink.compat",
     "rafamadriz/friendly-snippets", -- Snippets integrados
-    "giuxtaposition/blink-cmp-copilot", -- Plugin correcto para integración Copilot
   },
   opts = {
     -- ✅ CONFIGURACIÓN CMDLINE: Sin "Property"
@@ -15,27 +14,39 @@ return {
       -- No soporta popup flotante personalizado como en insert mode
     },
     
-    -- ✅ FUENTES SIMPLIFICADAS: Copilot + Básicas
+    -- Copilot no va en el menú: sugiere en el texto (ver copilot.lua)
     sources = {
-      default = { "copilot", "lsp", "path", "snippets", "buffer" },
-      -- Deshabilitado: opencode provider no configurado
-      -- per_filetype = {
-      --   opencode_ask = { inherit_defaults = false, "opencode" },
-      -- },
+      default = { "lsp", "path", "snippets", "buffer" },
       providers = {
-        -- 🤖 COPILOT (Integración simplificada)
-        copilot = {
-          name = "copilot",
-          module = "blink-cmp-copilot", 
-          score_offset = 100,
-          async = true,
-        },
-        
         -- ⚡ FUENTES BÁSICAS
         lsp = { 
           name = "LSP", 
           module = "blink.cmp.sources.lsp",
           score_offset = 60,
+          -- En R hay dos servidores (languageserver y el r_ls de R.nvim) que sugieren lo
+          -- mismo: se deja una sola copia, la que dice el paquete ({base})
+          transform_items = function(ctx, items)
+            local palabra = ctx.get_keyword()
+            local texto = require("blink.cmp.types").CompletionItemKind.Text
+            local con_paquete = {}
+            for _, it in ipairs(items) do
+              if it.detail and it.detail ~= "" then
+                con_paquete[it.label] = true
+              end
+            end
+            local vistos, quedan = {}, {}
+            for _, it in ipairs(items) do
+              local repetido = vistos[it.label]
+                or (con_paquete[it.label] and (it.detail or "") == "")
+                -- La misma palabra que se está escribiendo no es una sugerencia
+                or (it.kind == texto and it.label == palabra)
+              if not repetido then
+                vistos[it.label] = true
+                quedan[#quedan + 1] = it
+              end
+            end
+            return quedan
+          end,
         },
         path = { 
           name = "Path",
@@ -45,7 +56,13 @@ return {
         snippets = { 
           name = "Snippets",
           module = "blink.cmp.sources.snippets",
-          score_offset = 85,
+          -- Debajo de las sugerencias del lenguaje, como en Positron
+          score_offset = 40,
+          -- Después de "os.", "df$" o "dplyr::" solo tiene sentido lo que ofrece el lenguaje
+          should_show_items = function(ctx)
+            local antes = ctx.line:sub(1, ctx.bounds.start_col - 1)
+            return not (antes:find("[%.%$@]$") or antes:find("::$"))
+          end,
         },
         buffer = { 
           name = "Buffer",
@@ -65,13 +82,12 @@ return {
       ["<Tab>"] = {
         "snippet_forward",
         "select_next",
-        function()
-          local ok, suggestion = pcall(require, "copilot.suggestion")
-          if ok and suggestion.is_visible() then
-            suggestion.accept()
-            return true
-          end
-        end,
+        function() return vim.lsp.inline_completion.get() end, -- acepta la sugerencia de Copilot
+        "fallback",
+      },
+      ["<C-y>"] = {
+        function() return vim.lsp.inline_completion.get() end,
+        "select_and_accept",
         "fallback",
       },
       ["<S-Tab>"] = { "snippet_backward", "select_prev", "fallback" },
@@ -113,8 +129,6 @@ return {
         Event = "",
         Operator = "󰆕",
         TypeParameter = "",
-        -- Copilot específico (con espacio para separar del texto)
-        Copilot = " ",
       },
     },
     
@@ -131,6 +145,19 @@ return {
         auto_show = function(ctx) return ctx.mode ~= "cmdline" end,
         draw = {
           treesitter = { enabled = true }, -- Syntax highlighting en preview
+          components = {
+            -- Muestra de dónde viene cada sugerencia, como Positron: {base}, {dplyr}
+            label_description = {
+              width = { max = 30 },
+              text = function(ctx)
+                if ctx.label_description ~= "" then
+                  return ctx.label_description
+                end
+                local d = ctx.item.detail or ""
+                return (#d <= 30 and not d:find("\n")) and d or ""
+              end,
+            },
+          },
           columns = {
             -- FIX: NO mostrar "kind" (solo kind_icon) para evitar "Property"
             { "kind_icon", gap = 1 },
@@ -147,7 +174,7 @@ return {
           winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder",
         }
       },
-      ghost_text = { enabled = true }, -- Vista previa inline
+      ghost_text = { enabled = false }, -- el texto gris es solo de Copilot
     },
     
     -- 🎯 SIGNATURE HELP CONFIGURATION

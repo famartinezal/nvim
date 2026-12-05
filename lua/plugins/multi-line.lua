@@ -1,15 +1,11 @@
--- This file contains the configuration for the vim-multiple-cursors plugin in Neovim.
-
+-- Cursores múltiples: Ctrl+n selecciona la palabra y la siguiente igual;
+-- después, q salta una, Q la quita y c las cambia todas.
 return {
-  {
-    -- Plugin: vim-multiple-cursors
-    -- URL: https://github.com/terryma/vim-multiple-cursors
-    -- Description: A Vim plugin that allows multiple cursors for simultaneous editing.
-    "terryma/vim-multiple-cursors",
-    keys = {
-      { "<C-n>", mode = { "n", "v" }, desc = "Multiple cursors" },
-      { "<C-p>", mode = { "n", "v" }, desc = "Multiple cursors prev" },
-      { "<C-x>", mode = { "n", "v" }, desc = "Multiple cursors skip" },
-    },
-  },
+  "mg979/vim-visual-multi",
+  branch = "master",
+  event = { "BufReadPost", "BufNewFile" },
+  init = function()
+    vim.g.VM_silent_exit = 1
+    vim.g.VM_show_warnings = 0
+  end,
 }

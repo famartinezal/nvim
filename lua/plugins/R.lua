@@ -14,15 +14,6 @@ return {
           -- Clear keywordprg to prevent :Man command errors with K key
           vim.bo.keywordprg = ""
           
-          -- Mapeos locales al buffer para archivos de R
-          vim.keymap.set("n", "<Enter>", "<Plug>RDSendLine", { buffer = true, desc = "Send Line to R Console" })
-          vim.keymap.set(
-            "v",
-            "<Enter>",
-            "<Plug>RSendSelection",
-            { buffer = true, desc = "Send Selection to R Console" }
-          )
-
           -- Integración con which-key para una mejor visibilidad de los atajos
           local wk = require("which-key")
           wk.add({
@@ -44,12 +35,20 @@ return {
           })
         end,
       },
-      -- Define un visor de PDF genérico (puedes cambiarlo por el de tu preferencia)
-      pdfviewer = "zathura",
     },
     config = function(_, opts)
       -- Asegura que la ventana de salida de R siga el esquema de colores
       vim.g.rout_follow_colorscheme = true
+      -- En Windows, R.nvim avisa que falta el analizador de R aunque esté instalado,
+      -- porque busca su ruta con "/" y llega con la otra barra
+      local registro = require("r.log")
+      local avisar = registro.warn
+      registro.warn = function(msg, ...)
+        if msg:find("requires the tree-sitter parser", 1, true) and vim.treesitter.language.add("r") then
+          return
+        end
+        return avisar(msg, ...)
+      end
       require("r").setup(opts)
       -- Usa la UI de Neovim para abrir archivos (como PDFs) si no se especifica un visor
       require("r.pdf.generic").open = vim.ui.open
@@ -138,17 +137,6 @@ return {
         },
       },
     },
-  },
-
-  -- Integración con nvim-cmp para autocompletado
-  {
-    "hrsh7th/nvim-cmp",
-    dependencies = { "R-nvim/cmp-r" },
-    opts = function(_, opts)
-      -- Añade 'cmp_r' como una fuente de autocompletado
-      opts.sources = opts.sources or {}
-      table.insert(opts.sources, { name = "cmp_r" })
-    end,
   },
 
   -- Integración con Neotest para ejecutar tests de testthat

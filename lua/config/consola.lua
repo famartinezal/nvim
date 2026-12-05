@@ -1,0 +1,637 @@
+-- Enviar código desde Neovim a una consola de R, Python, Julia o psql en otro panel de
+-- Herdr. Cada lenguaje tiene su propia consola, que se abre sola la primera vez.
+local codigo = require("config.codigo")
+local h = require("config.herdr")
+local rutas = require("config.rutas")
+local entornos = require("config.entornos")
+local herdr = h.herdr
+
+local M = {}
+
+local scripts = rutas.config .. "/scripts"
+-- Carpeta fija: la consola puede seguir abierta después de cerrar Neovim
+local carpeta = vim.fs.normalize(vim.fn.stdpath("cache") .. "/consola")
+local contador = 0
+
+local function avisar(texto, nivel)
+  vim.notify(texto, nivel or vim.log.levels.WARN, { title = "Consola", id = "consola" })
+end
+
+local function info(texto)
+  avisar(texto, vim.log.levels.INFO)
+end
+
+-- La consola de R es radian (menú de sugerencias mientras se escribe), con uvx y versión
+-- fija. Para volver a R.exe: vim.g.consola_r = "R". Con el R de Pixi sigue R.exe: radian
+-- no se ha probado ahí.
+local radian = "radian==0.8.0"
+
+-- "entrada": cómo termina la pantalla cuando la consola espera una orden
+local consolas = {
+  r = {
+    nombre = "Consola R",
+    entrada = { "^>%s*$", "^r%$>%s*$" },
+    orden = function(e)
+      local exe = rutas.es_windows and "R.exe" or "R"
+      local r = e and (e.r .. "/" .. exe) or exe
+      if vim.g.consola_r ~= "R" and not (e and e.gestor == "Pixi") and vim.fn.executable("uvx") == 1 then
+        return ("& 'uvx' '--quiet' '--python' '3.12' '%s' '--r-binary' '%s' '--quiet' '--profile' '%s/radian_perfil.R'"):format(
+          radian,
+          vim.fn.exepath(r) ~= "" and vim.fs.normalize(vim.fn.exepath(r)) or r,
+          scripts
+        )
+      end
+      return (e and ("& '%s'"):format(r) or exe) .. " --no-save --quiet"
+    end,
+    variables = { R_PROFILE = scripts .. "/consola.R" },
+  },
+  python = {
+    nombre = "Consola Python",
+    entrada = { "^>>>%s*$", "^In %[%d+%]:%s*$" },
+    orden = function(e)
+      local py = e.python
+      local args = "-q -i"
+      if rutas.tiene_modulo(py, "IPython") then
+        -- Los gráficos se abren en una ventana, sin bloquear la consola
+        local grafico = rutas.tiene_modulo(py, "matplotlib") and " --matplotlib=tk" or ""
+        args = "-m IPython --no-banner --no-confirm-exit" .. grafico .. " -i"
+      end
+      return ("& '%s' %s '%s/consola.py'"):format(py, args, scripts)
+    end,
+  },
+  julia = {
+    nombre = "Consola Julia",
+    entrada = { "^julia>%s*$" },
+    orden = function()
+      return "julia --banner=no"
+    end,
+  },
+  sql = { nombre = "Consola SQL", entrada = { "[=%-][>#]%s*$" } },
+}
+
+-- ¿La consola de ese panel espera una orden?
+local function esperando(panel, lang)
+  local ultima = ""
+  for l in h.leer(panel):gmatch("[^\r\n]+") do
+    if l:find("%S") then
+      ultima = l
+    end
+  end
+  for _, patron in ipairs(consolas[lang].entrada) do
+    if ultima:match(patron) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Cada entorno tiene su propia consola: "Consola Python · uv documentos"
+local function titulo(lang, e)
+  return consolas[lang].nombre .. (e and (" · " .. entornos.titulo(e)) or "")
+end
+
+-- Paneles de esta pestaña de Herdr, por nombre
+local function paneles_por_nombre()
+  local yo = herdr("pane", "get", vim.env.HERDR_PANE_ID)
+  local r = herdr("pane", "list", "--workspace", vim.env.HERDR_PANE_ID:match("^[^:]+"))
+  local encontrados = {}
+  for _, p in ipairs(r and r.panes or {}) do
+    if yo and yo.pane and p.tab_id == yo.pane.tab_id and p.label then
+      encontrados[p.label] = p.pane_id
+    end
+  end
+  return encontrados
+end
+
+-- Consola abierta a mano: un panel vecino, sin agente, que espere una orden de ese lenguaje
+local function vecina(lang)
+  for _, lado in ipairs({ "right", "down" }) do
+    local r = herdr("pane", "neighbor", "--pane", vim.env.HERDR_PANE_ID, "--direction", lado)
+    local id = r and r.neighbor and r.neighbor.neighbor_pane_id
+    local p = id and herdr("pane", "get", id)
+    local propia = p and p.pane and (p.pane.label or ""):match("^Consola ")
+    if p and p.pane and not p.pane.agent and not propia and esperando(id, lang) then
+      return id
+    end
+  end
+end
+
+local function abrir(lang, paneles, e)
+  local c = consolas[lang]
+  if not c or not c.orden then
+    avisar("Abre primero psql en el panel de la derecha o en el de abajo")
+    return nil
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  local inicio, trabajo = rutas.carpetas_de(buf)
+
+  -- La primera consola va a la derecha; las demás, debajo de la que ya esté
+  local desde, direccion = vim.env.HERDR_PANE_ID, "right"
+  for nombre, id in pairs(paneles) do
+    if nombre:match("^Consola ") then
+      desde, direccion = id, "down"
+    end
+  end
+
+  local args = { "pane", "split", "--pane", desde, "--direction", direccion, "--cwd", inicio, "--no-focus" }
+  local entorno = { NV_CONSOLA = carpeta, NV_CARPETA = trabajo }
+  if e and e.gestor ~= "Colab" then
+    entorno = vim.tbl_extend("force", entorno, (entornos.variables(buf, { lang })))
+  end
+  entorno = vim.tbl_extend("force", entorno, c.variables or {})
+  for k, v in pairs(entorno) do
+    vim.list_extend(args, { "--env", k .. "=" .. v })
+  end
+  local r = herdr(unpack(args))
+  if not (r and r.pane) then
+    avisar("Herdr no pudo abrir el panel", vim.log.levels.ERROR)
+    return nil
+  end
+  local panel = r.pane.pane_id
+  local nombre = titulo(lang, e)
+  herdr("pane", "rename", panel, nombre)
+  if e and e.gestor == "Colab" then
+    info("Panel de Colab listo: sesión " .. e.sesion)
+    return panel
+  end
+  info("Abriendo " .. nombre .. "…")
+  vim.cmd.redraw()
+  -- Al cerrar bien la consola, se cierra también el panel
+  local limpiar = "Remove-Item " .. table.concat(vim.tbl_map(function(v)
+    return "Env:" .. v
+  end, vim.tbl_filter(function(v)
+    return entorno[v] == nil
+  end, entornos.sobran)), ",") .. " -ea 0; "
+  herdr("pane", "run", panel, limpiar .. c.orden(e) .. "; if ($?) { exit }")
+  if not vim.wait(40000, function()
+    return esperando(panel, lang)
+  end, 250) then
+    avisar(nombre .. " no respondió. Mira el mensaje en su panel", vim.log.levels.ERROR)
+    return nil
+  end
+  -- R arranca donde está su .Rprofile (rv, renv) y después pasa a la carpeta del documento
+  if lang == "r" and trabajo ~= inicio then
+    herdr("pane", "run", panel, "nv_ir()")
+  end
+  info(nombre .. " lista")
+  return panel
+end
+
+-- Panel de la consola de un lenguaje. El segundo valor dice si la abrió Neovim,
+-- porque entonces tiene la función nv().
+local function panel_de(lang, sin_abrir)
+  if not h.dentro() then
+    avisar("Neovim no está dentro de Herdr")
+    return nil
+  end
+  if not consolas[lang] then
+    avisar("No hay una consola para " .. tostring(lang))
+    return nil
+  end
+  local paneles = paneles_por_nombre()
+  local e, a_mano
+  if lang == "python" or lang == "r" then
+    e, a_mano = entornos.de(lang)
+  end
+  local propia = paneles[titulo(lang, e)]
+  if propia then
+    return propia, true, e
+  end
+  -- Una consola abierta a mano sirve si no se eligió un entorno
+  local otra = not a_mano and vecina(lang)
+  if otra then
+    return otra, false
+  end
+  if sin_abrir then
+    return nil
+  end
+  return abrir(lang, paneles, e), true, e
+end
+
+-- Quita la sangría común, para poder enviar líneas de dentro de una función
+local function sin_sangria(lineas)
+  local minimo
+  for _, l in ipairs(lineas) do
+    if l:match("%S") then
+      local n = #l:match("^%s*")
+      minimo = minimo and math.min(minimo, n) or n
+    end
+  end
+  return vim.tbl_map(function(l)
+    return l:sub((minimo or 0) + 1)
+  end, lineas)
+end
+
+-- Agrega ";" a la última línea de SQL si falta (no a las órdenes de psql como \d)
+local function cerrar_sql(lineas)
+  for i = #lineas, 1, -1 do
+    local cod, nota = lineas[i]:match("^(.-)(%s*%-%-.*)$")
+    cod = vim.trim(cod or lineas[i])
+    if cod ~= "" then
+      if not cod:match("^\\") and not cod:match("\\[gG]$") and not cod:match(";$") then
+        lineas[i] = (lineas[i]:gsub("%s*%-%-.*$", "")):gsub("%s+$", "") .. ";" .. (nota or "")
+      end
+      break
+    end
+  end
+  return lineas
+end
+
+local extension = { r = ".R", python = ".py", julia = ".jl", sql = ".sql" }
+
+-- Guarda el código en un archivo temporal. En R y Python, las dos primeras líneas dicen de
+-- qué documento y de qué línea viene, para que los errores señalen el lugar correcto.
+local function guardar(lineas, lang, origen, sin_origen)
+  vim.fn.mkdir(carpeta, "p")
+  contador = contador + 1
+  local nombre = ("%d-%d"):format(vim.fn.getpid(), contador)
+  local contenido = lineas
+  if (lang == "r" or lang == "python") and not sin_origen then
+    contenido = vim.list_extend({ "# " .. (origen.archivo or ""), "# " .. (origen.linea or 1) }, lineas)
+  end
+  local archivo = carpeta .. "/" .. nombre .. extension[lang]
+  vim.fn.writefile(contenido, archivo)
+  return nombre, archivo
+end
+
+local compuesta = { "for", "while", "if", "with", "def", "class", "try", "async", "match" }
+
+-- ¿Se puede escribir tal cual en la consola? Así queda en el historial
+local function directa(lineas, lang)
+  if #lineas ~= 1 then
+    return false
+  end
+  local l = lineas[1]
+  if lang == "python" then
+    return not vim.tbl_contains(compuesta, l:match("^(%a+)")) and not l:match("^@") and not l:match("[:\\]%s*$")
+  end
+  return not l:find("\t") -- el tabulador abre el autocompletado
+end
+
+-- Envía líneas a la consola de su lenguaje. origen = { archivo, linea }
+function M.enviar(lineas, lang, origen)
+  origen = origen or {}
+  -- Sin líneas vacías ni opciones del bloque (#|) al comienzo, ni vacías al final
+  while lineas[1] and (not lineas[1]:find("%S") or lineas[1]:match("^%s*[#%-]+|")) do
+    table.remove(lineas, 1)
+    origen.linea = origen.linea and origen.linea + 1
+  end
+  while #lineas > 0 and not lineas[#lineas]:find("%S") do
+    table.remove(lineas)
+  end
+  if #lineas == 0 then
+    return false
+  end
+  local panel, propia, e = panel_de(lang)
+  if not panel then
+    return false
+  end
+  lineas = sin_sangria(lineas)
+  if lang == "sql" then
+    lineas = cerrar_sql(lineas)
+  end
+
+  local orden
+  if e and e.gestor == "Colab" then
+    -- La sesión conserva las variables entre un envío y otro
+    local _, archivo = guardar(lineas, lang, origen, true)
+    local colab = vim.list_extend(entornos.orden_colab(), { "exec", "-s", e.sesion, "--timeout", "0", "-f", archivo })
+    orden = "& " .. table.concat(vim.tbl_map(function(a)
+      return "'" .. a:gsub("'", "''") .. "'"
+    end, colab), " ")
+  elseif directa(lineas, lang) then
+    orden = lineas[1]
+  else
+    local nombre, archivo = guardar(lineas, lang, origen)
+    if lang == "julia" then
+      orden = ('include(raw"%s")'):format(archivo)
+    elseif lang == "sql" then
+      orden = ("\\i '%s'"):format(archivo)
+    elseif propia then
+      orden = ('nv("%s")'):format(nombre)
+    elseif lang == "r" then
+      orden = ("source('%s/consola.R'); nv('%s')"):format(scripts, archivo)
+    else
+      orden = ("exec(open(r'%s/consola.py', encoding='utf-8').read()); nv(r'%s')"):format(scripts, archivo)
+    end
+  end
+  if not herdr("pane", "run", panel, orden) then
+    avisar("Herdr no pudo enviar el código", vim.log.levels.ERROR)
+    return false
+  end
+  return true
+end
+
+local function aviso_fuera()
+  info("Aquí no hay código para ejecutar")
+end
+
+local function enviar_zona(z)
+  if not z or not z.lang or z.ini > z.fin then
+    aviso_fuera()
+    return false
+  end
+  return M.enviar(vim.api.nvim_buf_get_lines(0, z.ini - 1, z.fin, false), z.lang, {
+    archivo = vim.api.nvim_buf_get_name(0),
+    linea = z.ini,
+  })
+end
+
+local function fila()
+  return vim.api.nvim_win_get_cursor(0)[1]
+end
+
+local function ir(f)
+  vim.api.nvim_win_set_cursor(0, { math.min(f, vim.api.nvim_buf_line_count(0)), 0 })
+  vim.cmd("normal! ^")
+end
+
+function M.linea()
+  local z = codigo.zona(0, fila())
+  enviar_zona(z and { lang = z.lang, ini = fila(), fin = fila() })
+end
+
+-- Instrucción completa, y el cursor pasa a la siguiente
+function M.instruccion()
+  local n = codigo.instruccion(0, fila())
+  if enviar_zona(n) then
+    ir(n.siguiente or n.fin)
+  end
+end
+
+function M.parrafo()
+  enviar_zona(codigo.parrafo(0, fila()))
+end
+
+function M.celda()
+  return enviar_zona(codigo.celda(0, fila()))
+end
+
+-- Siguiente bloque o celda (salto 1) o el anterior (salto -1)
+function M.saltar(salto)
+  local f = fila()
+  local inicios = {}
+  if codigo.tiene_bloques(0) then
+    for _, b in ipairs(codigo.bloques(0)) do
+      inicios[#inicios + 1] = { b.apertura, b.ini }
+    end
+  else
+    for i, l in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+      if l:match("^%s*#%s*%%%%") then
+        inicios[#inicios + 1] = { i, i + 1 }
+      end
+    end
+  end
+  local destino
+  for _, x in ipairs(inicios) do
+    if salto > 0 and x[1] > f then
+      destino = x[2]
+      break
+    elseif salto < 0 and x[2] < f then
+      destino = x[2]
+    end
+  end
+  if destino then
+    ir(destino)
+  end
+end
+
+function M.celda_y_seguir()
+  -- En el texto de un documento no hay nada que ejecutar: pasa al bloque que sigue
+  if (codigo.tiene_bloques(0) and not codigo.zona(0, fila())) or M.celda() then
+    M.saltar(1)
+  end
+end
+
+-- Varios bloques de Quarto, en orden. Los de "eval: false" no se ejecutan.
+local function enviar_bloques(hasta)
+  if not codigo.tiene_bloques(0) then
+    local z = codigo.zona(0, 1)
+    enviar_zona(z and { lang = z.lang, ini = 1, fin = hasta or z.fin })
+    return
+  end
+  local enviados = {}
+  for _, b in ipairs(codigo.bloques(0)) do
+    if consolas[b.lang] and not b.sin_ejecutar and (not hasta or b.apertura <= hasta) and b.ini <= b.fin then
+      if enviar_zona(b) then
+        enviados[b.lang] = (enviados[b.lang] or 0) + 1
+      end
+    end
+  end
+  local resumen = {}
+  for lang, n in pairs(enviados) do
+    resumen[#resumen + 1] = ("%d de %s"):format(n, lang)
+  end
+  info(#resumen > 0 and ("Bloques enviados: " .. table.concat(resumen, ", ")) or "No hay bloques para ejecutar")
+end
+
+function M.hasta_aqui()
+  local c = codigo.celda(0, fila())
+  enviar_bloques(codigo.tiene_bloques(0) and fila() or (c and c.fin))
+end
+
+function M.todo()
+  enviar_bloques(nil)
+end
+
+-- Selección. Si abarca varios bloques de Quarto, envía solo el código, no el texto.
+function M.seleccion()
+  local modo = vim.fn.mode()
+  local a, b = vim.fn.getpos("v"), vim.fn.getpos(".")
+  local ini, fin = math.min(a[2], b[2]), math.max(a[2], b[2])
+  local archivo = vim.api.nvim_buf_get_name(0)
+  local parte = modo == "v" and vim.fn.getregion(a, b, { type = modo })
+  vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+
+  local z = codigo.zona(0, ini)
+  if parte and z and fin <= z.fin and ini >= z.ini then
+    M.enviar(parte, z.lang, { archivo = archivo, linea = ini })
+  elseif not codigo.tiene_bloques(0) then
+    enviar_zona(z and { lang = z.lang, ini = ini, fin = fin })
+  else
+    local partes = {}
+    for _, bloque in ipairs(codigo.bloques(0)) do
+      local i, f = math.max(ini, bloque.ini), math.min(fin, bloque.fin)
+      if i <= f then
+        partes[#partes + 1] = { lang = bloque.lang, ini = i, fin = f, omitir = bloque.sin_ejecutar }
+      end
+    end
+    if #partes == 0 then
+      aviso_fuera()
+    end
+    for _, parte_ in ipairs(partes) do
+      -- Un bloque con "eval: false" solo se ejecuta si se eligió a propósito
+      if #partes == 1 or not parte_.omitir then
+        enviar_zona(parte_)
+      end
+    end
+  end
+end
+
+-- Muestra en la consola el objeto que está bajo el cursor
+function M.objeto()
+  local z = codigo.zona(0, fila())
+  if not z then
+    return aviso_fuera()
+  end
+  local iskeyword = vim.bo.iskeyword
+  vim.bo.iskeyword = iskeyword .. ",."
+  local palabra = vim.fn.expand("<cword>")
+  vim.bo.iskeyword = iskeyword
+  if palabra ~= "" then
+    M.enviar({ palabra }, z.lang)
+  end
+end
+
+-- Lenguaje de la zona actual o, en el texto de un documento, el de su primer bloque
+local function lenguaje()
+  local z = codigo.zona(0, fila())
+  if z then
+    return z.lang
+  end
+  local b = codigo.tiene_bloques(0) and codigo.bloques(0)[1]
+  return b and b.lang or nil
+end
+
+function M.abrir()
+  local lang = lenguaje()
+  if not lang then
+    return aviso_fuera()
+  end
+  if panel_de(lang, true) then
+    info("La consola ya está abierta")
+  elseif h.dentro() and consolas[lang] then
+    abrir(lang, paneles_por_nombre(), (entornos.de(lang)))
+  end
+end
+
+local function propia_actual()
+  local lang = lenguaje()
+  if lang and consolas[lang] and h.dentro() then
+    local e = (lang == "python" or lang == "r") and entornos.de(lang) or nil
+    return paneles_por_nombre()[titulo(lang, e)], lang, e
+  end
+end
+
+-- Al elegir otro entorno, la consola del anterior deja de usarse
+function M.cambio_de_entorno(lang, anterior)
+  local panel = h.dentro() and paneles_por_nombre()[titulo(lang, anterior)]
+  if not panel then
+    return
+  end
+  vim.ui.select({ "Cerrarla", "Dejarla abierta" }, {
+    prompt = ("La consola con %s sigue abierta"):format(entornos.titulo(anterior)),
+  }, function(r)
+    if r == "Cerrarla" then
+      herdr("pane", "close", panel)
+    end
+  end)
+end
+
+-- Cierra la consola y abre una limpia
+function M.reiniciar()
+  local panel, lang, e = propia_actual()
+  if not panel then
+    return avisar("No hay una consola abierta por Neovim")
+  end
+  herdr("pane", "close", panel)
+  abrir(lang, paneles_por_nombre(), e)
+end
+
+-- Detiene lo que se está ejecutando
+function M.interrumpir()
+  local panel = propia_actual()
+  if not panel then
+    return avisar("No hay una consola abierta por Neovim")
+  end
+  herdr("pane", "send-keys", panel, "ctrl+c")
+end
+
+function M.setup()
+  local map = vim.keymap.set
+  map("n", "<F5>", M.linea, { desc = "Ejecutar línea" })
+  map("n", "<F6>", M.celda, { desc = "Ejecutar bloque o celda" })
+  map("x", "<F5>", M.seleccion, { desc = "Ejecutar selección" })
+  map("x", "<F6>", M.seleccion, { desc = "Ejecutar selección" })
+  map("n", "<leader>rr", M.linea, { desc = "Ejecutar línea" })
+  map("n", "<leader>cxl", M.linea, { desc = "Ejecutar línea" })
+  map("n", "<leader>cxe", M.instruccion, { desc = "Ejecutar instrucción completa y avanzar" })
+  map("n", "<leader>cxp", M.parrafo, { desc = "Ejecutar párrafo" })
+  map("n", "<leader>cxc", M.celda, { desc = "Ejecutar bloque o celda" })
+  map("n", "<leader>cxn", M.celda_y_seguir, { desc = "Ejecutar bloque y pasar al siguiente" })
+  map("n", "<leader>cxa", M.hasta_aqui, { desc = "Ejecutar todo hasta aquí" })
+  map("n", "<leader>cxt", M.todo, { desc = "Ejecutar todo el documento" })
+  map("x", "<leader>cxs", M.seleccion, { desc = "Ejecutar selección" })
+  map("n", "<leader>cxv", M.objeto, { desc = "Ver el objeto bajo el cursor" })
+  map("n", "<leader>cxo", M.abrir, { desc = "Abrir consola en Herdr" })
+  map("n", "<leader>cxR", M.reiniciar, { desc = "Reiniciar consola" })
+  map("n", "<leader>cxk", M.interrumpir, { desc = "Interrumpir (Ctrl+C)" })
+
+  map("n", "<leader>cxb", function()
+    local basicas = {
+      r = "library(dplyr); library(ggplot2); library(sf)",
+      python = "import numpy as np, pandas as pd, matplotlib.pyplot as plt",
+      julia = "using DataFrames, Plots, StatsPlots",
+    }
+    local lang = lenguaje()
+    if basicas[lang] then
+      M.enviar({ basicas[lang] }, lang)
+    end
+  end, { desc = "Cargar librerías básicas" })
+
+  -- Celda nueva "# %%" encima de la línea actual
+  map("n", "<leader>cim", function()
+    local f = fila()
+    vim.api.nvim_buf_set_lines(0, f - 1, f - 1, false, { "# %%", "", "", "# %%" })
+    vim.api.nvim_win_set_cursor(0, { f + 1, 0 })
+    vim.cmd("startinsert")
+  end, { desc = "Insertar celda # %%" })
+
+  -- Al salir, borra los archivos con el código enviado
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = vim.api.nvim_create_augroup("consola_limpiar", { clear = true }),
+    callback = function()
+      for _, f in ipairs(vim.fn.glob(carpeta .. "/" .. vim.fn.getpid() .. "-*", true, true)) do
+        vim.fn.delete(f)
+      end
+    end,
+  })
+
+  -- Enter ejecuta la instrucción donde está el cursor
+  vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("consola_teclas", { clear = true }),
+    pattern = { "r", "python", "julia", "sql", "quarto", "rmd" },
+    callback = function(ev)
+      if vim.bo[ev.buf].buftype ~= "" then
+        return
+      end
+      local function tecla(modo, t, f, desc)
+        map(modo, t, f, { buffer = ev.buf, desc = desc })
+      end
+      for _, t in ipairs({ "<CR>", "<C-CR>" }) do
+        tecla("n", t, function()
+          if codigo.zona(0, fila()) then
+            M.instruccion()
+          else
+            vim.cmd("normal! +") -- en el texto de Quarto, Enter baja una línea, como siempre
+          end
+        end, "Ejecutar instrucción y avanzar")
+        tecla("x", t, M.seleccion, "Ejecutar selección")
+      end
+      tecla("n", "<S-CR>", M.celda_y_seguir, "Ejecutar bloque y pasar al siguiente")
+      tecla("n", "]x", function()
+        M.saltar(1)
+      end, "Bloque de código siguiente")
+      tecla("n", "[x", function()
+        M.saltar(-1)
+      end, "Bloque de código anterior")
+      if vim.bo[ev.buf].filetype == "sql" then
+        tecla("n", "<leader>cql", M.linea, "SQL: enviar línea")
+        tecla("x", "<leader>cqs", M.seleccion, "SQL: enviar selección")
+        tecla("n", "<leader>cqp", M.parrafo, "SQL: enviar párrafo")
+      end
+    end,
+  })
+end
+
+return M

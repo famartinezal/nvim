@@ -29,7 +29,7 @@ require("lazy").setup({
   spec = {
     -- Núcleo de LazyVim + plugins base
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
-    -- Editor - Enable snacks_picker to override fzf-lua defaults  
+    -- Buscador: Snacks.picker
     { import = "lazyvim.plugins.extras.editor.snacks_picker" },
     -- Lenguajes
     { import = "lazyvim.plugins.extras.lang.json" },

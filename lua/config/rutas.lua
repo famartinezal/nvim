@@ -47,6 +47,48 @@ function M.python()
   return M.es_windows and "python" or "/usr/bin/python3"
 end
 
+-- psql no siempre está en el PATH de Windows: se busca donde lo instala PostgreSQL
+function M.psql()
+  if vim.fn.executable("psql") == 1 then
+    return "psql"
+  end
+  local instalados = vim.fn.glob("C:/Program Files/PostgreSQL/*/bin/psql.exe", true, true)
+  return instalados[#instalados]
+end
+
+local function existe(ruta_)
+  return vim.uv.fs_stat(ruta_) ~= nil
+end
+
+local function carpeta_de(buf)
+  local archivo = vim.api.nvim_buf_get_name(buf or 0)
+  return vim.fs.normalize(archivo ~= "" and vim.fs.dirname(archivo) or vim.fn.getcwd())
+end
+
+-- ¿Ese Python tiene instalado un módulo?
+function M.tiene_modulo(python, modulo)
+  local base = vim.fs.dirname(python)
+  return existe(base .. "/../Lib/site-packages/" .. modulo)
+    or existe(base .. "/Lib/site-packages/" .. modulo)
+    or #vim.fn.glob(base .. "/../lib/python*/site-packages/" .. modulo, true, true) > 0
+end
+
+-- Carpeta donde arranca la consola y carpeta donde trabaja. Un documento de Quarto
+-- trabaja en su propia carpeta, como al compilarlo; un script, en la raíz del proyecto.
+function M.carpetas_de(buf)
+  local carpeta = carpeta_de(buf)
+  local raiz = vim.fs.root(buf or 0, { "rproject.toml", "renv.lock", "_quarto.yml", "pyproject.toml", "pixi.toml" })
+  if not raiz and not M.en_boveda(carpeta .. "/x") then
+    raiz = vim.fs.root(buf or 0, ".git")
+  end
+  raiz = raiz and vim.fs.normalize(raiz) or carpeta
+  local tipo = vim.bo[buf or 0].filetype
+  if tipo ~= "quarto" and tipo ~= "rmd" then
+    return raiz, raiz
+  end
+  return existe(raiz .. "/.Rprofile") and raiz or carpeta, carpeta
+end
+
 -- ¿El archivo está dentro de la bóveda de Obsidian?
 function M.en_boveda(archivo)
   if not archivo or archivo == "" then

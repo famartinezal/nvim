@@ -5,11 +5,24 @@ vim.o.keywordprg = ""
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
 
+-- Ningún plugin usa Python por dentro; sin esto, abrir un .py tarda más de un segundo extra
+vim.g.loaded_python3_provider = 0
+
 require("config.rutas").agregar_rtools()
 require("config.nodejs").setup()
 require("config.lazy")
 -- Load lightweight citations module (commands + keymaps)
 pcall(function() require("config.citations_simple").setup() end)
+-- Elegir el entorno con el que se ejecuta y se compila: uv, Pixi, rv... (F9)
+require("config.entornos").setup()
+-- Enviar código a una consola en otro panel de Herdr
+require("config.consola").setup()
+-- Menú de Colab: terminal, archivos, estado y sesiones (Espacio C)
+require("config.colab").setup()
+-- Abrir, ejecutar y ver cuadernos de Jupyter y Colab
+require("config.cuadernos").setup()
+-- Vista previa y compilación de Quarto y Typst (F7 y F8)
+require("config.documentos").setup()
 -- Load UI fixes (cmdline popup, window sizing)
 require("config.ui-fixes")
 

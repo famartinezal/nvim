@@ -62,6 +62,10 @@ return {
     build = false,
     config = function()
       require("dap-python").setup(python_path)
+      -- Se depura con el entorno del proyecto, o con el que se eligió con F9
+      require("dap-python").resolve_python = function()
+        return require("config.entornos").python_de()
+      end
     end,
     keys = {
       {

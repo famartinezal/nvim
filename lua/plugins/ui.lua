@@ -249,7 +249,7 @@ return {
         -- Notify when bigfile mode is triggered
         notify = true,
       },
-      quickfile = { enabled = false }, -- Not needed with fzf-lua
+      quickfile = { enabled = false },
       -- Enhanced word navigation and highlighting for research workflows
       words = { 
         enabled = true,
@@ -575,9 +575,7 @@ return {
         local cfg = vim.fn.stdpath("config")
         local ok, Snacks = pcall(require, "snacks")
         if not (ok and Snacks and Snacks.picker and Snacks.picker.pick) then
-          local ok2, fzf = pcall(require, "fzf-lua")
-          if ok2 then return fzf.files({ cwd = cfg }) end
-          return vim.notify("No picker available (Snacks/fzf-lua)", vim.log.levels.ERROR)
+          return vim.notify("No picker available (Snacks)", vim.log.levels.ERROR)
         end
 
         local args

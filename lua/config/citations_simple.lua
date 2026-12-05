@@ -1,4 +1,4 @@
--- Simple citations module using fzf-lua with preview
+-- Simple citations module using Snacks.picker with preview
 -- Supports LaTeX (\cite{key}), Typst (#cite(<key>)), and Markdown ([@key])
 -- Typst format follows: https://typst.app/docs/reference/model/cite/
 
@@ -24,60 +24,53 @@ local function make_citation(ft, key)
   end
 end
 
+-- Lee la bibliografía: una entrada va desde "@tipo{clave," hasta la siguiente
+local function leer_entradas(bib_file)
+  local entradas, actual = {}, nil
+  for linea in io.lines(bib_file) do
+    linea = linea:gsub("\r$", "")
+    local tipo, clave = linea:match("^%s*@(%w+)%s*{%s*([^,%s]+)")
+    if clave then
+      actual = { tipo = tipo, clave = clave, lineas = {} }
+      entradas[#entradas + 1] = actual
+    end
+    if actual then actual.lineas[#actual.lineas + 1] = linea end
+  end
+  return entradas
+end
+
 local function insert_citation()
   local bib_file = get_bib()
-  if vim.fn.filereadable(bib_file) == 0 then return end
-  local ft = vim.bo.filetype
-
-  local ok, fzf = pcall(require, "fzf-lua")
-  if ok then
-    fzf.fzf_exec(function(cb)
-      local cmd = 'rg --no-heading "^@" ' .. vim.fn.shellescape(bib_file)
-      local handle = io.popen(cmd)
-      if handle then
-        for line in handle:lines() do
-          local key = line:match("^@%w+{([^,]+)")
-          local type_info = line:match("^@(%w+)")
-          if key and type_info then
-            cb(string.format("%s (%s)", key, type_info))
-          end
-        end
-        handle:close()
-      end
-      cb()
-    end, {
-      prompt = "📚 Citación ⟩ ",
-      winopts = { height = 0.8, width = 0.9, preview = { border = "rounded", title = "Preview" } },
-      preview = string.format([[key=$(echo {} | awk '{print $1}')
-if [ -n "$key" ]; then
-  awk -v key="$key" '
-    $0 ~ "^@[^{]+{" key "," { found=1; print; next }
-    found && /^}$/ { print; found=0; exit }
-    found { print }
-  ' %s
-else
-  echo "Select a citation to preview"
-fi]], vim.fn.shellescape(bib_file)),
-      fzf_opts = { ["--preview-window"] = "right:50%:nohidden:wrap" },
-      actions = {
-        ["default"] = function(selected)
-          if not (selected and #selected > 0) then return end
-          local key = selected[1]:match("^([^%s]+)")
-          if not key then return end
-          insert_at_cursor(make_citation(ft, key))
-        end,
-      },
-    })
+  if vim.fn.filereadable(bib_file) == 0 then
+    vim.notify("No encuentro la bibliografía: " .. bib_file, vim.log.levels.WARN)
     return
   end
-
-  -- Fallback: insert first match
-  local output = vim.fn.system('rg --no-heading "^@" ' .. vim.fn.shellescape(bib_file))
-  local lines = vim.split(output, "\n", { trimempty = true })
-  if #lines == 0 then return end
-  local first_key = lines[1]:match("^@%w+{([^,]+)")
-  if not first_key then return end
-  insert_at_cursor(make_citation(ft, first_key))
+  local ft = vim.bo.filetype
+  local items = {}
+  for i, e in ipairs(leer_entradas(bib_file)) do
+    local entrada = table.concat(e.lineas, "\n")
+    items[i] = {
+      idx = i,
+      text = entrada, -- permite buscar también por autor, título o año
+      clave = e.clave,
+      tipo = e.tipo,
+      preview = { text = entrada, ft = "bib" },
+    }
+  end
+  Snacks.picker.pick({
+    title = "Citación",
+    items = items,
+    preview = "preview",
+    format = function(item)
+      return { { item.clave }, { "  " .. item.tipo, "Comment" } }
+    end,
+    confirm = function(picker, item)
+      picker:close()
+      if item then
+        vim.schedule(function() insert_at_cursor(make_citation(ft, item.clave)) end)
+      end
+    end,
+  })
 end
 
 local function open_bibliography()
@@ -158,15 +151,17 @@ function M.setup()
     end,
   })
 
-  -- Typst files: keymap managed in plugins/typst.lua to avoid timing issues
-  -- The <leader>ty keymap is registered directly in typst.lua after FileType detection
-  -- This ensures proper loading order after which-key initialization
+  -- Typst: formato #cite(<clave>)
   vim.api.nvim_create_autocmd("FileType", {
     group = grp,
     pattern = { "typst" },
     callback = function()
       local buf = vim.api.nvim_get_current_buf()
-      -- Only set the bibliography keymap here; <leader>ty is handled in typst.lua
+      vim.keymap.set("n", "<leader>ty", insert_citation, {
+        buffer = buf,
+        silent = true,
+        desc = "Insert Typst Citation (#cite(<key>))"
+      })
       vim.keymap.set("n", "<leader>qb", open_bibliography, {
         buffer = buf,
         silent = true,

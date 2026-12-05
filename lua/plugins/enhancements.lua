@@ -587,17 +587,7 @@ return {
 
       -- Utilities
       local function project_root()
-        -- Find git root safely, cleaning up potential control characters from shell output
-        local git_root_raw = vim.fn.system("git rev-parse --show-toplevel 2>/dev/null")
-        if vim.v.shell_error == 0 and git_root_raw and #git_root_raw > 0 then
-          -- Clean the path: remove control characters and trailing whitespace
-          local git_root = git_root_raw:gsub("%c", ""):gsub("%s+$", "")
-          if git_root ~= "" and vim.fn.isdirectory(git_root) == 1 then
-            return git_root
-          end
-        end
-        -- Fallback to current working directory if git root not found or invalid
-        return vim.fn.getcwd()
+        return vim.fs.root(0, ".git") or vim.fn.getcwd()
       end
 
       -- Palabras clave BASE únicamente (sin sinónimos)

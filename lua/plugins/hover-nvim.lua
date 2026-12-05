@@ -1,5 +1,10 @@
 return {
   {
+    -- LazyVim asigna K a su propia ayuda cuando se conecta un asistente; aquí manda hover.nvim
+    "neovim/nvim-lspconfig",
+    opts = { servers = { ["*"] = { keys = { { "K", false } } } } },
+  },
+  {
     "lewis6991/hover.nvim",
     dependencies = {},
     event = { "BufReadPre", "BufNewFile" },
@@ -412,36 +417,35 @@ return {
         return nil
       end
 
+      -- Ejecuta un programa sin pasar por cmd.exe ni bash, para que funcione igual
+      -- en Windows y en Linux. Devuelve el texto, o nil si falla o tarda demasiado.
+      local function ejecutar(cmd, limite_ms, env)
+        local ok, proceso = pcall(vim.system, cmd, { text = true, timeout = limite_ms, env = env })
+        if not ok then return nil end
+        local r = proceso:wait()
+        if r.code ~= 0 or not r.stdout or not r.stdout:find('%S') then return nil end
+        return r.stdout
+      end
+
       local function r_help(topic)
-        if vim.fn.executable('R') ~= 1 then return false end
         topic = topic or vim.fn.expand('<cword>')
+        if not topic or topic == '' or vim.fn.executable('Rscript') ~= 1 then return false end
+        local out = ejecutar({ 'Rscript', vim.fn.stdpath('config') .. '/scripts/ayuda.R', topic }, 6000)
+        if not out then return false end
+        open_float('R: ' .. topic, out, 'text')
+        return true
+      end
+
+      local function py_help(topic)
         if not topic or topic == '' then return false end
-        local esc = topic:gsub("'", "\\'")
-        -- Try across all installed packages and render Rd -> text
-        local rc = string.format([=[R --slave --no-restore -e "try({ t <- utils::help('%s', try.all.packages=TRUE); if(length(t)>0){ f <- utils:::.getHelpFile(t[[1]]); con <- textConnection('out','w'); tools::Rd2txt(f, out=con); close(con); cat(paste(out, collapse='\n')) } }, silent=TRUE)"]=], esc)
-        local out = vim.fn.system(rc)
-        if vim.v.shell_error == 0 and out and out:gsub('%s+','') ~= '' then
-          return open_float('R Help: ' .. topic, out, 'markdown')
-        end
-        -- Fallback to simple help
-        local cmd = "R --slave --no-restore -e \"help('" .. esc .. "', try.all.packages=TRUE)\" 2>/dev/null"
-        local out2 = vim.fn.system(cmd)
-        if vim.v.shell_error == 0 and out2 and out2:gsub('%s+','') ~= '' and not out2:find('No documentation for') then
-          return open_float('R Help: ' .. topic, out2, 'markdown')
-        end
-        -- Try package index if topic equals a package name
-        local cmd_pkg = string.format([=[R --slave --no-restore -e "suppressWarnings(suppressMessages({ if('%s' %%in%% rownames(installed.packages())){ utils::help(package='%s') } }))"]=], esc, esc)
-        local outp = vim.fn.system(cmd_pkg)
-        if vim.v.shell_error == 0 and outp and outp:gsub('%s+','') ~= '' and not outp:find('No documentation for') then
-          return open_float('R Package: ' .. topic, outp, 'markdown')
-        end
-        -- Try help.search as a last resort (show matches list)
-        local cmd3 = string.format([=[R --slave --no-restore -e "suppressWarnings(suppressMessages({ hs <- utils::help.search('%s'); if(!is.null(hs) && length(hs$matches)>0){ df <- hs$matches[, c('Topic','Package','Title')]; print(utils::head(df, 50), row.names=FALSE) } }))"]=], esc)
-        local out3 = vim.fn.system(cmd3)
-        if vim.v.shell_error == 0 and out3 and out3:gsub('%s+','') ~= '' then
-          return open_float('R Help Search: ' .. topic, out3, 'markdown')
-        end
-        return false
+        -- -P evita que Python ejecute un archivo de la carpeta actual que se llame igual
+        local out = ejecutar({
+          require('config.rutas').python(), '-P', '-X', 'utf8', '-c',
+          'import pydoc, sys; sys.stdout.write(pydoc.plain(pydoc.render_doc(sys.argv[1])))', topic,
+        }, 5000)
+        if not out then return false end
+        open_float('Python: ' .. topic, out, 'text')
+        return true
       end
 
       -- SQL/PostGIS helper
@@ -585,7 +589,8 @@ return {
           content[#content + 1] = hint
         end
         -- Intentar introspección con psql si está disponible y hay conexión
-        if vim.fn.executable('psql') == 1 then
+        local psql = require('config.rutas').psql()
+        if psql then
           local like = false
           local pattern = lfunc
           if pattern:find('%%') or func:find('%*') then
@@ -604,9 +609,10 @@ return {
             WHERE %s AND n.nspname IN ('public','postgis')
             ORDER BY p.proname
             LIMIT 50;]], cond)
-          local cmd = string.format("timeout 1s psql -XAt -F '|' -c %s 2>/dev/null", vim.fn.shellescape(sql))
-          local out = vim.fn.system(cmd)
-          if vim.v.shell_error == 0 and out and out ~= '' then
+          -- -w: nunca pide la contraseña, para no dejar Neovim esperando
+          local out = ejecutar({ psql, '-w', '-XAt', '-F', '|', '-c', sql }, 2000,
+            { PGCONNECT_TIMEOUT = '2', PGCLIENTENCODING = 'UTF8' })
+          if out then
             local rows = vim.split(out, '\n', { trimempty = true })
             if #rows > 0 then
               content[#content + 1] = ''
@@ -657,14 +663,7 @@ return {
           -- Prefer local Treesitter docs for fast, local info
           local t1, c1, s1 = py_ts_doc(); if t1 then return open_float(t1, c1, s1) end
           local dotted = get_dotted_symbol_at() or word
-          if vim.fn.executable("python3") == 1 then
-            local safe = dotted:gsub("'", "\\'")
-            local pydoc_cmd = "timeout 2s python3 -c \"import pydoc, sys; sys.stdout.write(pydoc.render_doc('" .. safe .. "'))\" 2>/dev/null"
-            local out = vim.fn.system(pydoc_cmd)
-            if vim.v.shell_error == 0 and out and out:gsub("%s+", "") ~= "" and not out:lower():find("no python documentation found", 1, true) then
-              return open_float("Python pydoc: " .. dotted, out, "markdown")
-            end
-          end
+          if py_help(dotted) then return true end
         elseif ft == "r" then
           if r_help(word) then return true end
         elseif ft == "lua" then
@@ -835,14 +834,7 @@ return {
             local t0,c0,s0 = py_local_def(nil, nil, vim.fn.expand('<cword>'))
             if t0 then open_float(t0, c0, s0); return true end
             local dotted = get_dotted_symbol_at() or vim.fn.expand('<cword>')
-            if vim.fn.executable('python3') == 1 and dotted and dotted ~= '' then
-              local safe = dotted:gsub("'", "\\'")
-              local pydoc_cmd = "timeout 2s python3 -c \"import pydoc, sys; sys.stdout.write(pydoc.render_doc('" .. safe .. "'))\" 2>/dev/null"
-              local out = vim.fn.system(pydoc_cmd)
-              if vim.v.shell_error == 0 and out and out:gsub('%s+','') ~= '' and not out:lower():find('no python documentation found', 1, true) then
-                open_float('Python pydoc: ' .. dotted, out, 'markdown'); return true
-              end
-            end
+            if py_help(dotted) then return true end
             local t1,c1,s1 = py_ts_doc(); if t1 then open_float(t1,c1,s1); return true end
             return false
           elseif lang == 'lua' then
@@ -1137,9 +1129,9 @@ return {
           hover_fallback(); return
         end
 
-        -- Non-Quarto: for Rust, Lua, and SQL, prefer LSP first, then fallback
-        if eff == 'rust' or eff == 'lua' or eff == 'sql' then
-          if enhanced_lsp_hover(eff, 500) then return end
+        -- Con asistente de lenguaje, primero él: responde sin abrir otro programa
+        if eff == 'rust' or eff == 'lua' or eff == 'sql' or eff == 'python' or eff == 'r' then
+          if enhanced_lsp_hover(eff, eff == 'r' and 1000 or 500) then return end
           if try_lang_fallback(eff) then return end
         else
           -- For other languages, prefer fast local fallback first
@@ -1171,16 +1163,6 @@ return {
         local w = vim.fn.expand('<cword>')
         if w and w ~= '' then pcall(vim.cmd, 'Man ' .. w) end
       end, { desc = 'Open man page (cword)', silent = true, noremap = true })
-      -- Optional source switchers if available
-      vim.keymap.set('n', '<C-p>', function()
-        local H = require('hover')
-        if type(H.hover_switch) == 'function' then H.hover_switch('previous') end
-      end, { desc = 'hover.nvim (previous source)', silent = true, noremap = true, nowait = true })
-      vim.keymap.set('n', '<C-n>', function()
-        local H = require('hover')
-        if type(H.hover_switch) == 'function' then H.hover_switch('next') end
-      end, { desc = 'hover.nvim (next source)', silent = true, noremap = true, nowait = true })
-
       -- Keep keywordprg from hijacking K; enforce per-buffer mapping
       local grp = vim.api.nvim_create_augroup("HoverNvim", { clear = true })
       vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, {
@@ -1241,7 +1223,7 @@ return {
               end
               return n
             end)()
-            if after <= before then hover_fallback() end
+            if after <= before then _G.enhanced_hover_fallback() end
           end, 300)
         end, { buffer = true, silent = true, noremap = true, nowait = true, desc = "Hover (R)" })
       end
