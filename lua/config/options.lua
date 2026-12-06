@@ -34,9 +34,9 @@ vim.opt.autowrite = true -- Auto-save when switching buffers
 -- Add vertical line at column 80
 vim.opt.colorcolumn = "80"
 
--- Cursor mixto: bloque en Normal, barra en Insert, subrayado en Replace
+-- Cursor vertical fino en todos los modos
 -- (requiere soporte DECSCUSR del terminal)
-vim.opt.guicursor = "n-v-c-sm:block,i-ci-ve:ver20,r-cr-o:hor20"
+vim.opt.guicursor = "a:ver10"
 
 -- Folding defaults: do NOT create folds automatically on open
 vim.o.foldmethod = "manual"

@@ -112,13 +112,13 @@ return {
         Variable = "󰀫",
         Class = "󰠱",
         Interface = "",
-        Module = "",
-        Property = "󰜢",
+        Module = "{}",
+        Property = "·",
         Unit = "󰑭",
         Value = "󰎠",
         Enum = "",
         Keyword = "󰌋",
-        Snippet = "",
+        Snippet = "⋯",
         Color = "󰏘",
         File = "󰈙",
         Reference = "󰈇",
@@ -134,17 +134,18 @@ return {
     
     -- 🔧 COMPORTAMIENTO INTELIGENTE
     completion = {
+      list = { selection = { preselect = true, auto_insert = false } },
       accept = { 
         auto_brackets = { enabled = true }, -- Auto-cerrar brackets
       },
       menu = {
-        max_height = 20,
+        max_height = 12,
         border = "rounded",
         winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None",
         -- Mostrar documentación automáticamente
         auto_show = function(ctx) return ctx.mode ~= "cmdline" end,
         draw = {
-          treesitter = { enabled = true }, -- Syntax highlighting en preview
+          treesitter = { "lsp" },
           components = {
             -- Muestra de dónde viene cada sugerencia, como Positron: {base}, {dplyr}
             label_description = {
@@ -162,19 +163,25 @@ return {
             -- FIX: NO mostrar "kind" (solo kind_icon) para evitar "Property"
             { "kind_icon", gap = 1 },
             { "label", "label_description", gap = 1 },
-            { "source_name" }
+
           },
         }
       },
       documentation = {
         auto_show = true,
-        auto_show_delay_ms = 200,
+        auto_show_delay_ms = 650,
         window = {
           border = "rounded",
           winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder",
         }
       },
-      ghost_text = { enabled = false }, -- el texto gris es solo de Copilot
+      ghost_text = {
+        -- Copilot ya dibuja su propia sugerencia si está conectado a este buffer.
+        enabled = function()
+          return #vim.lsp.get_clients({ bufnr = 0, name = "copilot" }) == 0
+        end,
+        show_without_menu = false,
+      },
     },
     
     -- 🎯 SIGNATURE HELP CONFIGURATION
@@ -187,6 +194,10 @@ return {
       },
       window = {
         border = "rounded",
+        max_width = 64,
+        max_height = 10,
+        direction_priority = { "s", "n" },
+        show_documentation = true,
         winhighlight = "Normal:BlinkCmpSignatureHelp,FloatBorder:BlinkCmpSignatureHelpBorder",
       }
     }
