@@ -1,7 +1,10 @@
 {
   "doc_meta": {
-    "prefix": ["doc", "meta"],
-    "description": "Metadatos PDF con document(): título, autor, descripción, fecha.",
+    "prefix": [
+      "doc",
+      "meta"
+    ],
+    "description": "Metadatos del PDF: título, autor, descripción y fecha",
     "body": [
       "#set document(",
       "  title: [${1:Título del documento}],",
@@ -12,8 +15,11 @@
     ]
   },
   "page_setup": {
-    "prefix": ["page", "setup"],
-    "description": "Configura página: márgenes, numeración y columnas.",
+    "prefix": [
+      "page",
+      "setup"
+    ],
+    "description": "Configurar márgenes, numeración y columnas de página",
     "body": [
       "#set page(",
       "  margin: ${1:2cm},",
@@ -23,18 +29,29 @@
     ]
   },
   "heading_numbering": {
-    "prefix": ["hnum"],
-    "description": "Activa numeración de secciones.",
-    "body": ["#set heading(numbering: \"${1:1.a.}\")"]
+    "prefix": [
+      "hnum"
+    ],
+    "description": "Activar la numeración de secciones",
+    "body": [
+      "#set heading(numbering: \"${1:1.a.}\")"
+    ]
   },
   "outline_toc": {
-    "prefix": ["toc", "outline"],
-    "description": "Tabla de contenidos (outline).",
-    "body": ["#outline(depth: ${1:2})"]
+    "prefix": [
+      "toc",
+      "outline"
+    ],
+    "description": "Tabla de contenidos con outline()",
+    "body": [
+      "#outline(depth: ${1:2})"
+    ]
   },
   "outline_figures": {
-    "prefix": ["lof"],
-    "description": "Lista de figuras con outline().",
+    "prefix": [
+      "lof"
+    ],
+    "description": "Lista de figuras",
     "body": [
       "#outline(",
       "  title: [${1:Lista de Figuras}],",
@@ -43,8 +60,10 @@
     ]
   },
   "outline_tables": {
-    "prefix": ["lot"],
-    "description": "Lista de tablas con outline().",
+    "prefix": [
+      "lot"
+    ],
+    "description": "Lista de tablas",
     "body": [
       "#outline(",
       "  title: [${1:Lista de Tablas}],",
@@ -53,63 +72,116 @@
     ]
   },
   "h1": {
-    "prefix": ["h1"],
-    "description": "Encabezado H1 con etiqueta <id>.",
-    "body": ["= ${1:Título H1} <${2:sec-id}>"]
+    "prefix": [
+      "h1"
+    ],
+    "description": "Encabezado de nivel 1 con identificador",
+    "body": [
+      "= ${1:Título H1} <${2:sec-id}>"
+    ]
   },
   "h2": {
-    "prefix": ["h2"],
-    "description": "Encabezado H2 con etiqueta <id>.",
-    "body": ["== ${1:Título H2} <${2:sec-id}>"]
+    "prefix": [
+      "h2"
+    ],
+    "description": "Encabezado de nivel 2 con identificador",
+    "body": [
+      "== ${1:Título H2} <${2:sec-id}>"
+    ]
   },
   "h3": {
-    "prefix": ["h3"],
-    "description": "Encabezado H3 con etiqueta <id>.",
-    "body": ["=== ${1:Título H3} <${2:sec-id}>"]
+    "prefix": [
+      "h3"
+    ],
+    "description": "Encabezado de nivel 3 con identificador",
+    "body": [
+      "=== ${1:Título H3} <${2:sec-id}>"
+    ]
   },
   "label": {
-    "prefix": ["label", "<>"],
-    "description": "Crear etiqueta de referencia <id>.",
-    "body": ["<${1:id}>"]
+    "prefix": [
+      "label",
+      "<>"
+    ],
+    "description": "Crear un identificador de referencia",
+    "body": [
+      "<${1:id}>"
+    ]
   },
   "ref": {
-    "prefix": ["ref", "@"],
-    "description": "Referencia normal a etiqueta @id.",
-    "body": ["@${1:id}"]
+    "prefix": [
+      "ref",
+      "xref"
+    ],
+    "description": "Referencia a un identificador",
+    "body": [
+      "@${1:id}"
+    ]
   },
   "ref_page": {
-    "prefix": ["refp", "pageref"],
-    "description": "Referencia a página de una etiqueta.",
-    "body": ["#ref(<${1:id}>, form: \"page\")"]
+    "prefix": [
+      "refp",
+      "pageref"
+    ],
+    "description": "Referencia a la página de un identificador",
+    "body": [
+      "#ref(<${1:id}>, form: \"page\")"
+    ]
   },
   "ref_with_supplement": {
-    "prefix": ["refs"],
-    "description": "Referencia con suplemento personalizado [texto].",
-    "body": ["@${1:id}[${2:Sección}]"]
+    "prefix": [
+      "refs"
+    ],
+    "description": "Referencia con texto complementario",
+    "body": [
+      "@${1:id}[${2:Sección}]"
+    ]
   },
   "math_inline": {
-    "prefix": ["mi", "math"],
-    "description": "Matemática inline $...$ (escapado para snippet).",
-    "body": ["\\$${1:expr}\\$"]
+    "prefix": [
+      "mi",
+      "math"
+    ],
+    "description": "Expresión matemática en línea",
+    "body": [
+      "\\$${1:expr}\\$"
+    ]
   },
   "math_block_labeled": {
-    "prefix": ["mb", "eq"],
-    "description": "Ecuación en bloque con etiqueta y (opcional) número.",
-    "body": ["\\$ ${1:a^2 + b^2 = c^2} \\$ <eq-${2:label}>"]
+    "prefix": [
+      "mb",
+      "eq"
+    ],
+    "description": "Ecuación en bloque con identificador",
+    "body": [
+      "\\$ ${1:a^2 + b^2 = c^2} \\$ <eq-${2:label}>"
+    ]
   },
   "eq_numbering": {
-    "prefix": ["eqnum"],
-    "description": "Formato de numeración de ecuaciones.",
-    "body": ["#set math.equation(numbering: \"(${1:1})\")"]
+    "prefix": [
+      "eqnum"
+    ],
+    "description": "Formato de numeración de ecuaciones",
+    "body": [
+      "#set math.equation(numbering: \"(${1:1})\")"
+    ]
   },
   "image_simple": {
-    "prefix": ["img", "image"],
-    "description": "Insertar imagen simple con ancho.",
-    "body": ["#image(\"${1:path/to/image.png}\", width: ${2:80%})"]
+    "prefix": [
+      "img",
+      "image"
+    ],
+    "description": "Insertar una imagen con ancho configurable",
+    "body": [
+      "#image(\"${1:path/to/image.png}\", width: ${2:80%})"
+    ]
   },
   "figure_image": {
-    "prefix": ["fig", "figure"],
-    "description": "Figura con imagen, pie de figura y etiqueta.",
+    "prefix": [
+      "fig",
+      "figure"
+    ],
+    "description": "Figura con imagen, título e identificador",
     "body": [
       "#figure(",
       "  image(\"${1:path/to/image.png}\"),",
@@ -118,8 +190,11 @@
     ]
   },
   "table_basic": {
-    "prefix": ["tbl", "table"],
-    "description": "Tabla básica con 3 columnas.",
+    "prefix": [
+      "tbl",
+      "table"
+    ],
+    "description": "Tabla de tres columnas",
     "body": [
       "#table(",
       "  columns: ${1:3},",
@@ -130,163 +205,349 @@
     ]
   },
   "list_unordered": {
-    "prefix": ["ul", "-"],
-    "description": "Lista con viñetas.",
-    "body": ["- ${1:item 1}", "- ${2:item 2}", "- ${3:item 3}"]
+    "prefix": [
+      "ul",
+      "-"
+    ],
+    "description": "Lista con viñetas",
+    "body": [
+      "- ${1:item 1}",
+      "- ${2:item 2}",
+      "- ${3:item 3}"
+    ]
   },
   "list_ordered": {
-    "prefix": ["ol", "+"],
-    "description": "Lista numerada (+ en Typst).",
-    "body": ["+ ${1:item 1}", "+ ${2:item 2}", "+ ${3:item 3}"]
+    "prefix": [
+      "ol",
+      "+"
+    ],
+    "description": "Lista numerada",
+    "body": [
+      "+ ${1:item 1}",
+      "+ ${2:item 2}",
+      "+ ${3:item 3}"
+    ]
   },
   "list_terms": {
-    "prefix": ["terms", "/"],
-    "description": "Lista de términos / definiciones.",
+    "prefix": [
+      "terms",
+      "/"
+    ],
+    "description": "Lista de términos y definiciones",
     "body": [
       "/ ${1:Término}: ${2:Definición}",
       "/ ${3:Término}: ${4:Definición}"
     ]
   },
   "quote_block": {
-    "prefix": ["quote", "bq"],
-    "description": "Cita en bloque con atribución.",
+    "prefix": [
+      "quote",
+      "bq"
+    ],
+    "description": "Cita en bloque con atribución",
     "body": [
       "#quote(block: true, attribution: [${1:Autor}])[${2:Texto de la cita}]"
     ]
   },
   "link": {
-    "prefix": ["link", "a"],
-    "description": "Enlace con texto.",
-    "body": ["#link(\"${1:https://example.com}\")[${2:texto}]"]
+    "prefix": [
+      "link",
+      "a"
+    ],
+    "description": "Enlace con dirección y texto",
+    "body": [
+      "#link(\"${1:https://example.com}\")[${2:texto}]"
+    ]
   },
   "footnote": {
-    "prefix": ["fn", "footnote"],
-    "description": "Nota al pie.",
-    "body": ["#footnote[${1:Texto de la nota}]"]
+    "prefix": [
+      "fn",
+      "footnote"
+    ],
+    "description": "Nota al pie",
+    "body": [
+      "#footnote[${1:Texto de la nota}]"
+    ]
   },
   "code_inline": {
-    "prefix": ["code", "icode"],
-    "description": "Código inline con backticks.",
-    "body": ["`$1`"]
+    "prefix": [
+      "code",
+      "icode"
+    ],
+    "description": "Código en línea con acentos graves",
+    "body": [
+      "`$1`"
+    ]
   },
   "code_block": {
-    "prefix": ["fence", "codeblock"],
-    "description": "Bloque raw con resaltado (lenguaje opcional).",
-    "body": ["```${1:typ}", "${2:// código}", "```"]
+    "prefix": [
+      "fence",
+      "codeblock"
+    ],
+    "description": "Bloque de código literal con resaltado opcional",
+    "body": [
+      "```${1:typ}",
+      "${2:// código}",
+      "```"
+    ]
   },
   "line_break": {
-    "prefix": ["br", "\\"],
-    "description": "Salto de línea forzado (\\).",
-    "body": ["\\"]
+    "prefix": [
+      "br",
+      "\\"
+    ],
+    "description": "Salto de línea forzado",
+    "body": [
+      "\\"
+    ]
   },
   "columns_enable": {
-    "prefix": ["cols"],
-    "description": "Habilita columnas en la página.",
-    "body": ["#set page(columns: ${1:2})"]
+    "prefix": [
+      "cols"
+    ],
+    "description": "Activar columnas en la página",
+    "body": [
+      "#set page(columns: ${1:2})"
+    ]
   },
   "page_break": {
-    "prefix": ["pb", "pagebreak"],
-    "description": "Salto de página.",
-    "body": ["#pagebreak()"]
+    "prefix": [
+      "pb",
+      "pagebreak"
+    ],
+    "description": "Salto de página",
+    "body": [
+      "#pagebreak()"
+    ]
   },
   "text_style": {
-    "prefix": ["settext"],
-    "description": "Fuente y tamaño por defecto.",
-    "body": ["#set text(size: ${1:11pt}, font: \"${2:Latin Modern Roman}\")"]
+    "prefix": [
+      "settext"
+    ],
+    "description": "Configurar fuente y tamaño predeterminados",
+    "body": [
+      "#set text(size: ${1:11pt}, font: \"${2:Latin Modern Roman}\")"
+    ]
   },
   "bold": {
-    "prefix": ["b", "bold"],
-    "description": "Negrita *...* (strong).",
-    "body": ["*${1:texto}*"]
+    "prefix": [
+      "b",
+      "bold"
+    ],
+    "description": "Texto en negrita",
+    "body": [
+      "*${1:texto}*"
+    ]
   },
   "italic": {
-    "prefix": ["i", "italic"],
-    "description": "Cursiva _..._ (emphasis).",
-    "body": ["_${1:texto}_"]
+    "prefix": [
+      "i",
+      "italic"
+    ],
+    "description": "Texto en cursiva",
+    "body": [
+      "_${1:texto}_"
+    ]
   },
   "smart_quotes_lang": {
-    "prefix": ["squote"],
-    "description": "Comillas tipográficas según idioma.",
-    "body": ["\"${1:Texto entre comillas}\"", "#set text(lang: \"${2:es}\")"]
+    "prefix": [
+      "squote"
+    ],
+    "description": "Comillas tipográficas según el idioma",
+    "body": [
+      "\"${1:Texto entre comillas}\"",
+      "#set text(lang: \"${2:es}\")"
+    ]
   },
   "bibliography": {
-    "prefix": ["bib", "bibliography"],
-    "description": "Añade la bibliografía (muestra solo entradas citadas).",
-    "body": ["#bibliography(\"${1:references.bib}\")"]
+    "prefix": [
+      "bib",
+      "bibliography"
+    ],
+    "description": "Bibliografía con las entradas citadas",
+    "body": [
+      "#bibliography(\"${1:references.bib}\")"
+    ]
   },
   "cite_key": {
-    "prefix": ["cite", "@"],
-    "description": "Cita por clave @key con suplemento (páginas, etc.).",
-    "body": ["@${1:clave}[${2:p.~${3:7}}]"]
+    "prefix": [
+      "cite",
+      "@"
+    ],
+    "description": "Cita por clave con texto complementario",
+    "body": [
+      "@${1:clave}[${2:p.~${3:7}}]"
+    ]
   },
   "comment_line": {
-    "prefix": ["//"],
-    "description": "Comentario de línea.",
-    "body": ["// ${1:nota}"]
+    "prefix": [
+      "//"
+    ],
+    "description": "Comentario de una línea",
+    "body": [
+      "// ${1:nota}"
+    ]
   },
   "comment_block": {
-    "prefix": ["/*"],
-    "description": "Comentario de bloque.",
-    "body": ["/* ${1:comentario} */"]
+    "prefix": [
+      "/*"
+    ],
+    "description": "Comentario de varias líneas",
+    "body": [
+      "/* ${1:comentario} */"
+    ]
   },
   "code_python_fence": {
-    "prefix": ["py", "python", "```py"],
-    "description": "Bloque de código Python (fence)",
-    "body": ["```python", "${0:# código}", "```"]
+    "prefix": [
+      "py",
+      "python",
+      "```py"
+    ],
+    "description": "Bloque delimitado de código Python",
+    "body": [
+      "```python",
+      "${0:# código}",
+      "```"
+    ]
   },
   "code_python_raw": {
-    "prefix": ["pyraw", "rawpy"],
-    "description": "Bloque raw con lang:'python'",
-    "body": ["\\#raw(lang: \"python\")[", "${0:\\\\\\# código}", "]"]
+    "prefix": [
+      "pyraw",
+      "rawpy"
+    ],
+    "description": "Bloque literal de código Python",
+    "body": [
+      "\\#raw(lang: \"python\")[",
+      "${0:\\\\\\# código}",
+      "]"
+    ]
   },
   "code_sql_fence": {
-    "prefix": ["sql", "```sql"],
-    "description": "Bloque de código SQL (fence)",
-    "body": ["```sql", "${0:-- consulta}", "```"]
+    "prefix": [
+      "sql",
+      "```sql"
+    ],
+    "description": "Bloque delimitado de código SQL",
+    "body": [
+      "```sql",
+      "${0:-- consulta}",
+      "```"
+    ]
   },
   "code_sql_raw": {
-    "prefix": ["sqlraw", "rawsql"],
-    "description": "Bloque raw con lang:'sql'",
-    "body": ["\\#raw(lang: \"sql\")[", "${0:-- consulta}", "]"]
+    "prefix": [
+      "sqlraw",
+      "rawsql"
+    ],
+    "description": "Bloque literal de código SQL",
+    "body": [
+      "\\#raw(lang: \"sql\")[",
+      "${0:-- consulta}",
+      "]"
+    ]
   },
   "code_bash_fence": {
-    "prefix": ["sh", "bash", "```sh", "```bash"],
-    "description": "Bloque de código Bash (fence)",
-    "body": ["```bash", "${0:# comando}", "```"]
+    "prefix": [
+      "sh",
+      "bash",
+      "```sh",
+      "```bash"
+    ],
+    "description": "Bloque delimitado de código Bash",
+    "body": [
+      "```bash",
+      "${0:# comando}",
+      "```"
+    ]
   },
   "code_bash_raw": {
-    "prefix": ["shraw", "rawsh", "bashraw"],
-    "description": "Bloque raw con lang:'bash'",
-    "body": ["\\#raw(lang: \"bash\")[", "${0:\\\\\\# comando}", "]"]
+    "prefix": [
+      "shraw",
+      "rawsh",
+      "bashraw"
+    ],
+    "description": "Bloque literal de código Bash",
+    "body": [
+      "\\#raw(lang: \"bash\")[",
+      "${0:\\\\\\# comando}",
+      "]"
+    ]
   },
   "code_rust_fence": {
-    "prefix": ["rs", "rust", "```rs", "```rust"],
-    "description": "Bloque de código Rust (fence)",
-    "body": ["```rust", "${0:// código}", "```"]
+    "prefix": [
+      "rs",
+      "rust",
+      "```rs",
+      "```rust"
+    ],
+    "description": "Bloque delimitado de código Rust",
+    "body": [
+      "```rust",
+      "${0:// código}",
+      "```"
+    ]
   },
   "code_rust_raw": {
-    "prefix": ["rsraw", "rawrs", "rawrust"],
-    "description": "Bloque raw con lang:'rust'",
-    "body": ["\\#raw(lang: \"rust\")[", "${0:// código}", "]"]
+    "prefix": [
+      "rsraw",
+      "rawrs",
+      "rawrust"
+    ],
+    "description": "Bloque literal de código Rust",
+    "body": [
+      "\\#raw(lang: \"rust\")[",
+      "${0:// código}",
+      "]"
+    ]
   },
   "code_r_fence": {
-    "prefix": ["r", "```r"],
-    "description": "Bloque de código R (fence)",
-    "body": ["```r", "${0:# código}", "```"]
+    "prefix": [
+      "r",
+      "```r"
+    ],
+    "description": "Bloque delimitado de código R",
+    "body": [
+      "```r",
+      "${0:# código}",
+      "```"
+    ]
   },
   "code_r_raw": {
-    "prefix": ["rraw", "rawr"],
-    "description": "Bloque raw con lang:'r'",
-    "body": ["\\#raw(lang: \"r\")[", "${0:\\\\\\# código}", "]"]
+    "prefix": [
+      "rraw",
+      "rawr"
+    ],
+    "description": "Bloque literal de código R",
+    "body": [
+      "\\#raw(lang: \"r\")[",
+      "${0:\\\\\\# código}",
+      "]"
+    ]
   },
   "code_js_fence": {
-    "prefix": ["js", "javascript", "```js", "```javascript"],
-    "description": "Bloque de código JavaScript (fence)",
-    "body": ["```javascript", "${0:// código}", "```"]
+    "prefix": [
+      "js",
+      "javascript",
+      "```js",
+      "```javascript"
+    ],
+    "description": "Bloque delimitado de código JavaScript",
+    "body": [
+      "```javascript",
+      "${0:// código}",
+      "```"
+    ]
   },
   "code_js_raw": {
-    "prefix": ["jsraw", "rawjs"],
-    "description": "Bloque raw con lang:'javascript'",
-    "body": ["\\#raw(lang: \"javascript\")[", "${0:// código}", "]"]
+    "prefix": [
+      "jsraw",
+      "rawjs"
+    ],
+    "description": "Bloque literal de código JavaScript",
+    "body": [
+      "\\#raw(lang: \"javascript\")[",
+      "${0:// código}",
+      "]"
+    ]
   }
 }

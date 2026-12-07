@@ -1,0 +1,38 @@
+{
+  "name": "nvim-custom-snippets",
+  "displayName": "Snippets personales de Neovim",
+  "description": "Snippets personales en español para LuaSnip.",
+  "version": "1.0.0",
+  "contributes": {
+    "snippets": [
+      {
+        "language": "css",
+        "path": "./css.json"
+      },
+      {
+        "language": "json",
+        "path": "./json.json"
+      },
+      {
+        "language": "markdown",
+        "path": "./markdown.json"
+      },
+      {
+        "language": "quarto",
+        "path": "./quarto.json"
+      },
+      {
+        "language": "tex",
+        "path": "./tex.json"
+      },
+      {
+        "language": "typst",
+        "path": "./typst.json"
+      },
+      {
+        "language": "xml",
+        "path": "./xml.json"
+      }
+    ]
+  }
+}

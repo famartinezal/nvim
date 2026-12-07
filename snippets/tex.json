@@ -1,7 +1,11 @@
 {
   "beamer_fedearroz_template": {
-    "prefix": ["beamerfna", "beamer-fedearroz", "beamer-colombia"],
-    "description": "Plantilla Beamer 16:9 en español (solo estructura, sin contenido demo)",
+    "prefix": [
+      "beamerfna",
+      "beamer-fedearroz",
+      "beamer-colombia"
+    ],
+    "description": "Plantilla Beamer 16:9 en español, solo con la estructura",
     "body": [
       "\\\\documentclass[aspectratio=169]{beamer}",
       "\\\\usepackage{hyperref}",
@@ -38,162 +42,153 @@
       "\\\\end{document}"
     ]
   },
-
-  "gentbl": {
-    "prefix": "gentbl",
-    "description": "Generate simple table",
-    "body": "\\\\begin{tabular}{${1:c}}\n$0\n\\\\end{tabular}"
-  },
-  "()": {
-    "prefix": "()",
-    "description": "left( right)",
-    "body": "\\\\left( 1 \\\\right) $0"
-  },
   "->": {
     "prefix": "->",
-    "description": "right arrow",
+    "description": "Flecha hacia la derecha",
     "body": "\\\\rightarrow"
   },
   "/": {
     "prefix": "/",
-    "description": "Fraction (uses selection if available)",
+    "description": "Fracción que usa la selección si existe",
     "body": "\\\\frac{${1:${TM_SELECTED_TEXT}}}{${2}}$0"
   },
   "//": {
     "prefix": "//",
-    "description": "Fraction",
+    "description": "Fracción con numerador y denominador editables",
     "body": "\\\\frac{${1:numerator}}{${2:denominator}}$0"
   },
   "<=": {
     "prefix": "<=",
-    "description": "leq",
+    "description": "Símbolo menor o igual que",
     "body": "\\\\le "
   },
   ">=": {
     "prefix": ">=",
-    "description": "geq",
+    "description": "Símbolo mayor o igual que",
     "body": "\\\\ge "
   },
-
   "SI": {
     "prefix": "SI",
-    "description": "SI-Unit",
+    "description": "Cantidad con unidad del Sistema Internacional",
     "body": "\\\\SI{1}{${1:unit}}"
   },
   "__": {
     "prefix": "__",
-    "description": "subscript",
+    "description": "Subíndice",
     "body": "_{$1}$0"
   },
   "abs": {
     "prefix": "abs",
-    "description": "abstract environment",
+    "description": "Entorno de resumen abstract",
     "body": "\\\\begin{abstract}\n$0\n\\\\end{abstract}"
   },
   "ac": {
     "prefix": "ac",
-    "description": "Acronym",
+    "description": "Insertar un acrónimo",
     "body": "\\\\ac{${1:acronym}}\n$0"
   },
   "acl": {
     "prefix": "acl",
-    "description": "Acronym expanded",
+    "description": "Insertar un acrónimo en su forma desarrollada",
     "body": "\\\\acl{${1:acronym}}\n$0"
   },
   "al": {
-    "prefix": "al",
-    "description": "Align",
+    "prefix": [
+      "al",
+      "eqalign",
+      "eqa"
+    ],
+    "description": "Entorno de ecuaciones alineadas",
     "body": "\\\\begin{align}\n$0\n\\\\end{align}"
   },
   "alnn": {
-    "prefix": "alnn",
-    "description": "Align*",
+    "prefix": [
+      "alnn",
+      "eqann"
+    ],
+    "description": "Entorno de ecuaciones alineadas sin numeración",
     "body": "\\\\begin{align*}\n$0\n\\\\end{align*}"
   },
   "beg": {
-    "prefix": "beg",
-    "description": "begin{} / end{}",
+    "prefix": [
+      "beg",
+      "begin"
+    ],
+    "description": "Entorno LaTeX con inicio y cierre",
     "body": "\\\\begin{${1:env}}\n$0\n\\\\end{$1}"
   },
   "bf": {
     "prefix": "bf",
-    "description": "Bold",
+    "description": "Texto en negrita",
     "body": "\\\\textbf{$1} $0"
   },
   "cb": {
     "prefix": "cb",
-    "description": "^3",
+    "description": "Elevar al cubo",
     "body": "^{3}"
   },
   "cha": {
     "prefix": "cha",
-    "description": "Chapter",
+    "description": "Capítulo con etiqueta",
     "body": "\\\\chapter{${1:chapter name}}%\n\\\\label{cha:${2:label}}\n\n$0"
   },
   "comp": {
     "prefix": "comp",
-    "description": "compactenum lists",
+    "description": "Lista enumerada compacta",
     "body": "\\\\begin{compactenum}[(1)]\n\\\\item $0\n\\\\end{compactenum}"
-  },
-  "dd": {
-    "prefix": "dd",
-    "description": "Display math",
-    "body": "\\\\[\n$0\n\\\\]"
   },
   "ddb": {
     "prefix": "ddb",
-    "description": "display database",
+    "description": "Mostrar una tabla de la base de datos",
     "body": "\\\\DTLdisplaydb{${1:name}}"
   },
   "deg": {
     "prefix": "deg",
-    "description": "degree symbol",
+    "description": "Símbolo de grados",
     "body": "^{\\\\circ}"
   },
   "desc": {
     "prefix": "desc",
-    "description": "Description",
+    "description": "Lista descriptiva",
     "body": "\\\\begin{description}\n\\\\item[${1:key}] ${2:value}\n\\\\end{description}"
   },
   "dm": {
-    "prefix": "dm",
-    "description": "Math block",
-    "body": "\\\\[\n${1:1}\n\\\\] $0"
+    "prefix": [
+      "dd",
+      "dm",
+      "mk"
+    ],
+    "description": "Ecuación en bloque sin numerar",
+    "body": [
+      "\\[",
+      "${1:expresión}",
+      "\\]",
+      "$0"
+    ]
   },
   "dv": {
     "prefix": "dv",
-    "description": "Derivative",
+    "description": "Derivada con la biblioteca physics",
     "body": "\\\\dv[1]{${1:f}}{${2:x}}"
   },
   "enum": {
     "prefix": "enum",
-    "description": "Enumerate",
+    "description": "Lista enumerada",
     "body": "\\\\begin{enumerate}\n\\\\item $0\n\\\\end{enumerate}"
-  },
-  "eqa": {
-    "prefix": "eqa",
-    "description": "Equation array",
-    "body": "\\\\begin{eqnarray}\n${1:a} & ${2:+} & ${3:b} \\\\\n\\\\end{eqnarray}"
-  },
-  "eqann": {
-    "prefix": "eqann",
-    "description": "Equation array*",
-    "body": "\\\\begin{eqnarray*}\n${1:a} & ${2:+} & ${3:b} \\\\\n\\\\end{eqnarray*}"
   },
   "eqnn": {
     "prefix": "eqnn",
-    "description": "Equation*",
+    "description": "Ecuación sin numeración",
     "body": "\\\\begin{equation*}\n$0\n\\\\end{equation*}"
   },
   "equation": {
     "prefix": "equation",
-    "description": "Equation",
+    "description": "Ecuación numerada",
     "body": "\\\\begin{equation}\n$0\n\\\\end{equation}"
   },
-
   "exam": {
     "prefix": "exam",
-    "description": "Exam template",
+    "description": "Plantilla de examen",
     "body": [
       "\\\\documentclass[11pt,addpoints]{exam}",
       "\\\\usepackage{amsfonts,amssymb,amsmath,amsthm}",
@@ -238,160 +233,149 @@
       "\\\\end{document}"
     ]
   },
-
   "f2c": {
     "prefix": "f2c",
-    "description": "Frame with figure + text (beamer)",
+    "description": "Diapositiva Beamer con figura y texto",
     "body": "\\\\begin{frame}[t]{${1:title}}\n\\\\begin{columns}\n  \\\\begin{column}{${2:0.5}\\\\textwidth}\n    \\\\begin{figure}[htpb]\n      \\\\centering\n      \\\\includegraphics[width=\\\\textwidth,height=0.8\\\\textheight,keepaspectratio]{${3:name.ext}}\n      \\\\caption{${4:Caption}}\n      \\\\label{fig:${5:label}}\n    \\\\end{figure}\n  \\\\end{column}\n  \\\\begin{column}{${6:0.5}\\\\textwidth}\n$0\n  \\\\end{column}\n\\\\end{columns}\n\\\\end{frame}"
   },
   "f2f": {
     "prefix": "f2f",
-    "description": "Frame with two figures (beamer)",
+    "description": "Diapositiva Beamer con dos figuras",
     "body": "\\\\begin{frame}[t]{${1:title}}\n\\\\begin{columns}\n  \\\\begin{column}{${2:0.5}\\\\textwidth}\n    \\\\begin{figure}[htpb]\n      \\\\centering\n      \\\\includegraphics[width=\\\\textwidth,height=0.8\\\\textheight,keepaspectratio]{${3:left.ext}}\n      \\\\caption{${4:Left caption}}\n      \\\\label{fig:${5:left-label}}\n    \\\\end{figure}\n  \\\\end{column}\n  \\\\begin{column}{${6:0.5}\\\\textwidth}\n    \\\\begin{figure}[htpb]\n      \\\\centering\n      \\\\includegraphics[width=\\\\textwidth,height=0.8\\\\textheight,keepaspectratio]{${7:right.ext}}\n      \\\\caption{${8:Right caption}}\n      \\\\label{fig:${9:right-label}}\n    \\\\end{figure}\n  \\\\end{column}\n\\\\end{columns}\n$0\n\\\\end{frame}"
   },
   "fig_env": {
     "prefix": "fig",
-    "description": "Figure environment",
+    "description": "Entorno de figura con título y etiqueta",
     "body": "\\\\begin{figure}[${1:htpb}]\n\\\\centering\n\\\\includegraphics[width=${2:0.8}\\\\linewidth]{${3:name.ext}}\n\\\\caption{${4:Caption}}\n\\\\label{fig:${5:label}}\n\\\\end{figure}"
   },
   "fr": {
     "prefix": "fr",
-    "description": "Frame (beamer)",
+    "description": "Diapositiva Beamer",
     "body": "\\\\begin{frame}[t]{${1:title}}\n$0\n\\\\end{frame}"
   },
   "gln": {
     "prefix": "gln",
-    "description": "New glossary item",
+    "description": "Nueva entrada del glosario",
     "body": "\\\\newglossaryentry{${1:identifier}}{\n  name={${2:name}},\n  first={${3:first occurrence}},\n  sort={${4:sort value}},\n  description={${5:description}}\n}"
   },
   "glnl": {
     "prefix": "glnl",
-    "description": "New long glossary item",
+    "description": "Nueva entrada larga del glosario",
     "body": "\\\\longnewglossaryentry{${1:identifier}}{\n  name={${2:name}},\n  first={${3:first occurrence}},\n  sort={${4:sort value}}\n}{\n  ${5:description}\n}"
   },
   "hw": {
     "prefix": "hw",
-    "description": "Homework template",
+    "description": "Plantilla de tarea",
     "body": "\\\\documentclass{homeworg}\n\\\\title{HW \\\\# ${1:1}}\n\\\\author{${2:Author}}\n\\\\begin{document}\n\\\\maketitle\n\\\\problem\n$0\n\\\\end{document}"
   },
   "inkscape": {
     "prefix": "inkscape",
-    "description": "Preamble for Inkscape PDF+LaTeX",
+    "description": "Preámbulo para importar figuras PDF de Inkscape",
     "body": "\\\\usepackage{import}\n\\\\usepackage{pdfpages}\n\\\\usepackage{transparent}\n\\\\usepackage{xcolor}\n\n\\\\newcommand{\\\\incfig}[2][1]{%\n  \\\\def\\\\svgwidth{#1\\\\columnwidth}\n  \\\\import{./figures/}{#2.pdf_tex}\n}\n\n\\\\pdfsuppresswarningpagegroup=1"
   },
   "it": {
     "prefix": "it",
-    "description": "Item",
+    "description": "Elemento de lista",
     "body": "\\\\item $0"
   },
   "ita": {
     "prefix": "ita",
-    "description": "Italics",
+    "description": "Texto en cursiva",
     "body": "\\\\textit{$1} $0"
   },
   "item": {
     "prefix": "item",
-    "description": "Itemize env",
+    "description": "Lista con viñetas",
     "body": "\\\\begin{itemize}\n\\\\item $0\n\\\\end{itemize}"
   },
   "ldb": {
     "prefix": "ldb",
-    "description": "Load database",
+    "description": "Cargar datos desde un archivo CSV",
     "body": "\\\\DTLloadrawdb{${1:name}}{${2:path/to.csv}}"
   },
   "lim": {
     "prefix": "lim",
-    "description": "Limit",
+    "description": "Límite",
     "body": "\\\\lim_{${1:n} \\\\to ${2:\\\\infty}} "
   },
   "limsup": {
     "prefix": "limsup",
-    "description": "Limsup",
+    "description": "Límite superior",
     "body": "\\\\limsup_{${1:n} \\\\to ${2:\\\\infty}} "
   },
   "lp": {
-    "prefix": "lp",
-    "description": "Long parenthesis",
-    "body": "\\\\left(${1:contents}\\\\right)$0"
-  },
-  "lr": {
-    "prefix": "lr",
-    "description": "left( right)",
-    "body": "\\\\left( 1 \\\\right) $0"
-  },
-  "lr(": {
-    "prefix": "lr(",
-    "description": "left( right)",
-    "body": "\\\\left( 1 \\\\right) $0"
+    "prefix": [
+      "lp",
+      "()",
+      "lr",
+      "lr("
+    ],
+    "description": "Paréntesis escalables alrededor de una expresión",
+    "body": [
+      "\\left(${1:contenido}\\right)$0"
+    ]
   },
   "lr[": {
     "prefix": "lr[",
-    "description": "left[ right]",
+    "description": "Corchetes escalables para expresiones matemáticas",
     "body": "\\\\left[ 1 \\\\right] $0"
   },
   "lra": {
     "prefix": "lra",
-    "description": "left⟨ right⟩",
+    "description": "Delimitadores angulares escalables",
     "body": "\\\\left\\u27e8 ${1:x} \\\\right\\u27e9$0"
   },
   "lrb": {
-    "prefix": "lrb",
-    "description": "left\\{ right\\}",
-    "body": "\\\\left\\\\{ 1 \\\\right\\\\} $0"
-  },
-  "lr{": {
-    "prefix": "lr{",
-    "description": "left\\{ right\\}",
+    "prefix": [
+      "lrb",
+      "lr{"
+    ],
+    "description": "Llaves escalables para expresiones matemáticas",
     "body": "\\\\left\\\\{ 1 \\\\right\\\\} $0"
   },
   "lr|": {
     "prefix": "lr|",
-    "description": "left| right|",
+    "description": "Barras verticales escalables para expresiones matemáticas",
     "body": "\\\\left| 1 \\\\right| $0"
-  },
-  "mk": {
-    "prefix": "mk",
-    "description": "Math display block",
-    "body": "\\\\[\n${1:expression}\n\\\\]\n$0"
   },
   "ni": {
     "prefix": "ni",
-    "description": "No indent",
+    "description": "Párrafo sin sangría",
     "body": "\\\\noindent\n$0"
   },
   "ooo": {
     "prefix": "ooo",
-    "description": "\\\\infty",
+    "description": "Símbolo de infinito",
     "body": "\\\\infty"
   },
   "pac": {
     "prefix": "pac",
-    "description": "Package (simple)",
+    "description": "Incluir un paquete con opciones",
     "body": "\\\\usepackage[${1:options}]{${2:package}}$0"
   },
   "par": {
     "prefix": "par",
-    "description": "Paragraph + label",
+    "description": "Párrafo con etiqueta",
     "body": "\\\\paragraph{${1:name}}%\n\\\\label{par:${2:label}}\n\n$0"
   },
   "part": {
     "prefix": "part",
-    "description": "Partial derivative",
+    "description": "Derivada parcial",
     "body": "\\\\frac{\\\\partial ${1:V}}{\\\\partial ${2:x}} $0"
   },
   "pdv": {
     "prefix": "pdv",
-    "description": "Partial derivative (physica)",
+    "description": "Derivada parcial con la biblioteca physics",
     "body": "\\\\pdv[1]{${1:f}}{${2:x}}"
   },
   "rd": {
     "prefix": "rd",
-    "description": "^(k) power",
+    "description": "Potencia con exponente entre paréntesis",
     "body": "^{(${1:k})}$0"
   },
   "rec": {
     "prefix": "rec",
-    "description": "Letterhead (recommendation letter)",
+    "description": "Plantilla de carta de recomendación",
     "body": [
       "%% Color Letterhead Template",
       "\\\\documentclass[11pt,letterpaper]{letter}",
@@ -445,122 +429,115 @@
   },
   "sec": {
     "prefix": "sec",
-    "description": "Section + label",
+    "description": "Sección numerada con etiqueta",
     "body": "\\\\section{${1:Section name}}%\n\\\\label{sec:${2:label}}\n\n$0"
   },
   "sec*": {
     "prefix": "sec*",
-    "description": "Section* + label",
+    "description": "Sección sin número con etiqueta",
     "body": "\\\\section*{${1:Section name}}%\n\\\\label{sec:${2:label}}\n\n$0"
   },
   "sq": {
     "prefix": "sq",
-    "description": "\\\\sqrt{}",
+    "description": "Raíz cuadrada",
     "body": "\\\\sqrt{${1:x}}$0"
   },
   "sr": {
     "prefix": "sr",
-    "description": "^2",
+    "description": "Elevar al cuadrado",
     "body": "^{2}"
   },
   "ssub": {
     "prefix": "ssub",
-    "description": "Subsubsection + label",
+    "description": "Subsubsección con etiqueta",
     "body": "\\\\subsubsection{${1:Subsubsection}}%\n\\\\label{ssub:${2:label}}\n\n$0"
   },
   "ssub*": {
     "prefix": "ssub*",
-    "description": "Subsubsection* + label",
+    "description": "Subsubsección sin número con etiqueta",
     "body": "\\\\subsubsection*{${1:Subsubsection}}%\n\\\\label{ssub:${2:label}}\n\n$0"
   },
   "sub": {
     "prefix": "sub",
-    "description": "Subsection + label",
+    "description": "Subsección con etiqueta",
     "body": "\\\\subsection{${1:Subsection}}%\n\\\\label{sub:${2:label}}\n\n$0"
   },
   "sub*": {
     "prefix": "sub*",
-    "description": "Subsection* + label",
+    "description": "Subsección sin número con etiqueta",
     "body": "\\\\subsection*{${1:Subsection}}%\n\\\\label{sub:${2:label}}\n\n$0"
   },
   "subp": {
     "prefix": "subp",
-    "description": "Subparagraph + label",
+    "description": "Subpárrafo con etiqueta",
     "body": "\\\\subparagraph{${1:Subparagraph}}%\n\\\\label{par:${2:label}}\n\n$0"
   },
   "sum": {
     "prefix": "sum",
-    "description": "Summation",
+    "description": "Sumatoria con límites editables",
     "body": "\\\\sum_{n=${1:1}}^{${2:\\\\infty}} ${3:a_n}"
   },
   "taba": {
-    "prefix": "taba",
-    "description": "tabular / array (simple)",
+    "prefix": [
+      "taba",
+      "gentbl"
+    ],
+    "description": "Entorno sencillo de tabla o matriz",
     "body": "\\\\begin{${1:tabular}}{${2:c}}\n$0\n\\\\end{${1:tabular}}"
   },
   "table": {
     "prefix": "table",
-    "description": "Table environment",
+    "description": "Entorno de tabla con título y etiqueta",
     "body": "\\\\begin{table}[${1:htpb}]\n\\\\centering\n\\\\caption{${2:caption}}\n\\\\label{tab:${3:label}}\n\\\\begin{${4:tabular}}{${5:c}}\n$0\n\\\\end{${4:tabular}}\n\\\\end{table}"
   },
   "td": {
     "prefix": "td",
-    "description": "to the ... power",
+    "description": "Potencia con exponente editable",
     "body": "^{${1:k}}$0"
   },
   "templ-article": {
     "prefix": "templ-article",
-    "description": "Template: standard article",
+    "description": "Plantilla de artículo estándar",
     "body": "\\\\documentclass[12pt,letterpaper]{article}\n\\\\usepackage[utf8]{inputenc}\n\\\\usepackage{graphicx}\n${1:% extra packages}\n\n\\\\begin{document}\n\n$0\n\n\\\\end{document}"
   },
   "templ-minimal": {
     "prefix": "templ-minimal",
-    "description": "Template: Minimal",
+    "description": "Plantilla mínima de documento",
     "body": "\\\\documentclass{minimal}\n\\\\begin{document}\n\nHello World!$0\n\n\\\\end{document}"
   },
   "templ-pdfinclude": {
     "prefix": "templ-pdfinclude",
-    "description": "Template: Include PDF",
+    "description": "Plantilla para insertar páginas de un PDF",
     "body": "\\\\documentclass[letterpaper]{article}\n\\\\usepackage{pdfpages}\n\\\\usepackage{tikz}\n\\\\pagestyle{empty}\n\\\\begin{document}\n\n\\\\includepdf[fitpaper,pages={${1:1}},pagecommand={\\\\tikz[overlay, remember picture] {${2:}}}]{${3:file.pdf}}\n\n\\\\end{document}"
   },
   "templ-sintefmemo": {
     "prefix": "templ-sintefmemo",
-    "description": "Template: SINTEF Memo",
+    "description": "Plantilla de memorando SINTEF",
     "body": "\\\\documentclass[english]{sintefmemo}\n\\\\usepackage{siunitx}\n\\\\usepackage{parskip}\n\\\\usepackage{graphicx}\n\\\\usepackage{csquotes}\n\\\\usepackage[backref=true,bibstyle=numeric,citestyle=numeric-comp,giveninits=true,maxbibnames=99,sorting=none,isbn=false,url=false]{biblatex}\n\\\\usepackage{microtype}\n\\\\usepackage{hyperref}\n\\\\usepackage{cleveref}\n\\\\usepackage[margin=10pt,font=small,labelfont=bf]{caption}\n\\\\title{${1:Title}}\n\\\\author{${2:Author}}\n\\\\date{\\\\today}\n\\\\recipient[${3:information}]{${4:Recipient}}\n\\\\project{${5:Project}}\n\\\\sisetup{range-phrase=--,range-units=single}\n\\\\hypersetup{colorlinks=true,linkcolor=black,urlcolor=cyan,citecolor=black}\n\\\\crefname{equation}{Eq.}{Eqs.}\n\\\\crefname{section}{Sec.}{Secs.}\n\\\\crefname{table}{Tab.}{Tabs.}\n\\\\crefname{listing}{Listing}{Listings}\n\\\\crefname{figure}{Fig.}{Figs.}\n\\\\crefname{subfigure}{Fig.}{Figs.}\n\\\\newcommand{\\\\crefrangeconjunction}{--}\n\\\\graphicspath{{./figures/}}\n\\\\addbibresource{references.bib}\n\\\\begin{document}\n\\\\frontmatter\n\\\\section{Introduction}\n$0\n\\\\section{Conclusion}\n\\\\printbibliography\n\\\\end{document}"
   },
   "templ-tikz": {
     "prefix": "templ-tikz",
-    "description": "Template: standalone TikZ figure",
+    "description": "Plantilla independiente para una figura TikZ",
     "body": "\\\\documentclass{standalone}\n\\\\usepackage{tikz}\n\\\\usetikzlibrary{arrows,positioning,calc}\n\\\\begin{document}\n\\\\begin{tikzpicture}[thick]\n$0\n\\\\end{tikzpicture}\n\\\\end{document}"
   },
   "und": {
     "prefix": "und",
-    "description": "Underline",
+    "description": "Texto subrayado",
     "body": "\\\\underline{$1} $0"
-  },
-  "begin": {
-    "prefix": "begin",
-    "description": "begin{} / end{}",
-    "body": "\\\\begin{${1:env}}\n$0\n\\\\end{$1}"
-  },
-  "eqalign": {
-    "prefix": "eqalign",
-    "description": "Align (alias)",
-    "body": "\\\\begin{align}\n$0\n\\\\end{align}"
   },
   "notation": {
     "prefix": "notation",
-    "description": "Aligned notation line",
+    "description": "Línea de notación alineada",
     "body": "${1:x} &= ${2:description} \\\\\\\\"
   },
   "blindtext": {
     "prefix": "blind",
-    "description": "Insert blindtext (requires package)",
+    "description": "Insertar texto de relleno; requiere el paquete blindtext",
     "body": "\\\\blindtext"
   },
   "wrap figure": {
     "prefix": "wrap",
-    "description": "Wrapfigure with caption and label",
+    "description": "Figura flotante con ajuste de texto, título y etiqueta",
     "body": [
       "\\\\begin{wrapfigure}{${1:r}}{${2:0.5}\\\\textwidth}",
       "  \\\\centering",

@@ -7,7 +7,7 @@
       "\"prefix\": \"${4: <++>}\"",
       "},"
     ],
-    "description": "Insert Snippets",
+    "description": "Insertar una definición de snippet JSON",
     "prefix": "snip"
   }
 }

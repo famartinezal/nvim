@@ -4,14 +4,14 @@
     "body": [
       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
     ],
-    "description": "XML declaration with UTF-8 encoding"
+    "description": "Declaración XML con codificación UTF-8"
   },
   "XML Declaration with Standalone": {
     "prefix": "xmldeclsa",
     "body": [
       "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
     ],
-    "description": "XML declaration with standalone attribute"
+    "description": "Declaración XML independiente"
   },
   "XML Element": {
     "prefix": "element",
@@ -20,14 +20,14 @@
       "\t$2",
       "</${1:elementName}>"
     ],
-    "description": "XML element with content"
+    "description": "Elemento XML con contenido"
   },
   "XML Self-Closing Element": {
     "prefix": "selfclose",
     "body": [
       "<${1:elementName} ${2:attribute}=\"${3:value}\" />"
     ],
-    "description": "Self-closing XML element with attribute"
+    "description": "Elemento XML autocerrado con atributo"
   },
   "XML Element with Attributes": {
     "prefix": "elemattr",
@@ -36,14 +36,14 @@
       "\t$4",
       "</${1:elementName}>"
     ],
-    "description": "XML element with attributes and content"
+    "description": "Elemento XML con atributos y contenido"
   },
   "XML Comment": {
     "prefix": "comment",
     "body": [
       "<!-- ${1:comment} -->"
     ],
-    "description": "XML comment"
+    "description": "Comentario XML"
   },
   "XML Comment Block": {
     "prefix": "commentblock",
@@ -53,7 +53,7 @@
       " ${2:Additional details}",
       "-->"
     ],
-    "description": "Multi-line XML comment block"
+    "description": "Comentario XML de varias líneas"
   },
   "CDATA Section": {
     "prefix": "cdata",
@@ -62,7 +62,7 @@
       "${1:content}",
       "]]>"
     ],
-    "description": "CDATA section for literal text"
+    "description": "Sección CDATA para texto literal"
   },
   "DOCTYPE Declaration": {
     "prefix": "doctype",
@@ -71,49 +71,49 @@
       "\t${2:declarations}",
       "]>"
     ],
-    "description": "DOCTYPE declaration with internal DTD"
+    "description": "Declaración DOCTYPE con DTD interno"
   },
   "External DOCTYPE": {
     "prefix": "doctypeext",
     "body": [
       "<!DOCTYPE ${1:rootElement} SYSTEM \"${2:systemId}\">"
     ],
-    "description": "External DOCTYPE declaration"
+    "description": "DOCTYPE con DTD externo"
   },
   "Public DOCTYPE": {
     "prefix": "doctypepub",
     "body": [
       "<!DOCTYPE ${1:rootElement} PUBLIC \"${2:publicId}\" \"${3:systemId}\">"
     ],
-    "description": "Public DOCTYPE declaration"
+    "description": "DOCTYPE con identificador público"
   },
   "XML Schema Instance": {
     "prefix": "xsi",
     "body": [
       "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
     ],
-    "description": "XML Schema Instance namespace declaration"
+    "description": "Declaración del espacio de nombres de XML Schema"
   },
   "Schema Location": {
     "prefix": "schemaloc",
     "body": [
       "xsi:schemaLocation=\"${1:namespace} ${2:schemaLocation}\""
     ],
-    "description": "Schema location attribute"
+    "description": "Atributo schemaLocation"
   },
   "No Namespace Schema Location": {
     "prefix": "nonamespace",
     "body": [
       "xsi:noNamespaceSchemaLocation=\"${1:schemaLocation}\""
     ],
-    "description": "No namespace schema location"
+    "description": "Atributo schemaLocation sin espacio de nombres"
   },
   "Namespace Declaration": {
     "prefix": "xmlns",
     "body": [
       "xmlns${1::prefix}=\"${2:namespace}\""
     ],
-    "description": "XML namespace declaration"
+    "description": "Declaración de espacio de nombres XML"
   },
   "XSL Stylesheet": {
     "prefix": "xslstylesheet",
@@ -123,7 +123,7 @@
       "\t${1:content}",
       "</xsl:stylesheet>"
     ],
-    "description": "Basic XSL stylesheet template"
+    "description": "Plantilla básica de hoja de estilos XSL"
   },
   "XSL Template": {
     "prefix": "xsltemplate",
@@ -132,7 +132,7 @@
       "\t${2:content}",
       "</xsl:template>"
     ],
-    "description": "XSL template"
+    "description": "Plantilla XSL"
   },
   "XSL For Each": {
     "prefix": "xslforeach",
@@ -141,14 +141,14 @@
       "\t${2:content}",
       "</xsl:for-each>"
     ],
-    "description": "XSL for-each loop"
+    "description": "Bucle xsl:for-each"
   },
   "XSL Value Of": {
     "prefix": "xslvalue",
     "body": [
       "<xsl:value-of select=\"${1:expression}\" />"
     ],
-    "description": "XSL value-of element"
+    "description": "Elemento xsl:value-of"
   },
   "XSL If": {
     "prefix": "xslif",
@@ -157,7 +157,7 @@
       "\t${2:content}",
       "</xsl:if>"
     ],
-    "description": "XSL conditional statement"
+    "description": "Condicional xsl:if"
   },
   "XSL Choose": {
     "prefix": "xslchoose",
@@ -171,14 +171,14 @@
       "\t</xsl:otherwise>",
       "</xsl:choose>"
     ],
-    "description": "XSL choose/when/otherwise statement"
+    "description": "Estructura xsl:choose con alternativas"
   },
   "XML Schema Element": {
     "prefix": "xsdelement",
     "body": [
       "<xs:element name=\"${1:elementName}\" type=\"${2:type}\" />"
     ],
-    "description": "XML Schema element declaration"
+    "description": "Declaración de elemento de XML Schema"
   },
   "XML Schema Complex Type": {
     "prefix": "xsdcomplex",
@@ -189,7 +189,7 @@
       "\t</xs:sequence>",
       "</xs:complexType>"
     ],
-    "description": "XML Schema complex type with sequence"
+    "description": "Tipo complejo de XML Schema con secuencia"
   },
   "XML Schema Simple Type": {
     "prefix": "xsdsimple",
@@ -200,14 +200,14 @@
       "\t</xs:restriction>",
       "</xs:simpleType>"
     ],
-    "description": "XML Schema simple type with restriction"
+    "description": "Tipo simple de XML Schema con restricción"
   },
   "XML Schema Attribute": {
     "prefix": "xsdattribute",
     "body": [
       "<xs:attribute name=\"${1:attributeName}\" type=\"${2:type}\" ${3:use=\"required\"} />"
     ],
-    "description": "XML Schema attribute declaration"
+    "description": "Declaración de atributo de XML Schema"
   },
   "SOAP Envelope": {
     "prefix": "soapenv",
@@ -222,7 +222,7 @@
       "\t</soap:Body>",
       "</soap:Envelope>"
     ],
-    "description": "SOAP envelope template"
+    "description": "Plantilla de sobre SOAP"
   },
   "Maven POM Basic": {
     "prefix": "pombasic",
@@ -240,7 +240,7 @@
       "\t${5:content}",
       "</project>"
     ],
-    "description": "Basic Maven POM.xml template"
+    "description": "Plantilla básica de archivo POM de Maven"
   },
   "Maven Dependency": {
     "prefix": "dependency",
@@ -251,7 +251,7 @@
       "\t<version>${3:version}</version>",
       "</dependency>"
     ],
-    "description": "Maven dependency"
+    "description": "Dependencia de Maven"
   },
   "Web.xml Servlet": {
     "prefix": "servlet",
@@ -265,7 +265,7 @@
       "\t<url-pattern>${3:urlPattern}</url-pattern>",
       "</servlet-mapping>"
     ],
-    "description": "Web.xml servlet configuration"
+    "description": "Configuración de servlet en web.xml"
   },
   "Spring Bean": {
     "prefix": "springbean",
@@ -274,6 +274,6 @@
       "\t${3:properties}",
       "</bean>"
     ],
-    "description": "Spring framework bean definition"
+    "description": "Definición de bean de Spring"
   }
 }

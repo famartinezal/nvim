@@ -1,82 +1,167 @@
 {
   "eq": {
-    "prefix": ["eq"],
-    "body": ["\\$\\$", "$1", "\\$\\$ {#eq-${2: label}}"]
+    "prefix": [
+      "eq"
+    ],
+    "body": [
+      "\\$\\$",
+      "$1",
+      "\\$\\$ {#eq-${2: label}}"
+    ],
+    "description": "Ecuación en bloque con etiqueta"
   },
   "def": {
-    "prefix": ["def"],
-    "body": [":::{#def-$1}", "## $2\n", "$3", ":::"]
+    "prefix": [
+      "def"
+    ],
+    "body": [
+      ":::{#def-$1}",
+      "## $2\n",
+      "$3",
+      ":::"
+    ],
+    "description": "Bloque de definición con etiqueta"
   },
   "Insert Block Equation": {
     "prefix": "$$",
-    "body": ["\\$$", "${0}", "\\$$"]
-},
+    "body": [
+      "\\$$",
+      "${0}",
+      "\\$$"
+    ],
+    "description": "Insertar una ecuación en bloque"
+  },
   "comment": {
-    "prefix": ["comment", "//"],
-    "description": "Comentario HTML <!-- ... -->",
-    "body": ["<!-- ${1:tu comentario} -->"]
+    "prefix": [
+      "comment",
+      "//"
+    ],
+    "description": "Insertar un comentario HTML",
+    "body": [
+      "<!-- ${1:tu comentario} -->"
+    ]
   },
   "img": {
-    "prefix": ["img"],
-    "body": ["![](./img/$1)"]
+    "prefix": [
+      "img"
+    ],
+    "body": [
+      "![](./img/$1)"
+    ],
+    "description": "Insertar una imagen Markdown sencilla"
   },
   "br": {
-    "prefix": ["br"],
-    "body": ["<br/>"]
+    "prefix": [
+      "br"
+    ],
+    "body": [
+      "<br/>"
+    ],
+    "description": "Insertar un salto de línea HTML"
   },
   "todo": {
-    "prefix": ["todo"],
-    "body": ["* [ ] ${1:task} -- due:${2:today} ${3: project:}"]
+    "prefix": [
+      "todo"
+    ],
+    "body": [
+      "- [ ] ${1:Tarea} -- vence: ${2:AAAA-MM-DD} ${3:proyecto:}"
+    ],
+    "description": "Insertar una tarea con fecha límite"
   },
-
   "h1": {
-    "prefix": ["h1"],
-    "description": "Encabezado H1",
-    "body": ["# ${1:Título H1}"]
+    "prefix": [
+      "h1"
+    ],
+    "description": "Encabezado de nivel 1",
+    "body": [
+      "# ${1:Título de nivel 1}"
+    ]
   },
   "h2": {
-    "prefix": ["h2"],
-    "description": "Encabezado H2",
-    "body": ["## ${1:Título H2}"]
+    "prefix": [
+      "h2"
+    ],
+    "description": "Encabezado de nivel 2",
+    "body": [
+      "## ${1:Título de nivel 2}"
+    ]
   },
   "h3": {
-    "prefix": ["h3"],
-    "description": "Encabezado H3",
-    "body": ["### ${1:Título H3}"]
+    "prefix": [
+      "h3"
+    ],
+    "description": "Encabezado de nivel 3",
+    "body": [
+      "### ${1:Título de nivel 3}"
+    ]
   },
   "bold": {
-    "prefix": ["b", "bold"],
-    "description": "Negrita **...**",
-    "body": ["**${1:texto}**"]
+    "prefix": [
+      "b",
+      "bold"
+    ],
+    "description": "Texto en negrita",
+    "body": [
+      "**${1:texto}**"
+    ]
   },
   "italic": {
-    "prefix": ["i", "italic"],
-    "description": "Cursiva *...*",
-    "body": ["*${1:texto}*"]
+    "prefix": [
+      "i",
+      "italic"
+    ],
+    "description": "Texto en cursiva",
+    "body": [
+      "*${1:texto}*"
+    ]
   },
   "bolditalic": {
-    "prefix": ["bi", "b*i"],
-    "description": "Negrita + cursiva ***...***",
-    "body": ["***${1:texto}***"]
+    "prefix": [
+      "bi",
+      "b*i"
+    ],
+    "description": "Texto en negrita y cursiva",
+    "body": [
+      "***${1:texto}***"
+    ]
   },
   "inlinecode": {
-    "prefix": ["code", "icode"],
-    "description": "Código inline `...`",
-    "body": ["`$1`"]
+    "prefix": [
+      "code",
+      "icode"
+    ],
+    "description": "Código en línea",
+    "body": [
+      "`$1`"
+    ]
   },
   "codeblock": {
-    "prefix": ["fence", "codeblock"],
-    "description": "Bloque de código con lenguaje",
-    "body": ["```${1:language}", "${2:// código}", "```"]
+    "prefix": [
+      "fence",
+      "codeblock"
+    ],
+    "description": "Bloque de código con lenguaje indicado",
+    "body": [
+      "``` ${1:lenguaje}",
+      "${2:// código}",
+      "```"
+    ]
   },
   "link": {
-    "prefix": ["link", "a"],
-    "description": "Enlace [texto](url)",
-    "body": ["[${1:texto}](${2:https://example.com})"]
+    "prefix": [
+      "link",
+      "a"
+    ],
+    "description": "Enlace con texto y dirección web",
+    "body": [
+      "[${1:texto}](${2:https://example.com})"
+    ]
   },
   "ref_link": {
-    "prefix": ["reflink"],
-    "description": "Enlace estilo referencia",
+    "prefix": [
+      "reflink"
+    ],
+    "description": "Enlace con definición de referencia",
     "body": [
       "[${1:texto}][${2:id}]",
       "",
@@ -84,58 +169,108 @@
     ]
   },
   "image_adv": {
-    "prefix": ["imgx", "figure"],
-    "description": "Imagen con alt y título",
-    "body": ["![${1:alt}](${2:path/to/image.png} \"${3:title}\")"]
+    "prefix": [
+      "imgx"
+    ],
+    "description": "Imagen con texto alternativo y título",
+    "body": [
+      "![${1:texto alternativo}](${2:ruta/imagen.png} \"${3:título}\")"
+    ]
   },
   "blockquote": {
-    "prefix": ["quote", "bq"],
-    "description": "Bloque de cita",
-    "body": ["> ${1:Texto de la cita}", "> — ${2:Autor}"]
+    "prefix": [
+      "quote",
+      "bq"
+    ],
+    "description": "Cita en bloque con atribución",
+    "body": [
+      "> ${1:Texto de la cita}",
+      "> — ${2:Autor}"
+    ]
   },
   "hr": {
-    "prefix": ["hr", "---"],
-    "description": "Regla horizontal",
-    "body": ["---"]
+    "prefix": [
+      "hr",
+      "---"
+    ],
+    "description": "Línea horizontal",
+    "body": [
+      "---"
+    ]
   },
   "ul": {
-    "prefix": ["ul"],
-    "description": "Lista sin orden",
-    "body": ["- ${1:item 1}", "- ${2:item 2}", "- ${3:item 3}"]
+    "prefix": [
+      "ul"
+    ],
+    "description": "Lista con viñetas",
+    "body": [
+      "- ${1:elemento 1}",
+      "- ${2:elemento 2}",
+      "- ${3:elemento 3}"
+    ]
   },
   "ol": {
-    "prefix": ["ol"],
-    "description": "Lista ordenada",
-    "body": ["1. ${1:item 1}", "2. ${2:item 2}", "3. ${3:item 3}"]
+    "prefix": [
+      "ol"
+    ],
+    "description": "Lista numerada",
+    "body": [
+      "1. ${1:elemento 1}",
+      "2. ${2:elemento 2}",
+      "3. ${3:elemento 3}"
+    ]
   },
   "tasklist": {
-    "prefix": ["tasks", "checklist"],
-    "description": "Lista de tareas",
-    "body": ["- [ ] ${1:tarea 1}", "- [ ] ${2:tarea 2}", "- [ ] ${3:tarea 3}"]
+    "prefix": [
+      "tasks",
+      "checklist"
+    ],
+    "description": "Lista de tareas con casillas",
+    "body": [
+      "- [ ] ${1:tarea 1}",
+      "- [ ] ${2:tarea 2}",
+      "- [ ] ${3:tarea 3}"
+    ]
   },
   "table_simple": {
-    "prefix": ["table", "tbl"],
-    "description": "Tabla Markdown simple",
+    "prefix": [
+      "table",
+      "tbl"
+    ],
+    "description": "Tabla Markdown de tres columnas",
     "body": [
-      "| ${1:Col 1} | ${2:Col 2} | ${3:Col 3} |",
+      "| ${1:Columna 1} | ${2:Columna 2} | ${3:Columna 3} |",
       "|---|---|---|",
       "| ${4:a} | ${5:b} | ${6:c} |",
       "| ${7:d} | ${8:e} | ${9:f} |"
     ]
   },
   "footnote_mark": {
-    "prefix": ["fn", "footnote"],
+    "prefix": [
+      "fn",
+      "footnote"
+    ],
     "description": "Marcador de nota al pie",
-    "body": ["[^${1:1}]"]
+    "body": [
+      "[^${1:1}]"
+    ]
   },
   "footnote_def": {
-    "prefix": ["fndef", "footdef"],
+    "prefix": [
+      "fndef",
+      "footdef"
+    ],
     "description": "Definición de nota al pie",
-    "body": ["[^${1:1}]: ${2:Texto de la nota}"]
+    "body": [
+      "[^${1:1}]: ${2:Texto de la nota}"
+    ]
   },
   "details": {
-    "prefix": ["details", "collapse"],
-    "description": "Bloque colapsable <details>",
+    "prefix": [
+      "details",
+      "collapse"
+    ],
+    "description": "Bloque HTML que se puede contraer",
     "body": [
       "<details>",
       "<summary>${1:Ver más}</summary>",
@@ -146,48 +281,88 @@
     ]
   },
   "admon_note": {
-    "prefix": ["note"],
-    "description": "Callout tipo NOTE (estilo GitHub)",
-    "body": ["> [!NOTE]", "> ${1:Texto de la nota}"]
+    "prefix": [
+      "note"
+    ],
+    "description": "Aviso de tipo nota",
+    "body": [
+      "> [!NOTE]",
+      "> ${1:Texto de la nota}"
+    ]
   },
   "admon_tip": {
-    "prefix": ["tip"],
-    "description": "Callout tipo TIP (estilo GitHub)",
-    "body": ["> [!TIP]", "> ${1:Consejo o buena práctica}"]
+    "prefix": [
+      "tip"
+    ],
+    "description": "Aviso de tipo consejo",
+    "body": [
+      "> [!TIP]",
+      "> ${1:Consejo o buena práctica}"
+    ]
   },
   "admon_warning": {
-    "prefix": ["warning", "warn"],
-    "description": "Callout tipo WARNING (estilo GitHub)",
-    "body": ["> [!WARNING]", "> ${1:Advertencia importante}"]
+    "prefix": [
+      "warning",
+      "warn"
+    ],
+    "description": "Aviso de tipo advertencia",
+    "body": [
+      "> [!WARNING]",
+      "> ${1:Advertencia importante}"
+    ]
   },
   "kbd": {
-    "prefix": ["kbd"],
-    "description": "Etiqueta <kbd> para atajos",
-    "body": ["<kbd>${1:Ctrl}</kbd>+<kbd>${2:C}</kbd>"]
+    "prefix": [
+      "kbd"
+    ],
+    "description": "Etiqueta HTML para representar una tecla",
+    "body": [
+      "<kbd>${1:Ctrl}</kbd>+<kbd>${2:C}</kbd>"
+    ]
   },
   "sup": {
-    "prefix": ["sup"],
-    "description": "Superíndice HTML",
-    "body": ["<sup>${1:texto}</sup>"]
+    "prefix": [
+      "sup"
+    ],
+    "description": "Texto en superíndice",
+    "body": [
+      "<sup>${1:texto}</sup>"
+    ]
   },
   "sub": {
-    "prefix": ["sub"],
-    "description": "Subíndice HTML",
-    "body": ["<sub>${1:texto}</sub>"]
+    "prefix": [
+      "sub"
+    ],
+    "description": "Texto en subíndice",
+    "body": [
+      "<sub>${1:texto}</sub>"
+    ]
   },
   "date_stamp": {
-    "prefix": ["date", "stamp"],
-    "description": "Sello de fecha simple",
-    "body": ["_${1:2025-08-21}_"]
+    "prefix": [
+      "date",
+      "stamp"
+    ],
+    "description": "Fecha con formato cursivo",
+    "body": [
+      "_${1:2025-08-21}_"
+    ]
   },
   "toc_hint": {
-    "prefix": ["toc"],
-    "description": "Marcador de tabla de contenidos (para motores que lo soportan)",
-    "body": ["[TOC]"]
+    "prefix": [
+      "toc"
+    ],
+    "description": "Marcador de tabla de contenidos",
+    "body": [
+      "[TOC]"
+    ]
   },
   "mermaid": {
-    "prefix": ["mermaid", "mmd"],
-    "description": "Diagrama Mermaid",
+    "prefix": [
+      "mermaid",
+      "mmd"
+    ],
+    "description": "Diagrama de flujo Mermaid",
     "body": [
       "```mermaid",
       "${1:flowchart TD",
@@ -198,28 +373,50 @@
     ]
   },
   "anchor_heading": {
-    "prefix": ["h2id", "seclabel"],
-    "description": "Encabezado con ancla {#id} (Pandoc)",
-    "body": ["## ${1:Título} {#${2:sec-id}}"]
+    "prefix": [
+      "h2id",
+      "mdlabel"
+    ],
+    "description": "Encabezado con identificador de sección",
+    "body": [
+      "## ${1:Título} {#${2:sec-id}}"
+    ]
   },
   "ref_fig": {
-    "prefix": ["figref"],
-    "description": "Referencia a figura (@fig-...) (Pandoc/Quarto)",
-    "body": ["@fig-${1:label}"]
+    "prefix": [
+      "figref"
+    ],
+    "description": "Referencia a una figura",
+    "body": [
+      "@fig-${1:label}"
+    ]
   },
   "ref_tbl": {
-    "prefix": ["tblref"],
-    "description": "Referencia a tabla (@tbl-...) (Pandoc/Quarto)",
-    "body": ["@tbl-${1:label}"]
+    "prefix": [
+      "tblref"
+    ],
+    "description": "Referencia a una tabla",
+    "body": [
+      "@tbl-${1:label}"
+    ]
   },
   "ref_eq": {
-    "prefix": ["eqref"],
-    "description": "Referencia a ecuación (@eq-...) (Pandoc/Quarto)",
-    "body": ["@eq-${1:label}"]
+    "prefix": [
+      "eqref"
+    ],
+    "description": "Referencia a una ecuación",
+    "body": [
+      "@eq-${1:label}"
+    ]
   },
   "inline_math": {
-    "prefix": ["im", "math"],
-    "description": "Math inline $...$ (escapado para snippets)",
-    "body": ["\\$${1:expr}\\$"]
+    "prefix": [
+      "im",
+      "math"
+    ],
+    "description": "Expresión matemática en línea",
+    "body": [
+      "\\$${1:expresión}\\$"
+    ]
   }
 }

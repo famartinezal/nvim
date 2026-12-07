@@ -1,10 +1,8 @@
 return {
-  -- LuaSnip snippet engine
   {
-    "L3MON4D3/LuaSnip",
+    "L3MON4D/LuaSnip",
     build = vim.fn.executable("make") == 1 and "make install_jsregexp" or nil,
     dependencies = {
-      -- Friendly snippets collection
       {
         "rafamadriz/friendly-snippets",
         config = function()
@@ -44,55 +42,25 @@ return {
     config = function(_, opts)
       local ls = require("luasnip")
       ls.setup(opts)
-      
-      -- Load custom snippets
-      local carpeta = require("config.rutas").config .. "/snippets"
-      require("luasnip.loaders.from_lua").load({ paths = carpeta })
-      
-      -- Set up snippet loading priority
-      ls.filetype_extend("quarto", {"markdown", "python", "r"})
-      ls.filetype_extend("rmd", {"r", "markdown"})
-      ls.filetype_extend("tex", {"latex"})
-      
-      -- Auto-reload snippets when edited
-      vim.api.nvim_create_autocmd("BufWritePost", {
-        pattern = carpeta .. "/*.lua",
-        callback = function()
-          require("luasnip.loaders.from_lua").load({ paths = carpeta })
-          print("🔄 Snippets reloaded")
-        end,
-      })
-      
-      -- Debug command for snippets
+
+      -- Quarto también ofrece los snippets de Markdown, Python y R.
+      ls.filetype_extend("quarto", { "markdown", "python", "r" })
+      ls.filetype_extend("rmd", { "r", "markdown" })
+      ls.filetype_extend("tex", { "latex" })
+
+      -- Carga la colección JSON del usuario; LuaSnip observa los JSON y el manifiesto.
+      local carpeta = vim.fs.joinpath(require("config.rutas").config, "snippets")
+      require("luasnip.loaders.from_vscode").lazy_load({ paths = { carpeta } })
+
+      -- Diagnóstico de los snippets disponibles para el tipo de archivo actual.
       vim.api.nvim_create_user_command("SnippetTest", function()
         local ft = vim.bo.filetype
-        print("🔍 Snippet Debug Info:")
-        print("  Current filetype: " .. ft)
-        print("  LuaSnip available: " .. (require("luasnip") and "✅" or "❌"))
-        
-        -- Try to list available snippets
-        local ls = require("luasnip")
-        local snippets = ls.get_snippets(ft)
-        if snippets and #snippets > 0 then
-          print("  📝 Available snippets for " .. ft .. ":")
-          for _, snippet in ipairs(snippets) do
-            print("    - " .. snippet.trigger)
-          end
-        else
-          print("  ⚠️ No snippets found for filetype: " .. ft)
+        local snippets = ls.get_snippets(ft) or {}
+        print(("Snippets para %s: %d"):format(ft, #snippets))
+        for _, snippet in ipairs(snippets) do
+          print(("  %s — %s"):format(snippet.trigger or "", snippet.description or "Sin descripción"))
         end
-        
-        -- Force reload
-        print("  🔄 Reloading snippets...")
-        require("luasnip.loaders.from_lua").load({ paths = "~/.config/nvim/snippets/" })
-        print("  ✅ Reload complete")
-      end, { desc = "Test and debug snippets" })
-      
-      -- Manual reload command
-      vim.api.nvim_create_user_command("SnippetReload", function()
-        require("luasnip.loaders.from_lua").load({ paths = "~/.config/nvim/snippets/" })
-        print("🔄 Snippets manually reloaded")
-      end, { desc = "Manually reload snippets" })
+      end, { desc = "Listar snippets disponibles para el tipo de archivo actual" })
     end,
   },
 }
