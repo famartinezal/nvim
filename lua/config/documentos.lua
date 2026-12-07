@@ -4,6 +4,7 @@
 local rutas = require("config.rutas")
 local entornos = require("config.entornos")
 local cuadernos = require("config.cuadernos")
+local vista_fuente = require("config.vista_fuente")
 
 local M = {}
 
@@ -414,6 +415,7 @@ local function previa_quarto(buf, archivo, elegir)
     local p = previas[archivo]
     previas[archivo] = nil
     cerrar_proceso(p.proceso)
+    vista_fuente.cerrar(p.token)
     limpiar_errores(buf)
     return avisar("Vista previa cerrada")
   end
@@ -424,11 +426,26 @@ local function previa_quarto(buf, archivo, elegir)
     end
     local nombre = vim.fs.basename(archivo)
     local antes, env, python = entorno_quarto(buf)
-    local args = { "preview", archivo, "--no-browser" }
+    local puerto, token, err = vista_fuente.nueva(buf, archivo)
+    if not puerto then
+      return avisar("No se pudo iniciar el salto a Neovim: " .. tostring(err), vim.log.levels.ERROR)
+    end
+    env = env or {}
+    env.NVIM_SOURCE_PREVIEW_FILE = archivo
+    env.NVIM_SOURCE_PREVIEW_PORT = tostring(puerto)
+    env.NVIM_SOURCE_PREVIEW_TOKEN = token
+    env.NVIM_SOURCE_PREVIEW_JS = rutas.config .. "/scripts/vista_fuente.js"
+    local args = {
+      "preview",
+      archivo,
+      "--no-browser",
+      "--lua-filter",
+      rutas.config .. "/scripts/quarto_vista_fuente.lua",
+    }
     if formato then
       vim.list_extend(args, { "--to", formato })
     end
-    local p = { texto = "", inicio = vim.uv.hrtime() }
+    local p = { texto = "", inicio = vim.uv.hrtime(), token = token }
 
     -- Quarto no avisa cuándo termina de escribir un error: se espera a que calle
     local function revisar_error()
@@ -472,6 +489,7 @@ local function previa_quarto(buf, archivo, elegir)
         return -- se cerró con F7
       end
       previas[archivo] = nil
+      vista_fuente.cerrar(p.token)
       if p.texto:find("%S") then
         registros[archivo] = p.texto
       end
@@ -481,6 +499,7 @@ local function previa_quarto(buf, archivo, elegir)
     end)
     if not p.proceso then
       previas[archivo] = nil
+      vista_fuente.cerrar(p.token)
     end
   end)
 end
@@ -597,7 +616,7 @@ function M.setup()
   local map = vim.keymap.set
   map({ "n", "i" }, "<F7>", function()
     M.previa()
-  end, { desc = "Vista previa: abrir o cerrar" })
+  end, { desc = "Vista previa: clic vuelve al documento" })
   map({ "n", "i" }, "<F8>", function()
     M.compilar()
   end, { desc = "Compilar documento o ejecutar cuaderno (F8)" })
@@ -612,7 +631,7 @@ function M.setup()
       end
       tecla("<leader>qv", function()
         M.previa()
-      end, "Vista previa (F7)")
+      end, "Vista previa: clic vuelve al código (F7)")
       local es_cuaderno = cuadernos.es(ev.buf)
       tecla("<leader>qk", function()
         M.compilar()
@@ -653,6 +672,7 @@ function M.setup()
       if p then
         previas[archivo] = nil
         cerrar_proceso(p.proceso)
+        vista_fuente.cerrar(p.token)
       end
     end,
   })
@@ -662,6 +682,7 @@ function M.setup()
     callback = function()
       for _, p in pairs(previas) do
         cerrar_proceso(p.proceso, true)
+        vista_fuente.cerrar(p.token)
       end
       for _, proceso in pairs(compilando) do
         cerrar_proceso(proceso, true)

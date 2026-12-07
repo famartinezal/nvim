@@ -5,6 +5,7 @@
 local codigo = require("config.codigo")
 local entornos = require("config.entornos")
 local rutas = require("config.rutas")
+local vista_fuente = require("config.vista_fuente")
 
 local M = {}
 
@@ -175,10 +176,25 @@ end
 -- Ver en el navegador
 -------------------------------------------------------------------------------
 
-local function hacer_pagina(archivo, al_terminar)
+local function texto_buffer(buf, archivo)
+  if vim.api.nvim_buf_is_valid(buf) then
+    return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+  end
+  return table.concat(vim.fn.readfile(archivo), "\n")
+end
+
+local function hacer_pagina(archivo, buf, vista, al_terminar)
   vim.fn.mkdir(carpeta, "p")
   local pagina = ("%s/%s-%s.html"):format(carpeta, vim.fs.basename(archivo):gsub("%.ipynb$", ""):gsub("[^%w_-]", "_"), vim.fn.sha256(archivo):sub(1, 6))
-  vim.system(orden("html", archivo, pagina), { text = true }, vim.schedule_wrap(function(r)
+  local args = orden(
+    "html",
+    archivo,
+    pagina,
+    tostring(vista.puerto),
+    vista.token,
+    rutas.config .. "/scripts/vista_fuente.js"
+  )
+  vim.system(args, { text = true, stdin = texto_buffer(buf, archivo) }, vim.schedule_wrap(function(r)
     if r.code ~= 0 then
       return avisar("No se pudo mostrar: " .. ultima_linea(r.stderr), vim.log.levels.ERROR)
     end
@@ -223,10 +239,19 @@ function M.previa()
   if not al_dia(buf, archivo) then
     return
   end
+  local vista = paginas[archivo]
+  if not vista then
+    local puerto, token, err = vista_fuente.nueva(buf, archivo)
+    if not puerto then
+      return avisar("No se pudo iniciar el salto a Neovim: " .. tostring(err), vim.log.levels.ERROR)
+    end
+    vista = { puerto = puerto, token = token }
+    paginas[archivo] = vista
+  end
   avisar("Preparando la vista…", nil, true)
-  hacer_pagina(archivo, function(pagina)
-    paginas[archivo] = pagina
-    avisar("Vista abierta. Se actualiza al guardar")
+  hacer_pagina(archivo, buf, vista, function(pagina)
+    vista.pagina = pagina
+    avisar("Vista abierta. Haz clic en texto o código para volver a Neovim")
     vim.ui.open(pagina)
   end)
 end
@@ -362,7 +387,7 @@ function M.ejecutar(temporal)
     vim.b[buf].cuaderno_fecha = fecha(archivo)
     actualizar_salidas(buf, archivo)
     if paginas[archivo] then
-      hacer_pagina(archivo, function() end)
+      hacer_pagina(archivo, buf, paginas[archivo], function() end)
     end
     local ok, fallo = pcall(vim.json.decode, texto:match("FALLO ({[^\n]+})") or "")
     if r.code == 0 then
@@ -410,7 +435,7 @@ function M.setup()
     callback = function(ev)
       local archivo = archivo_de(ev.buf)
       if paginas[archivo] then
-        hacer_pagina(archivo, function() end)
+        hacer_pagina(archivo, ev.buf, paginas[archivo], function() end)
       end
     end,
   })
@@ -418,7 +443,12 @@ function M.setup()
     group = grupo,
     pattern = "*.ipynb",
     callback = function(ev)
-      paginas[archivo_de(ev.buf)] = nil
+      local archivo = archivo_de(ev.buf)
+      local vista = paginas[archivo]
+      paginas[archivo] = nil
+      if vista then
+        vista_fuente.cerrar(vista.token)
+      end
     end,
   })
   -- Al salir, detiene lo que se esté ejecutando y borra las páginas, que pueden tener datos
@@ -428,9 +458,12 @@ function M.setup()
       for archivo in pairs(ejecutando) do
         detener(archivo)
       end
-      for _, pagina in pairs(paginas) do
-        vim.fn.delete(pagina)
-        vim.fn.delete(pagina .. ".js")
+      for _, vista in pairs(paginas) do
+        vista_fuente.cerrar(vista.token)
+        if vista.pagina then
+          vim.fn.delete(vista.pagina)
+          vim.fn.delete(vista.pagina .. ".js")
+        end
       end
       for _, f in ipairs(vim.fn.glob(carpeta .. "/colab-*", true, true)) do
         vim.fn.delete(f)

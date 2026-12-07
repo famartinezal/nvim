@@ -298,24 +298,80 @@ setInterval(() => { const s = document.createElement("script"); s.src = "%s?" + 
 </script>"""
 
 
-def html(ruta, pagina):
+def lineas_de_celdas(celdas, texto):
+    """Relaciona cada celda del cuaderno con su primera línea en el búfer Jupytext."""
+    lineas = texto.splitlines()
+    cursor = 0
+    resultado = []
+    for celda in celdas:
+        fuente_celda = fuente(celda).splitlines()
+        while fuente_celda and not fuente_celda[0].strip():
+            fuente_celda.pop(0)
+        while fuente_celda and not fuente_celda[-1].strip():
+            fuente_celda.pop()
+        if not fuente_celda:
+            resultado.append(min(cursor + 1, max(1, len(lineas))))
+            continue
+
+        inicio = None
+        for i in range(cursor, len(lineas) - len(fuente_celda) + 1):
+            if all(lineas[i + j].rstrip() == contenido.rstrip() for j, contenido in enumerate(fuente_celda)):
+                inicio = i
+                break
+        if inicio is None:
+            primera = fuente_celda[0].strip()
+            inicio = next(
+                (i for i in range(cursor, len(lineas)) if lineas[i].strip() == primera),
+                None,
+            )
+        if inicio is None:
+            resultado.append(min(cursor + 1, max(1, len(lineas))))
+            continue
+        resultado.append(inicio + 1)
+        cursor = inicio + len(fuente_celda)
+    return resultado
+
+
+def agregar_marca_celda(html, celda_id, linea):
+    """Añade el destino al contenedor que nbconvert genera para esa celda."""
+    identificador = "cell-id=" + str(celda_id)
+    patron = r'(<div\b[^>]*\bid="' + re.escape(identificador) + r'"[^>]*)(>)'
+    return re.sub(
+        patron,
+        lambda coincidencia: coincidencia.group(1) + f' data-nvim-line="{linea}"' + coincidencia.group(2),
+        html,
+        count=1,
+    )
+
+
+def html(ruta, pagina, puerto, token, ruta_js):
     import nbformat
     from nbconvert import HTMLExporter
 
+    cuaderno = nbformat.read(ruta, 4)
+    mapa = lineas_de_celdas(cuaderno.cells, sys.stdin.read())
     exportador = HTMLExporter(embed_images=True)
     nombre = os.path.splitext(os.path.basename(ruta))[0]
     cuerpo, _ = exportador.from_notebook_node(
-        nbformat.read(ruta, 4),
+        cuaderno,
         {"metadata": {"name": nombre, "path": os.path.dirname(os.path.abspath(ruta))}},
     )
-    # La página se actualiza sola en el navegador cuando se guarda o se ejecuta
+    for celda, linea in zip(cuaderno.cells, mapa):
+        cuerpo = agregar_marca_celda(cuerpo, celda.get("id", ""), linea)
+
+    with open(ruta_js, encoding="utf-8") as f:
+        js = f.read()
+    js = js.replace("__NVIM_PORT__", str(int(puerto))).replace("__NVIM_TOKEN__", token)
+
+    # La página se actualiza sola en el navegador cuando se guarda o se ejecuta.
     version, aviso = uuid.uuid4().hex, pagina + ".js"
-    cuerpo = cuerpo.replace("</body>", RECARGAR % (os.path.basename(aviso), version) + "</body>")
+    recargar = RECARGAR % (os.path.basename(aviso), version)
+    sincronizar = "<script>\n" + js + "\n</script>"
+    cuerpo = cuerpo.replace("</body>", recargar + sincronizar + "</body>")
     with open(pagina, "w", encoding="utf-8") as f:
         f.write(cuerpo)
     with open(aviso, "w", encoding="utf-8") as f:
         f.write(f'window.version = "{version}";')
-
 
 if __name__ == "__main__":
     accion, *args = sys.argv[1:]
