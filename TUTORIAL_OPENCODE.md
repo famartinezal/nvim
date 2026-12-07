@@ -669,7 +669,7 @@ Puedes combinar el comando `/editor` con los placeholders para hacer ediciones m
 ┌─────────────────┬──────────────────┐
 │                 │                  │
 │    Neovim       │   R/Python REPL  │
-│   (editor)      │   (<leader>cxl)  │
+│   (editor)      │   (F5)           │
 │                 │                  │
 ├─────────────────┼──────────────────┤
 │                 │                  │

@@ -18,6 +18,31 @@ function M.herdr(...)
   return leido and datos.result or {}
 end
 
+-- Ejecuta órdenes sin bloquear Neovim. El callback recibe (éxito, resultado, error).
+function M.herdr_async(callback, ...)
+  local args = { ... }
+  table.insert(args, 1, vim.env.HERDR_BIN_PATH or "herdr")
+  local ok, proceso = pcall(vim.system, args, { text = true }, function(r)
+    vim.schedule(function()
+      if r.code ~= 0 then
+        callback(false, nil, r.stderr or r.stdout or "Herdr terminó con error")
+        return
+      end
+      local leido, datos = pcall(vim.json.decode, r.stdout or "")
+      if not leido or type(datos) ~= "table" then
+        callback(false, nil, "Herdr devolvió una respuesta JSON inválida")
+        return
+      end
+      callback(true, datos.result or {}, nil)
+    end)
+  end)
+  if not ok then
+    vim.schedule(function()
+      callback(false, nil, tostring(proceso))
+    end)
+  end
+end
+
 -- Texto visible de un panel
 function M.leer(panel)
   return ejecutar("pane", "read", panel, "--source", "visible") or ""

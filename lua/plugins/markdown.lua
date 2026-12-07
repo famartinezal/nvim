@@ -14,7 +14,7 @@ return {
     opts.render_modes = { "n", "c" }
     opts.heading = { sign = false, icons = { "§ ", "◆ ", "◇ ", "› ", "› ", "› " }, position = "inline",
       width = "block", left_pad = 1, right_pad = 2 }
-    opts.code = { sign = false, width = "block", left_pad = 1, right_pad = 2 }
+    opts.code = { sign = false, width = "full", left_pad = 1, right_pad = 2 }
     opts.pipe_table = { preset = "round", cell = "trimmed", padding = 1, wrap = true }
     opts.bullet = { icons = { "•", "◦", "▪" } }
     opts.win_options = opts.win_options or {}

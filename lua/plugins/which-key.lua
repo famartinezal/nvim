@@ -25,10 +25,16 @@ return {
   },
 
   config = function()
+    require("config.which_key_es").setup()
     local wk = require("which-key")
-    
     -- Register optimized groups (clean descriptions, consistent icons)
     wk.add({
+      -- Sobrescribe las descripciones inglesas de gestión de búferes de LazyVim.
+      { "<leader>bb", desc = "Cambiar al búfer anterior" },
+      { "<leader>bd", desc = "Cerrar búfer actual" },
+      { "<leader>bD", desc = "Cerrar búfer y ventana" },
+      { "<leader>bi", desc = "Cerrar búferes sin ventana" },
+      { "<leader>bo", desc = "Cerrar los demás búferes" },
       -- Hover helpers
       { "<C-p>", desc = "hover.nvim (previous source)", mode = { "n" } },
       { "<C-n>", desc = "hover.nvim (next source)", mode = { "n" } },
@@ -45,8 +51,8 @@ return {
       { "<leader>fD", desc = "Documents" },
       { "<leader>fC", desc = "Code Files" },
       { "<leader>fX", desc = "Configs" },
-      { "<leader>st", desc = "📝 TODOs (All) - Snacks" },
-      { "<leader>sT", desc = "📝 TODOs by Keyword - Snacks" },
+      { "<leader>st", desc = "📝 Buscar TODOs de todo el proyecto" },
+      { "<leader>sT", desc = "📝 Buscar TODOs por palabra clave" },
       { "<leader>fo", desc = "Smart Open" },
       { "<leader>fz", desc = "Zoxide Dirs" },
       
@@ -58,7 +64,7 @@ return {
       { "<leader>C", group = "☁️ Colab" },
 
       -- Development tools
-      { "<leader>d", group = "🐛 Debug" },
+      { "<leader>d", group = "🐛 Depuración" },
       { "<leader>py", group = "🐍 Python" },
       { "<leader>j", group = "🔬 Julia" },
       { "<leader>v", group = "👁️ View/LSP (Markdown)" },
@@ -69,28 +75,17 @@ return {
       { "<leader>vs", desc = "🔍 Workspace Symbols (Snacks)" },
       { "<leader>vS", desc = "📑 Document Symbols (Snacks)" },
       { "<leader>o", group = "📓 Obsidian" },
-      { "<leader>q", group = "📊 Quarto & Quickfix" },
-      { "<leader>qx", desc = "Format Code" },
-      -- Quickfix operations (quicker.nvim)
-      { "<leader>qq", desc = "Toggle Quickfix List" },
-      { "<leader>qQ", desc = "Toggle Location List" },
-      { "<leader>qc", desc = "Close Quickfix List" },
-      { "<leader>qo", desc = "Open Quickfix List" },
-      { "<leader>qn", desc = "Next Quickfix Entry" },
-      { "<leader>qp", desc = "Previous Quickfix Entry" },
-      { "<leader>qf", desc = "First Quickfix Entry" },
-      { "<leader>ql", desc = "Last Quickfix Entry" },
-      { "<leader>qe", desc = "Export Quickfix List" },
-      { "<leader>qE", desc = "Export Quickfix (Research Format)" },
-      { "<leader>qg", desc = "Grep Word to Quickfix" },
-      { "<leader>qH", desc = "Show Quicker Help" },
-      { "<leader>qP", desc = "Enhanced Quickfix Picker" },
-      
+      { "<leader>q", group = "📄 Documentos y Quickfix" },
+      { "<leader>qx", desc = "Formatear código" },
+
+      { "<leader>qv", desc = "Vista previa / ver PDF" },
+      { "<leader>qj", desc = "Registro / errores de compilación" },
+      { "<leader>ic", desc = "Insertar cita" },
       -- Ejecutar código en una consola de Herdr (herdr.lua)
-      { "<leader>c", group = "💻 Code Execution & Creation" },
-      { "<leader>ci", group = "📝 Insert Code Elements" },
-      { "<leader>cim", desc = "📦 Insert New Markdown Code Cell" },
-      { "<leader>cx", group = "▶️ Ejecutar código en Herdr" },
+      { "<leader>c", group = "💻 Código · F5 línea/sel. · F6 bloque/sel. · Ctrl+Enter instrucción · Mayús+Enter bloque y avanza" },
+      { "<leader>i", group = "✍️ Insertar en el documento" },
+      
+      { "<leader>cx", group = "▶️ Otras acciones de consola" },
       
       -- Snacks features
       { "<leader>S", desc = "🗒️ Scratch Buffer" },
@@ -98,19 +93,14 @@ return {
       { "<leader>zz", desc = "Zen Mode" },
       { "<leader>zZ", desc = "Zen Zoom" },
       { "<leader>t", group = "🔧 Toggle" },
-      { "<leader>tn", desc = "Line Numbers" },
-      { "<leader>tr", desc = "Relative Numbers" },
-      { "<leader>ts", desc = "Spell Check" },
-      { "<leader>tw", desc = "Word Wrap" },
-      { "<leader>tH", desc = "Highlight Search" },
       { "<leader>n", group = "🔔 Notifications" },
       { "<leader>w", group = "💾 Save Operations" },
       { "<leader>nh", desc = "History" },
       
       -- Yank/Paste operations
-      { "<leader>p", desc = "📋 Paste: Show Yank History", mode = { "n", "x" } },
-      { "<leader>P", desc = "📋 Paste: Show Yank History (Before)", mode = { "n", "x" } },
-      { "<leader>y", group = "📋 Yank Operations" },
+      { "<leader>p", desc = "📋 Pegar desde el historial (después)", mode = { "n", "x" } },
+      { "<leader>P", desc = "📋 Pegar desde el historial (antes)", mode = { "n", "x" } },
+      { "<leader>y", group = "📋 Historial de copiado" },
       { "<leader>yc", desc = "📋 Clear Yank History" },
       { "<leader>yh", desc = "📋 Show Yank History Count" },
       
@@ -134,10 +124,7 @@ return {
       { "<leader>td", desc = "Toggle Dim" },
 
       -- Citations (per filetype)
-      { "<leader>tb", desc = "📚 Insert LaTeX Citation" },
-      { "<leader>ty", desc = "📚 Insert Typst Citation" },
-      { "<leader>qc", desc = "📚 Insert Citation (Markdown/Quarto)" },
-      { "<leader>qb", desc = "📖 Open Bibliography" },
+      { "<leader>qb", desc = "📖 Abrir bibliografía" },
     })
   end,
 }

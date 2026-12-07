@@ -11,14 +11,14 @@ vim.keymap.set("i", "<C-b>", "<C-o>de")
 vim.keymap.set({ "i", "n", "v" }, "<C-c>", [[<C-\><C-n>]])
 
 ----- OBSIDIAN -----
-vim.keymap.set("n", "<leader>oc", "<cmd>Obsidian toggle_checkbox<CR>", { desc = "Obsidian: Toggle checkbox" })
-vim.keymap.set("n", "<leader>op", "<cmd>Obsidian template<CR>", { desc = "Obsidian: Insert template" })
-vim.keymap.set("n", "<leader>oo", "<cmd>Obsidian open<CR>", { desc = "Obsidian: Open in desktop app" })
-vim.keymap.set("n", "<leader>ob", "<cmd>Obsidian backlinks<CR>", { desc = "Obsidian: Backlinks" })
-vim.keymap.set("n", "<leader>ol", "<cmd>Obsidian links<CR>", { desc = "Obsidian: Links in note" })
-vim.keymap.set("n", "<leader>on", "<cmd>Obsidian new<CR>", { desc = "Obsidian: New note" })
-vim.keymap.set("n", "<leader>os", "<cmd>Obsidian search<CR>", { desc = "Obsidian: Search vault" })
-vim.keymap.set("n", "<leader>oq", "<cmd>Obsidian quick_switch<CR>", { desc = "Obsidian: Quick switch" })
+vim.keymap.set("n", "<leader>oc", "<cmd>Obsidian toggle_checkbox<CR>", { desc = "Obsidian: Marcar o desmarcar casilla" })
+vim.keymap.set("n", "<leader>op", "<cmd>Obsidian template<CR>", { desc = "Insertar plantilla de nota" })
+vim.keymap.set("n", "<leader>oo", "<cmd>Obsidian open<CR>", { desc = "Obsidian: Abrir en la aplicación de escritorio" })
+vim.keymap.set("n", "<leader>ob", "<cmd>Obsidian backlinks<CR>", { desc = "Obsidian: Ver enlaces entrantes" })
+vim.keymap.set("n", "<leader>ol", "<cmd>Obsidian links<CR>", { desc = "Obsidian: Ver enlaces de la nota" })
+vim.keymap.set("n", "<leader>on", "<cmd>Obsidian new<CR>", { desc = "Obsidian: Crear nota" })
+vim.keymap.set("n", "<leader>os", "<cmd>Obsidian search<CR>", { desc = "Obsidian: Buscar en la bóveda" })
+vim.keymap.set("n", "<leader>oq", "<cmd>Obsidian quick_switch<CR>", { desc = "Obsidian: Abrir nota rápidamente" })
 
 -- Disable Alt+j/k in insert and normal modes (conflicts with tmux/terminal)
 vim.keymap.set({ "i", "n" }, "<A-j>", "<Nop>", { desc = "Disabled (conflicts with tmux)" })
@@ -123,8 +123,8 @@ end, { desc = "Grep Selected Text (Root Dir)" })
 vim.keymap.set("n", "<leader>md", function()
   vim.cmd("delmarks!")
   vim.cmd("delmarks A-Z0-9")
-  vim.notify("🗑️  All vim marks deleted")
-end, { desc = "🗑️  Mark: Delete All Vim Marks (a-z, A-Z, 0-9)" })
+  vim.notify("🗑️  Marcas de Vim eliminadas")
+end, { desc = "🗑️  Eliminar marcas de Vim (a-z, A-Z, 0-9)" })
 
 --------------------------------------------------------------------------------
 -- Code Chunk Insertions Functions
@@ -159,14 +159,14 @@ local chunk_inserters = {
   end,
 }
 
--- Code chunk keymaps using <leader>ci (code insert) prefix to avoid conflicts
--- NOTE: <leader>cim is now handled in herdr.lua for creating complete cells with both delimiters
-vim.keymap.set("n", "<leader>cir", chunk_inserters.r, { desc = "Insert R chunk" })
-vim.keymap.set("n", "<leader>cip", chunk_inserters.python, { desc = "Insert Python chunk" })
-vim.keymap.set("n", "<leader>cil", chunk_inserters.lua, { desc = "Insert Lua chunk" })
-vim.keymap.set("n", "<leader>cij", chunk_inserters.julia, { desc = "Insert Julia chunk" })
-vim.keymap.set("n", "<leader>cib", chunk_inserters.bash, { desc = "Insert Bash chunk" })
-vim.keymap.set("n", "<leader>cio", chunk_inserters.ojs, { desc = "Insert Observable JS chunk" })
+-- Bloques de código: todas las inserciones se agrupan bajo <leader>i.
+
+vim.keymap.set("n", "<leader>ir", chunk_inserters.r, { desc = "Insertar bloque de R" })
+vim.keymap.set("n", "<leader>ip", chunk_inserters.python, { desc = "Insertar bloque de Python" })
+vim.keymap.set("n", "<leader>il", chunk_inserters.lua, { desc = "Insertar bloque de Lua" })
+vim.keymap.set("n", "<leader>ij", chunk_inserters.julia, { desc = "Insertar bloque de Julia" })
+vim.keymap.set("n", "<leader>ib", chunk_inserters.bash, { desc = "Insertar bloque de Bash" })
+vim.keymap.set("n", "<leader>io", chunk_inserters.ojs, { desc = "Insertar bloque de Observable JS" })
 
 -- Buffer navigation with Shift+h/l (fast switching)
 vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next Buffer" })

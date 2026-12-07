@@ -321,7 +321,14 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       inlay_hints = { enabled = false },
+      codelens = { enabled = false },
       servers = {
+        ["*"] = {
+          keys = {
+            { "<leader>cc", false, mode = { "n", "x" } },
+            { "<leader>cC", false, mode = "n" },
+          },
+        },
         lua_ls = {
           offset_encoding = "utf-8",
           -- La configuración de biblioteca se maneja automáticamente por lazydev.nvim

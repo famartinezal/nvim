@@ -48,29 +48,29 @@ return {
         callback = function()
           local buf = vim.api.nvim_get_current_buf()
 
-          -- Citations handled by config.citations with <leader>tb / <leader>qb
-          vim.keymap.set("n", "<leader>tc", ":VimtexCompile<CR>", {
-            desc = "LaTeX: Compile",
+          -- Document actions use the same prefix as Quarto and Typst.
+          vim.keymap.set("n", "<leader>qk", "<cmd>VimtexCompile<cr>", {
+            desc = "LaTeX: Compilar y abrir PDF",
             buffer = buf,
           })
-          vim.keymap.set("n", "<leader>tv", ":VimtexView<CR>", {
-            desc = "LaTeX: View PDF",
+          vim.keymap.set("n", "<leader>qv", "<cmd>VimtexView<cr>", {
+            desc = "LaTeX: Ver PDF",
             buffer = buf,
           })
-          vim.keymap.set("n", "<leader>tq", ":VimtexStop<CR>", {
-            desc = "LaTeX: Stop compilation",
+          vim.keymap.set("n", "<leader>qA", "<cmd>VimtexStop<cr>", {
+            desc = "LaTeX: Detener compilación",
             buffer = buf,
           })
-          vim.keymap.set("n", "<leader>tt", ":VimtexTocToggle<CR>", {
-            desc = "LaTeX: Toggle TOC",
+          vim.keymap.set("n", "<leader>qT", "<cmd>VimtexTocToggle<cr>", {
+            desc = "LaTeX: Tabla de contenido",
             buffer = buf,
           })
-          vim.keymap.set("n", "<leader>te", ":VimtexErrors<CR>", {
-            desc = "LaTeX: Show errors",
+          vim.keymap.set("n", "<leader>qj", "<cmd>VimtexErrors<cr>", {
+            desc = "LaTeX: Errores de compilación",
             buffer = buf,
           })
-          vim.keymap.set("n", "<leader>tl", ":VimtexClean<CR>", {
-            desc = "LaTeX: Clean auxiliary files",
+          vim.keymap.set("n", "<leader>qD", "<cmd>VimtexClean<cr>", {
+            desc = "LaTeX: Limpiar archivos auxiliares",
             buffer = buf,
           })
 

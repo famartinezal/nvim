@@ -22,7 +22,7 @@ return {
       "<leader>ss",
       function() require("rip-substitute").sub() end,
       mode = { "n", "x" },
-      desc = "Buscar y reemplazar (buffer)",
+      desc = "Buscar y reemplazar (búfer actual)",
     },
   },
 }

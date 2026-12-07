@@ -16,6 +16,7 @@ return {
     
     -- Copilot no va en el menú: sugiere en el texto (ver copilot.lua)
     sources = {
+      min_keyword_length = 1,
       default = { "lsp", "path", "snippets", "buffer" },
       providers = {
         -- ⚡ FUENTES BÁSICAS
@@ -23,6 +24,9 @@ return {
           name = "LSP", 
           module = "blink.cmp.sources.lsp",
           score_offset = 60,
+          async = true,
+          timeout_ms = 250,
+          max_items = 30,
           -- En R hay dos servidores (languageserver y el r_ls de R.nvim) que sugieren lo
           -- mismo: se deja una sola copia, la que dice el paquete ({base})
           transform_items = function(ctx, items)
@@ -52,12 +56,16 @@ return {
           name = "Path",
           module = "blink.cmp.sources.path",
           score_offset = 30,
+          max_items = 12,
+          opts = { max_entries = 2000 },
         },
         snippets = { 
           name = "Snippets",
           module = "blink.cmp.sources.snippets",
           -- Debajo de las sugerencias del lenguaje, como en Positron
           score_offset = 40,
+          min_keyword_length = 1,
+          max_items = 12,
           -- Después de "os.", "df$" o "dplyr::" solo tiene sentido lo que ofrece el lenguaje
           should_show_items = function(ctx)
             local antes = ctx.line:sub(1, ctx.bounds.start_col - 1)
@@ -68,6 +76,15 @@ return {
           name = "Buffer",
           module = "blink.cmp.sources.buffer",
           score_offset = 20,
+          min_keyword_length = 1,
+          max_items = 8,
+          async = true,
+          opts = {
+            max_sync_buffer_size = 8000,
+            max_async_buffer_size = 60000,
+            max_total_buffer_size = 150000,
+            use_cache = true,
+          },
         },
       },
       
@@ -80,14 +97,16 @@ return {
       ["<C-e>"] = { "hide" },
       ["<CR>"] = { "accept", "fallback" },
       ["<Tab>"] = {
+        function()
+          return vim.lsp.inline_completion.get()
+        end,
         "snippet_forward",
         "select_next",
-        function() return vim.lsp.inline_completion.get() end, -- acepta la sugerencia de Copilot
         "fallback",
       },
       ["<C-y>"] = {
-        function() return vim.lsp.inline_completion.get() end,
         "select_and_accept",
+        function() return vim.lsp.inline_completion.get() end,
         "fallback",
       },
       ["<S-Tab>"] = { "snippet_backward", "select_prev", "fallback" },
@@ -141,6 +160,7 @@ return {
       menu = {
         max_height = 12,
         border = "rounded",
+        auto_show_delay_ms = 0,
         winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None",
         -- Mostrar documentación automáticamente
         auto_show = function(ctx) return ctx.mode ~= "cmdline" end,
@@ -169,7 +189,7 @@ return {
       },
       documentation = {
         auto_show = true,
-        auto_show_delay_ms = 650,
+        auto_show_delay_ms = 150,
         window = {
           border = "rounded",
           winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder",

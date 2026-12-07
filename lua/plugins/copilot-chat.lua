@@ -62,6 +62,12 @@ return {
       { "<leader>kO", "<cmd>CopilotChatOpen<cr>", mode = { "n", "v" }, desc = "CopilotChat: Open" },
       { "<leader>kx", "<cmd>CopilotChatClose<cr>", mode = "n", desc = "CopilotChat: Close" },
       {
+        "<leader>ki",
+        function() require("config.copilot_generate").abrir() end,
+        mode = { "n", "v" },
+        desc = "Copilot: Generate code at cursor",
+      },
+      {
         "<leader>kq",
         function()
           ask_input()

@@ -21,28 +21,28 @@ return {
           function()
             require("quicker").expand({ before = 2, after = 2, add_to_existing = true })
           end,
-          desc = "Expand quickfix context",
+          desc = "Ampliar contexto de Quickfix",
         },
         {
           "<",
           function()
             require("quicker").collapse()
           end,
-          desc = "Collapse quickfix context",
+          desc = "Reducir contexto de Quickfix",
         },
         {
           "H",
           function()
             require("quicker").older()
           end,
-          desc = "Older quickfix list",
+          desc = "Lista Quickfix anterior",
         },
         {
           "L",
           function()
             require("quicker").newer()
           end,
-          desc = "Newer quickfix list",
+          desc = "Lista Quickfix siguiente",
         },
         -- Export functionality - avoid conflicts with existing keybindings
         {
@@ -55,7 +55,7 @@ return {
             }
             require("quicker").export(opts)
           end,
-          desc = "Export quickfix list",
+          desc = "Exportar lista Quickfix",
         },
       },
       -- Highlight configuration for better visibility
@@ -275,52 +275,53 @@ return {
     -- Create custom commands for better visibility
     vim.api.nvim_create_user_command("QuickerToggle", function()
       require("quicker").toggle()
-    end, { desc = "Toggle quickfix with quicker.nvim" })
+    end, { desc = "Mostrar u ocultar Quickfix" })
     
     vim.api.nvim_create_user_command("QuickerOpen", function()
       vim.cmd("copen")
-    end, { desc = "Open quickfix list" })
+    end, { desc = "Abrir lista Quickfix" })
     
     vim.api.nvim_create_user_command("QuickerClose", function()
       vim.cmd("cclose")
-    end, { desc = "Close quickfix list" })
+    end, { desc = "Cerrar lista Quickfix" })
     
     vim.api.nvim_create_user_command("QuickerExport", function()
       _G.export_quickfix_enhanced()
-    end, { desc = "Export quickfix list (enhanced formats)" })
+    end, { desc = "Exportar lista Quickfix" })
     
     vim.api.nvim_create_user_command("QuickerHelp", function()
       local help_text = [[
-🚀 Quicker.nvim Commands Available:
+🚀 Comandos de Quicker:
 
-📋 Basic Operations:
-  :QuickerToggle  - Toggle quickfix list
-  :QuickerOpen    - Open quickfix list  
-  :QuickerClose   - Close quickfix list
-  :QuickerExport  - Export quickfix (research format)
+📋 Operaciones:
+  :QuickerToggle  - Mostrar u ocultar Quickfix
+  :QuickerOpen    - Abrir Quickfix
+  :QuickerClose   - Cerrar Quickfix
+  :QuickerExport  - Exportar Quickfix
 
-⌨️  Keymaps (Global):
-  <leader>qq - Toggle quickfix list
-  <leader>qc - Close quickfix list
-  <leader>qo - Open quickfix list
-  <leader>qn/qp - Next/Previous entry
-  <leader>qf/ql - First/Last entry
-  <leader>qE - Export quickfix (research format)
-  <leader>qg - Grep current word to quickfix
+⌨️  Atajos globales:
+  <leader>qq - Mostrar u ocultar Quickfix
+  <leader>qQ - Mostrar u ocultar la lista de ubicaciones
+  <leader>qc - Cerrar Quickfix
+  <leader>qo - Abrir Quickfix
+  <leader>qn/qp - Entrada siguiente/anterior
+  <leader>qf - Primera entrada
+  <leader>qE - Exportar Quickfix
+  <leader>qg - Buscar la palabra bajo el cursor en el proyecto
 
-⌨️  Inside Quickfix Window:
-  > - Expand context around entries
-  < - Collapse context  
-  H - Older quickfix list
-  L - Newer quickfix list
-  gd - Go to definition from entry
-  yy - Copy current entry
+⌨️  En la ventana Quickfix:
+  > - Ampliar contexto de las entradas
+  < - Reducir contexto
+  H - Lista Quickfix anterior
+  L - Lista Quickfix siguiente
+  gd - Ir a la definición
+  yy - Copiar la entrada actual
 
-💡 Usage: Open quickfix with :copen or <leader>qq, then use > and < to expand/collapse context around entries.
+💡 Abre Quickfix con :copen o <leader>qq y usa > y < para ajustar el contexto.
       ]]
       
       vim.notify(help_text, vim.log.levels.INFO)
-    end, { desc = "Show quicker.nvim help" })
+    end, { desc = "Mostrar ayuda de Quicker" })
 
     -- Setup autocmds for quickfix enhancements
     local quicker_group = vim.api.nvim_create_augroup("QuickerEnhancements", { clear = true })
@@ -365,14 +366,14 @@ return {
       function()
         require("quicker").toggle()
       end,
-      desc = "Toggle quickfix list",
+      desc = "Mostrar u ocultar Quickfix",
     },
     {
       "<leader>qQ",
       function()
         require("quicker").toggle({ loclist = true })
       end,
-      desc = "Toggle location list",
+      desc = "Mostrar u ocultar lista de ubicaciones",
     },
     {
       "<leader>qc",
@@ -380,14 +381,14 @@ return {
         vim.cmd("cclose")
         vim.notify("Closed quickfix list", vim.log.levels.INFO)
       end,
-      desc = "Close quickfix list",
+      desc = "Cerrar Quickfix",
     },
     {
       "<leader>qo",
       function()
         vim.cmd("copen")
       end,
-      desc = "Open quickfix list",
+      desc = "Abrir Quickfix",
     },
     {
       "<leader>qn",
@@ -397,7 +398,7 @@ return {
           vim.notify("No next quickfix entry", vim.log.levels.WARN)
         end
       end,
-      desc = "Next quickfix entry",
+      desc = "Siguiente entrada de Quickfix",
     },
     {
       "<leader>qp",
@@ -407,7 +408,7 @@ return {
           vim.notify("No previous quickfix entry", vim.log.levels.WARN)
         end
       end,
-      desc = "Previous quickfix entry",
+      desc = "Entrada anterior de Quickfix",
     },
     {
       "<leader>qf",
@@ -417,17 +418,7 @@ return {
           vim.notify("No first quickfix entry", vim.log.levels.WARN)
         end
       end,
-      desc = "First quickfix entry",
-    },
-    {
-      "<leader>ql",
-      function()
-        local ok, err = pcall(vim.cmd, "clast")
-        if not ok then
-          vim.notify("No last quickfix entry", vim.log.levels.WARN)
-        end
-      end,
-      desc = "Last quickfix entry",
+      desc = "Primera entrada de Quickfix",
     },
     -- Export functionality with multiple formats
     {
@@ -435,66 +426,72 @@ return {
       function()
         _G.export_quickfix_enhanced()
       end,
-      desc = "Export quickfix (enhanced formats)",
+      desc = "Exportar Quickfix a varios formatos",
     },
     -- Enhanced quickfix integration with project-scoped search
     {
       "<leader>qg",
       function()
-        -- Project-scoped grep to quickfix with enhanced snacks.picker integration
         local word = vim.fn.expand("<cword>")
         if word == "" then
-          vim.notify("No word under cursor", vim.log.levels.WARN)
+          vim.notify("No hay una palabra bajo el cursor.", vim.log.levels.WARN)
           return
         end
-        
-        -- Determine search scope - prefer git root, fallback to cwd
+
         local git_root = vim.fs.root(0, ".git")
         local search_root = git_root or vim.fn.getcwd()
-        
-        -- Use ripgrep for fast, project-scoped search
-        local cmd = string.format(
-          "rg --vimgrep --smart-case --max-count=100 --type-add 'config:*.{lua,json,yaml,yml,toml}' --type-add 'docs:*.{md,rst,txt}' %s %s",
-          vim.fn.shellescape(word),
-          vim.fn.shellescape(search_root)
-        )
-        
-        local output = vim.fn.system(cmd)
-        if vim.v.shell_error == 0 and output ~= "" then
-          local qf_entries = {}
-          for line in output:gmatch("[^\n]+") do
-            local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
-            if file and lnum and col and text then
-              table.insert(qf_entries, {
-                filename = file,
-                lnum = tonumber(lnum),
-                col = tonumber(col),
-                text = text:gsub("^%s+", ""),
-                type = "I",
-              })
-            end
+
+        local ok, result = pcall(function()
+          local args = { "rg", "--vimgrep", "--smart-case", "--max-count=100", "--", word, search_root }
+          return vim.system(args, { text = true }):wait()
+        end)
+        if not ok then
+          vim.notify("No se pudo iniciar ripgrep: " .. tostring(result), vim.log.levels.ERROR)
+          return
+        end
+        if result.code ~= 0 and result.code ~= 1 then
+          local detalle = vim.trim(result.stderr or "")
+          vim.notify(
+            "La búsqueda falló: " .. (detalle ~= "" and detalle or "error " .. result.code),
+            vim.log.levels.ERROR
+          )
+          return
+        end
+
+        local qf_entries = {}
+        for line in (result.stdout or ""):gmatch("[^\n]+") do
+          local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
+          if file and lnum and col and text then
+            table.insert(qf_entries, {
+              filename = file,
+              lnum = tonumber(lnum),
+              col = tonumber(col),
+              text = text:gsub("^%s+", ""),
+              type = "I",
+            })
           end
-          
-          if #qf_entries > 0 then
-            vim.fn.setqflist(qf_entries, "r")
-            vim.cmd("copen")
-            local scope_name = search_root == git_root and "git project" or "directory"
-            vim.notify(string.format("Found %d matches for '%s' in %s", #qf_entries, word, scope_name), vim.log.levels.INFO)
-          else
-            vim.notify("No matches found for: " .. word, vim.log.levels.INFO)
-          end
+        end
+
+        if #qf_entries > 0 then
+          vim.fn.setqflist(qf_entries, "r")
+          vim.cmd("copen")
+          local alcance = git_root and "el proyecto" or "la carpeta actual"
+          vim.notify(
+            string.format("%d coincidencias para «%s» en %s.", #qf_entries, word, alcance),
+            vim.log.levels.INFO
+          )
         else
-          vim.notify("No matches found for: " .. word, vim.log.levels.INFO)
+          vim.notify("No se encontraron coincidencias para «" .. word .. "».", vim.log.levels.INFO)
         end
       end,
-      desc = "Grep word to quickfix (project-scoped)",
+      desc = "Buscar palabra en el proyecto",
     },
     {
       "<leader>qH",
       function()
         vim.cmd("QuickerHelp")
       end,
-      desc = "Show quicker help",
+      desc = "Mostrar ayuda de Quicker",
     },
     {
       "<leader>qP",
@@ -563,7 +560,7 @@ return {
           end
         end)
       end,
-      desc = "Enhanced quickfix picker",
+      desc = "Explorar entradas de Quickfix",
     },
   },
 }

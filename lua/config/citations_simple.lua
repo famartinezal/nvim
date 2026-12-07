@@ -97,7 +97,7 @@ function M.setup()
 
   -- Helper function to clear all citation keymaps for a buffer
   local function clear_citation_keymaps(buf)
-    local citation_keys = { "<leader>tb", "<leader>ty", "<leader>qc" }
+    local citation_keys = { "<leader>tb", "<leader>ty", "<leader>qc", "<leader>ic" }
     for _, key in ipairs(citation_keys) do
       safe_keymap_del("n", key, { buffer = buf })
     end
@@ -112,17 +112,17 @@ function M.setup()
       -- Clear any existing citation keymaps first
       clear_citation_keymaps(buf)
       -- Set only LaTeX-specific keymaps
-      vim.keymap.set("n", "<leader>tb", insert_citation, {
+      vim.keymap.set("n", "<leader>ic", insert_citation, {
         buffer = buf,
         silent = true,
         noremap = true,
-        desc = "Insert LaTeX Citation (\\cite{key})"
+        desc = "Insertar cita LaTeX (\\cite{clave})"
       })
       vim.keymap.set("n", "<leader>qb", open_bibliography, {
         buffer = buf,
         silent = true,
         noremap = true,
-        desc = "Open Bibliography"
+        desc = "Abrir bibliografía"
       })
     end,
   })
@@ -136,17 +136,17 @@ function M.setup()
       -- Clear any existing citation keymaps first
       clear_citation_keymaps(buf)
       -- Set only Quarto/Markdown-specific keymaps
-      vim.keymap.set("n", "<leader>qc", insert_citation, {
+      vim.keymap.set("n", "<leader>ic", insert_citation, {
         buffer = buf,
         silent = true,
         noremap = true,
-        desc = "Insert Quarto Citation ([@key])"
+        desc = "Insertar cita Quarto ([@clave])"
       })
       vim.keymap.set("n", "<leader>qb", open_bibliography, {
         buffer = buf,
         silent = true,
         noremap = true,
-        desc = "Open Bibliography"
+        desc = "Abrir bibliografía"
       })
     end,
   })
@@ -157,16 +157,16 @@ function M.setup()
     pattern = { "typst" },
     callback = function()
       local buf = vim.api.nvim_get_current_buf()
-      vim.keymap.set("n", "<leader>ty", insert_citation, {
+      vim.keymap.set("n", "<leader>ic", insert_citation, {
         buffer = buf,
         silent = true,
-        desc = "Insert Typst Citation (#cite(<key>))"
+        desc = "Insertar cita Typst (#cite(<clave>))"
       })
       vim.keymap.set("n", "<leader>qb", open_bibliography, {
         buffer = buf,
         silent = true,
         noremap = true,
-        desc = "Open Bibliography"
+        desc = "Abrir bibliografía"
       })
     end,
   })

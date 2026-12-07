@@ -56,8 +56,5 @@ return {
       local mason = vim.fn.glob(vim.fn.stdpath("data") .. "/mason/packages/tinymist/tinymist-*", true, true)[1]
       return { dependencies_bin = { tinymist = mason } }
     end,
-    keys = {
-      { "<leader>tp", "<cmd>TypstPreviewToggle<cr>", desc = "Typst: vista previa" },
-    },
   },
 }

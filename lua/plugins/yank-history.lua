@@ -36,7 +36,7 @@ end
 -- Show yank history picker
 local function show_yank_history(paste_before)
   if #yank_history == 0 then
-    vim.notify("📋 Yank history is empty", vim.log.levels.INFO)
+    vim.notify("📋 El historial de copiado está vacío", vim.log.levels.INFO)
     return
   end
   
@@ -55,7 +55,7 @@ local function show_yank_history(paste_before)
     lookup[display] = entry
   end
   
-  local prompt = paste_before and "📋 Yank History (Before):" or "📋 Yank History:"
+  local prompt = paste_before and "📋 Historial de copiado (antes del cursor):" or "📋 Historial de copiado:"
   vim.ui.select(display_items, {
     prompt = prompt,
   }, function(choice)
@@ -64,8 +64,8 @@ local function show_yank_history(paste_before)
       vim.fn.setreg('"', selected.content, selected.regtype)
       local cmd = paste_before and 'P' or 'p'
       vim.cmd('normal! ' .. cmd)
-      local pos = paste_before and "before" or "after"
-      vim.notify("📋 Pasted " .. pos .. " cursor", vim.log.levels.INFO)
+      local pos = paste_before and "antes" or "después"
+      vim.notify("📋 Pegado " .. pos .. " del cursor", vim.log.levels.INFO)
     end
   end)
 end
@@ -77,6 +77,7 @@ return {
     optional = true,
     
     config = function()
+      require("config.which_key_es").setup()
       -- Set up autocmd to track yanks
       vim.api.nvim_create_augroup("CustomYankHistory", { clear = true })
       
@@ -99,22 +100,22 @@ return {
       -- Set up keymaps
       vim.keymap.set({ "n", "x" }, "<leader>p", function()
         show_yank_history(false)
-      end, { desc = "📋 Paste: Show Yank History" })
+      end, { desc = "📋 Pegar desde el historial (después)" })
       
       vim.keymap.set({ "n", "x" }, "<leader>P", function()
         show_yank_history(true)
-      end, { desc = "📋 Paste: Show Yank History (Before)" })
+      end, { desc = "📋 Pegar desde el historial (antes)" })
       
       -- Clear yank history
       vim.keymap.set("n", "<leader>yc", function()
         yank_history = {}
-        vim.notify("📋 Yank history cleared", vim.log.levels.INFO)
-      end, { desc = "📋 Clear Yank History" })
+        vim.notify("📋 Historial de copiado vaciado", vim.log.levels.INFO)
+      end, { desc = "📋 Vaciar historial de copiado" })
       
       -- Show yank count
       vim.keymap.set("n", "<leader>yh", function()
-        vim.notify("📋 Yank history: " .. #yank_history .. " entries", vim.log.levels.INFO)
-      end, { desc = "📋 Show Yank History Count" })
+        vim.notify("📋 Elementos en el historial de copiado: " .. #yank_history, vim.log.levels.INFO)
+      end, { desc = "📋 Mostrar cantidad de elementos copiados" })
     end,
   },
 }

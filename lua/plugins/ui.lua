@@ -24,6 +24,17 @@ local mode = {
   end,
 }
 
+local function open_lazygit(cwd)
+  if vim.fn.executable("lazygit") ~= 1 then
+    return vim.notify(
+      "LazyGit no está disponible en PATH. Revisa su instalación y el PATH de Windows.",
+      vim.log.levels.ERROR,
+      { title = "LazyGit" }
+    )
+  end
+
+  Snacks.lazygit({ cwd = cwd })
+end
 
 -- This file contains the configuration for various UI-related plugins in Neovim.
 return {
@@ -205,27 +216,27 @@ return {
 ╰─────────────────────────────────────╯
 ]],
           keys = {
-            { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.picker.files()" },
-            { icon = " ", key = "n", desc = "New File", action = ":ene | startinsert" },
-            { icon = " ", key = "g", desc = "Find Text", action = ":lua Snacks.picker.grep()" },
-            { icon = " ", key = "r", desc = "Recent Files", action = ":lua Snacks.picker.recent()" },
+            { icon = " ", key = "f", desc = "Buscar archivos", action = ":lua Snacks.picker.files()" },
+            { icon = " ", key = "n", desc = "Nuevo archivo", action = ":ene | startinsert" },
+            { icon = " ", key = "g", desc = "Buscar texto", action = ":lua Snacks.picker.grep()" },
+            { icon = " ", key = "r", desc = "Archivos recientes", action = ":lua Snacks.picker.recent()" },
             {
               icon = " ",
               key = "c",
-              desc = "Config",
+              desc = "Configuración de Neovim",
               action = ":lua Snacks.picker.files({cwd = vim.fn.stdpath('config')})",
             },
-            { icon = " ", key = "s", desc = "Restore Session", section = "session" },
-            { icon = " ", key = "x", desc = "Lazy Extras", action = ":LazyExtras" },
-            { icon = "󰒲 ", key = "l", desc = "Lazy", action = ":Lazy" },
-            { icon = " ", key = "q", desc = "Quit", action = ":qa" },
+            { icon = " ", key = "s", desc = "Restaurar sesión", section = "session" },
+            { icon = " ", key = "x", desc = "Extras de LazyVim", action = ":LazyExtras" },
+            { icon = "󰒲 ", key = "l", desc = "Administrar complementos", action = ":Lazy" },
+            { icon = " ", key = "q", desc = "Salir de Neovim", action = ":qa" },
           },
         },
         sections = {
           { section = "header" },
-          { icon = " ", title = "Keymaps", section = "keys", indent = 2, padding = 1 },
-          { icon = " ", title = "Recent Files", section = "recent_files", indent = 2, padding = 1 },
-          { icon = " ", title = "Projects", section = "projects", indent = 2, padding = 1 },
+          { icon = " ", title = "Atajos de teclado", section = "keys", indent = 2, padding = 1 },
+          { icon = " ", title = "Archivos recientes", section = "recent_files", indent = 2, padding = 1 },
+          { icon = " ", title = "Proyectos", section = "projects", indent = 2, padding = 1 },
           { section = "startup" },
         },
       },
@@ -471,6 +482,13 @@ return {
       local Snacks = require("snacks")
       Snacks.setup(opts)
 
+      -- <leader>t queda reservado para controles de la interfaz.
+      Snacks.toggle.option("number", { name = "Line Numbers", notify = false }):map("<leader>tn")
+      Snacks.toggle.option("relativenumber", { name = "Relative Numbers", notify = false }):map("<leader>tr")
+      Snacks.toggle.option("spell", { name = "Spell Check", notify = false }):map("<leader>ts")
+      Snacks.toggle.option("wrap", { name = "Word Wrap", notify = false }):map("<leader>tw")
+      Snacks.toggle.option("hlsearch", { name = "Highlight Search", notify = false }):map("<leader>th")
+
       local image = Snacks.image
       if not (image and image.health) then
         return
@@ -653,10 +671,11 @@ return {
       { "<leader>nh", function() Snacks.notifier.show_history() end, desc = "Notification History" },
       
       -- Buffer management
-      { "<leader>bd", function() Snacks.bufdelete() end, desc = "Delete Buffer" },
+      { "<leader>bd", function() Snacks.bufdelete() end, desc = "Cerrar búfer actual" },
       
       -- Git integration
-      { "<leader>gg", function() Snacks.lazygit() end, desc = "Lazygit" },
+      { "<leader>gg", function() open_lazygit(LazyVim.root.git() or vim.fn.getcwd()) end, desc = "Lazygit (Root Dir)" },
+      { "<leader>gG", function() open_lazygit(vim.fn.getcwd()) end, desc = "Lazygit (cwd)" },
       {
         "<leader>gb",
         function()
@@ -707,15 +726,7 @@ return {
       { "<leader>zz", function() Snacks.zen() end, desc = "Zen Mode" },
       { "<leader>zZ", function() Snacks.zen.zoom() end, desc = "Zen Zoom" },
       
-      -- Toggle features (using snacks toggle module) - reduced set for focused workflow
-      { "<leader>th", function() Snacks.toggle("hlsearch", { name = "Highlight Search" }) end, desc = "Toggle Highlight Search" },
-      
-      -- Spell checking utility (manual control without toggle)
-      { "<leader>cs", function() 
-        vim.opt_local.spell = not vim.opt_local.spell:get()
-        local status = vim.opt_local.spell:get() and "enabled" or "disabled"
-        Snacks.notifier.notify("Spell check " .. status, { title = "Spell Check" })
-      end, desc = "Toggle Spell Check" },
+      -- Spell checking utility
       { "<leader>cS", function()
         vim.cmd("setlocal spelllang=en_us,es")
         Snacks.notifier.notify("Spell languages set to: en_us, es", { title = "Spell Languages" })
@@ -771,7 +782,7 @@ return {
       -- Neovim news
       {
         "<leader>N",
-        desc = "Neovim News",
+        desc = "Novedades de Neovim",
         function()
           Snacks.win({
             file = vim.api.nvim_get_runtime_file("doc/news.txt", false)[1],

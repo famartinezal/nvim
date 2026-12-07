@@ -12,6 +12,8 @@ local scripts = rutas.config .. "/scripts"
 -- Carpeta fija: la consola puede seguir abierta después de cerrar Neovim
 local carpeta = vim.fs.normalize(vim.fn.stdpath("cache") .. "/consola")
 local contador = 0
+local cache_paneles = { vence = 0, pane = nil, paneles = nil }
+local colas_envio = {}
 
 local function avisar(texto, nivel)
   vim.notify(texto, nivel or vim.log.levels.WARN, { title = "Consola", id = "consola" })
@@ -21,10 +23,62 @@ local function info(texto)
   avisar(texto, vim.log.levels.INFO)
 end
 
--- La consola de R es radian (menú de sugerencias mientras se escribe), con uvx y versión
--- fija. Para volver a R.exe: vim.g.consola_r = "R". Con el R de Pixi sigue R.exe: radian
--- no se ha probado ahí.
+local function invalidar_paneles()
+  cache_paneles.vence = 0
+  cache_paneles.pane = nil
+  cache_paneles.paneles = nil
+end
+
+-- Serializa los envíos de cada panel y mantiene libre el hilo de UI.
+local function enviar_async(panel, orden)
+  local cola = colas_envio[panel]
+  if not cola then
+    cola = { pendientes = {}, activa = false }
+    colas_envio[panel] = cola
+  end
+  cola.pendientes[#cola.pendientes + 1] = orden
+  if cola.activa then
+    return
+  end
+  local function siguiente()
+    local proxima = table.remove(cola.pendientes, 1)
+    if not proxima then
+      cola.activa = false
+      colas_envio[panel] = nil
+      return
+    end
+    cola.activa = true
+    h.herdr_async(function(ok, _, err)
+      if not ok then
+        cola.pendientes = {}
+        cola.activa = false
+        colas_envio[panel] = nil
+        invalidar_paneles()
+        avisar("Herdr no pudo enviar el código: " .. tostring(err), vim.log.levels.ERROR)
+        return
+      end
+      siguiente()
+    end, "pane", "run", panel, proxima)
+  end
+  siguiente()
+end
+
+-- Radian queda instalado con uv para no resolverlo al abrir cada consola. Si no está
+-- instalado, se conserva uvx como alternativa. Para usar R.exe: vim.g.consola_r = "R".
 local radian = "radian==0.8.0"
+local python_radian = rutas.es_windows
+    and vim.fs.normalize(vim.fn.stdpath("data") .. "/tools/radian/Scripts/python.exe")
+
+local function usar_radian(e)
+  return vim.g.consola_r ~= "R"
+    and not (e and e.gestor == "Pixi")
+    and python_radian
+    and vim.uv.fs_stat(python_radian) ~= nil
+end
+
+local function powershell(texto)
+  return "'" .. texto:gsub("'", "''") .. "'"
+end
 
 -- "entrada": cómo termina la pantalla cuando la consola espera una orden
 local consolas = {
@@ -34,10 +88,14 @@ local consolas = {
     orden = function(e)
       local exe = rutas.es_windows and "R.exe" or "R"
       local r = e and (e.r .. "/" .. exe) or exe
+      local r_binario = vim.fn.exepath(r) ~= "" and vim.fs.normalize(vim.fn.exepath(r)) or r
+      if usar_radian(e) then
+        return ("& %s %s"):format(powershell(scripts .. "/consola_r.ps1"), powershell(r_binario))
+      end
       if vim.g.consola_r ~= "R" and not (e and e.gestor == "Pixi") and vim.fn.executable("uvx") == 1 then
         return ("& 'uvx' '--quiet' '--python' '3.12' '%s' '--r-binary' '%s' '--quiet' '--profile' '%s/radian_perfil.R'"):format(
           radian,
-          vim.fn.exepath(r) ~= "" and vim.fs.normalize(vim.fn.exepath(r)) or r,
+          r_binario,
           scripts
         )
       end
@@ -92,14 +150,20 @@ end
 
 -- Paneles de esta pestaña de Herdr, por nombre
 local function paneles_por_nombre()
-  local yo = herdr("pane", "get", vim.env.HERDR_PANE_ID)
-  local r = herdr("pane", "list", "--workspace", vim.env.HERDR_PANE_ID:match("^[^:]+"))
+  local id_actual = vim.env.HERDR_PANE_ID
+  local ahora = vim.uv.now()
+  if cache_paneles.pane == id_actual and cache_paneles.vence > ahora then
+    return cache_paneles.paneles
+  end
+  local yo = herdr("pane", "get", id_actual)
+  local r = herdr("pane", "list", "--workspace", id_actual:match("^[^:]+"))
   local encontrados = {}
   for _, p in ipairs(r and r.panes or {}) do
     if yo and yo.pane and p.tab_id == yo.pane.tab_id and p.label then
       encontrados[p.label] = p.pane_id
     end
   end
+  cache_paneles = { pane = id_actual, vence = ahora + 1500, paneles = encontrados }
   return encontrados
 end
 
@@ -139,6 +203,13 @@ local function abrir(lang, paneles, e)
     entorno = vim.tbl_extend("force", entorno, (entornos.variables(buf, { lang })))
   end
   entorno = vim.tbl_extend("force", entorno, c.variables or {})
+  local limpiar = vim.tbl_filter(function(v)
+    return entorno[v] == nil
+  end, entornos.sobran)
+  if lang == "r" and usar_radian(e) then
+    entorno.NV_CONSOLA_CLEAR_ENV = table.concat(limpiar, ",")
+    entorno.NV_CONSOLA_PYTHON = python_radian
+  end
   for k, v in pairs(entorno) do
     vim.list_extend(args, { "--env", k .. "=" .. v })
   end
@@ -150,6 +221,12 @@ local function abrir(lang, paneles, e)
   local panel = r.pane.pane_id
   local nombre = titulo(lang, e)
   herdr("pane", "rename", panel, nombre)
+  paneles[nombre] = panel
+  cache_paneles = {
+    pane = vim.env.HERDR_PANE_ID,
+    vence = vim.uv.now() + 1500,
+    paneles = paneles,
+  }
   if e and e.gestor == "Colab" then
     info("Panel de Colab listo: sesión " .. e.sesion)
     return panel
@@ -157,12 +234,18 @@ local function abrir(lang, paneles, e)
   info("Abriendo " .. nombre .. "…")
   vim.cmd.redraw()
   -- Al cerrar bien la consola, se cierra también el panel
-  local limpiar = "Remove-Item " .. table.concat(vim.tbl_map(function(v)
-    return "Env:" .. v
-  end, vim.tbl_filter(function(v)
-    return entorno[v] == nil
-  end, entornos.sobran)), ",") .. " -ea 0; "
-  herdr("pane", "run", panel, limpiar .. c.orden(e) .. "; if ($?) { exit }")
+  local comando
+  if lang == "r" and usar_radian(e) then
+    comando = c.orden(e)
+  else
+    local quitar = "Remove-Item " .. table.concat(vim.tbl_map(function(v)
+      return "Env:" .. v
+    end, vim.tbl_filter(function(v)
+      return entorno[v] == nil
+    end, entornos.sobran)), ",") .. " -ea 0; "
+    comando = quitar .. "Clear-Host; " .. c.orden(e) .. "; if ($?) { exit }"
+  end
+  herdr("pane", "run", panel, comando)
   if not vim.wait(40000, function()
     return esperando(panel, lang)
   end, 250) then
@@ -315,10 +398,7 @@ function M.enviar(lineas, lang, origen)
       orden = ("exec(open(r'%s/consola.py', encoding='utf-8').read()); nv(r'%s')"):format(scripts, archivo)
     end
   end
-  if not herdr("pane", "run", panel, orden) then
-    avisar("Herdr no pudo enviar el código", vim.log.levels.ERROR)
-    return false
-  end
+  enviar_async(panel, orden)
   return true
 end
 
@@ -549,38 +629,31 @@ end
 
 function M.setup()
   local map = vim.keymap.set
-  map("n", "<F5>", M.linea, { desc = "Ejecutar línea" })
-  map("n", "<F6>", M.celda, { desc = "Ejecutar bloque o celda" })
+  map("n", "<F5>", M.linea, { desc = "Enviar línea actual a la consola" })
+  map("n", "<F6>", M.celda, { desc = "Enviar bloque o celda actual a la consola" })
   map("x", "<F5>", M.seleccion, { desc = "Ejecutar selección" })
   map("x", "<F6>", M.seleccion, { desc = "Ejecutar selección" })
-  map("n", "<leader>rr", M.linea, { desc = "Ejecutar línea" })
-  map("n", "<leader>cxl", M.linea, { desc = "Ejecutar línea" })
-  map("n", "<leader>cxe", M.instruccion, { desc = "Ejecutar instrucción completa y avanzar" })
-  map("n", "<leader>cxp", M.parrafo, { desc = "Ejecutar párrafo" })
-  map("n", "<leader>cxc", M.celda, { desc = "Ejecutar bloque o celda" })
-  map("n", "<leader>cxn", M.celda_y_seguir, { desc = "Ejecutar bloque y pasar al siguiente" })
-  map("n", "<leader>cxa", M.hasta_aqui, { desc = "Ejecutar todo hasta aquí" })
-  map("n", "<leader>cxt", M.todo, { desc = "Ejecutar todo el documento" })
+  -- Accesos frecuentes directamente bajo <leader>c; <leader>cx conserva el menú completo.
+  map("n", "<leader>cc", M.celda, { desc = "Ejecutar bloque o celda actual (F6)" })
+  map("n", "<leader>cp", M.parrafo, { desc = "Ejecutar párrafo de código" })
+  map("n", "<leader>cn", M.celda_y_seguir, { desc = "Ejecutar celda y avanzar; en texto, ir a la siguiente (Mayús+Enter)" })
+  map("n", "<leader>ct", M.todo, { desc = "Ejecutar todo el código del documento" })
+  map("n", "<leader>cA", M.hasta_aqui, { desc = "Ejecutar desde el inicio hasta el bloque actual" })
+  map("x", "<leader>cs", M.seleccion, { desc = "Ejecutar selección" })
+  map("n", "<leader>cxe", M.instruccion, { desc = "Ejecutar instrucción completa bajo el cursor y avanzar" })
+  map("n", "<leader>cxp", M.parrafo, { desc = "Ejecutar párrafo de código actual" })
+  map("n", "<leader>cxc", M.celda, { desc = "Ejecutar bloque o celda actual" })
+  map("n", "<leader>cxn", M.celda_y_seguir, { desc = "Ejecutar bloque/celda y avanzar; en texto, ir al siguiente" })
+  map("n", "<leader>cxa", M.hasta_aqui, { desc = "Ejecutar código desde el inicio hasta este bloque" })
+  map("n", "<leader>cxt", M.todo, { desc = "Ejecutar todo el código del documento" })
   map("x", "<leader>cxs", M.seleccion, { desc = "Ejecutar selección" })
-  map("n", "<leader>cxv", M.objeto, { desc = "Ver el objeto bajo el cursor" })
-  map("n", "<leader>cxo", M.abrir, { desc = "Abrir consola en Herdr" })
-  map("n", "<leader>cxR", M.reiniciar, { desc = "Reiniciar consola" })
-  map("n", "<leader>cxk", M.interrumpir, { desc = "Interrumpir (Ctrl+C)" })
-
-  map("n", "<leader>cxb", function()
-    local basicas = {
-      r = "library(dplyr); library(ggplot2); library(sf)",
-      python = "import numpy as np, pandas as pd, matplotlib.pyplot as plt",
-      julia = "using DataFrames, Plots, StatsPlots",
-    }
-    local lang = lenguaje()
-    if basicas[lang] then
-      M.enviar({ basicas[lang] }, lang)
-    end
-  end, { desc = "Cargar librerías básicas" })
+  map("n", "<leader>cxv", M.objeto, { desc = "Enviar nombre del objeto bajo el cursor a la consola" })
+  map("n", "<leader>cxo", M.abrir, { desc = "Crear consola para el lenguaje actual en Herdr" })
+  map("n", "<leader>cxR", M.reiniciar, { desc = "Reiniciar consola del lenguaje actual" })
+  map("n", "<leader>cxk", M.interrumpir, { desc = "Interrumpir la ejecución actual (Ctrl+C)" })
 
   -- Celda nueva "# %%" encima de la línea actual
-  map("n", "<leader>cim", function()
+  map("n", "<leader>im", function()
     local f = fila()
     vim.api.nvim_buf_set_lines(0, f - 1, f - 1, false, { "# %%", "", "", "# %%" })
     vim.api.nvim_win_set_cursor(0, { f + 1, 0 })
@@ -597,7 +670,7 @@ function M.setup()
     end,
   })
 
-  -- Enter ejecuta la instrucción donde está el cursor
+  -- Control+Enter ejecuta la instrucción donde está el cursor
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup("consola_teclas", { clear = true }),
     pattern = { "r", "python", "julia", "sql", "quarto", "rmd" },
@@ -608,17 +681,15 @@ function M.setup()
       local function tecla(modo, t, f, desc)
         map(modo, t, f, { buffer = ev.buf, desc = desc })
       end
-      for _, t in ipairs({ "<CR>", "<C-CR>" }) do
-        tecla("n", t, function()
-          if codigo.zona(0, fila()) then
-            M.instruccion()
-          else
-            vim.cmd("normal! +") -- en el texto de Quarto, Enter baja una línea, como siempre
-          end
-        end, "Ejecutar instrucción y avanzar")
-        tecla("x", t, M.seleccion, "Ejecutar selección")
-      end
-      tecla("n", "<S-CR>", M.celda_y_seguir, "Ejecutar bloque y pasar al siguiente")
+      tecla("n", "<C-CR>", function()
+        if codigo.zona(0, fila()) then
+          M.instruccion()
+        else
+          vim.cmd("normal! +")
+        end
+      end, "Ejecutar instrucción completa bajo el cursor y avanzar (Ctrl+Enter)")
+      tecla("x", "<C-CR>", M.seleccion, "Ejecutar selección")
+      tecla("n", "<S-CR>", M.celda_y_seguir, "Ejecutar bloque o celda y avanzar")
       tecla("n", "]x", function()
         M.saltar(1)
       end, "Bloque de código siguiente")
@@ -626,7 +697,6 @@ function M.setup()
         M.saltar(-1)
       end, "Bloque de código anterior")
       if vim.bo[ev.buf].filetype == "sql" then
-        tecla("n", "<leader>cql", M.linea, "SQL: enviar línea")
         tecla("x", "<leader>cqs", M.seleccion, "SQL: enviar selección")
         tecla("n", "<leader>cqp", M.parrafo, "SQL: enviar párrafo")
       end

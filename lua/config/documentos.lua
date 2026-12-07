@@ -600,7 +600,7 @@ function M.setup()
   end, { desc = "Vista previa: abrir o cerrar" })
   map({ "n", "i" }, "<F8>", function()
     M.compilar()
-  end, { desc = "Compilar y abrir el documento" })
+  end, { desc = "Compilar documento o ejecutar cuaderno (F8)" })
 
   local grupo = vim.api.nvim_create_augroup("documentos", { clear = true })
   vim.api.nvim_create_autocmd("FileType", {
@@ -613,15 +613,21 @@ function M.setup()
       tecla("<leader>qv", function()
         M.previa()
       end, "Vista previa (F7)")
+      local es_cuaderno = cuadernos.es(ev.buf)
       tecla("<leader>qk", function()
         M.compilar()
-      end, "Compilar y abrir (F8)")
+      end, es_cuaderno and "Ejecutar todas las celdas (F8)" or "Compilar y abrir (F8)")
       tecla("<leader>qu", M.abrir_resultado, "Abrir el último resultado")
       tecla("<leader>qj", M.registro, "Ver el registro de la compilación")
-      if ev.match ~= "typst" then
+      if es_cuaderno then
+        tecla("<leader>qF", cuadernos.pdf, "Exportar cuaderno a PDF")
+      elseif ev.match ~= "typst" then
         tecla("<leader>qF", function()
           M.compilar(true)
         end, "Compilar en otro formato")
+
+      end
+      if ev.match ~= "typst" then
         tecla("<leader>qw", M.compilar_con, "Compilar una vez con otro entorno")
       end
     end,

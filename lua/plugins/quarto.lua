@@ -76,17 +76,17 @@ return {
           local buf = vim.api.nvim_get_current_buf()
 
           -- Bibliography section command
-          vim.keymap.set("n", "<leader>qr", function()
+          vim.keymap.set("n", "<leader>iR", function()
             -- Insert bibliography section
             local lines = {
               "",
-              "## References",
+              "## Referencias",
               "",
               "::: {#refs}",
               ":::",
             }
             vim.api.nvim_put(lines, "l", true, true)
-          end, { desc = "Insert References Section", buffer = buf })
+          end, { desc = "Insertar sección de referencias", buffer = buf })
 
           -- Otter keymaps for embedded code highlighting
           vim.keymap.set("n", "<leader>qa", function()
@@ -101,19 +101,19 @@ return {
               "typescript",
               "lua",
             })
-          end, { desc = "Activate Otter", buffer = buf })
+          end, { desc = "Activar Otter", buffer = buf })
 
           vim.keymap.set("n", "<leader>qd", function()
             require("otter").deactivate()
-          end, { desc = "Deactivate Otter", buffer = buf })
+          end, { desc = "Desactivar Otter", buffer = buf })
 
           vim.keymap.set("n", "<leader>qh", function()
             require("otter").ask_hover()
-          end, { desc = "Otter Hover", buffer = buf })
+          end, { desc = "Consultar documentación (Otter)", buffer = buf })
 
           vim.keymap.set("n", "<leader>qD", function()
             require("otter").ask_definition()
-          end, { desc = "Otter Definition", buffer = buf })
+          end, { desc = "Ir a la definición (Otter)", buffer = buf })
 
           
 
@@ -155,7 +155,7 @@ return {
           end, { desc = "Formatear chunk actual (LSP via otter)", buffer = buf })
 
           -- Observable JavaScript specific keymaps (consistent with <leader>c prefix)
-          vim.keymap.set("n", "<leader>cv", function()
+          vim.keymap.set("n", "<leader>iv", function()
             -- Insert Observable viewof pattern
             local lines = {
               "",
@@ -171,9 +171,9 @@ return {
             vim.api.nvim_put(lines, "l", true, true)
             -- Position cursor at viewof line
             vim.cmd("normal! 6k$")
-          end, { desc = "Insert Observable viewof Pattern", buffer = buf })
+          end, { desc = "Insertar patrón viewof de Observable", buffer = buf })
 
-          vim.keymap.set("n", "<leader>cd", function()
+          vim.keymap.set("n", "<leader>id", function()
             -- Insert D3 import pattern
             local lines = {
               "",
@@ -185,7 +185,7 @@ return {
             vim.api.nvim_put(lines, "l", true, true)
             -- Position cursor after d3 line
             vim.cmd("normal! 2k$")
-          end, { desc = "Insert D3 import", buffer = buf })
+          end, { desc = "Insertar importación de D3", buffer = buf })
         end,
       })
 
@@ -203,9 +203,9 @@ return {
         print("  📱 Inputs: viewof name = Inputs.text({placeholder: 'Enter name'})")
         print("")
         print("⌨️  Available Keymaps:")
-        print("  <leader>cio - Insert OJS code chunk")
-        print("  <leader>cv - Insert viewof pattern")
-        print("  <leader>cd - Insert D3 import")
+        print("  <leader>io - Insertar bloque de Observable JS")
+        print("  <leader>iv - Insertar patrón viewof")
+        print("  <leader>id - Insertar importación de D3")
       end, { desc = "Show OJS code snippets and patterns" })
 
       vim.api.nvim_create_user_command("QuartoOJSLibraries", function()
@@ -250,14 +250,14 @@ return {
     },
     config = function(_, opts)
       require("img-clip").setup(opts)
-      vim.keymap.set("n", "<leader>ii", ":PasteImage<cr>", { desc = "insert [i]mage from clipboard" })
+      vim.keymap.set("n", "<leader>ii", ":PasteImage<cr>", { desc = "Insertar imagen desde el portapapeles" })
     end,
   },
 
   {
     "jbyuki/nabla.nvim",
     keys = {
-      { "<leader>qm", ':lua require"nabla".toggle_virt()<cr>', desc = "toggle [m]ath equations" },
+      { "<leader>qm", ':lua require"nabla".toggle_virt()<cr>', desc = "Mostrar u ocultar ecuaciones" },
     },
   },
 }

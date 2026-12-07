@@ -1,6 +1,8 @@
 return {
   {
     "jmbuhr/otter.nvim",
+    -- Load LSP filetype handlers before Otter creates embedded-language buffers.
+    dependencies = { "neovim/nvim-lspconfig" },
     opts = {
       lsp = {
         hover = {

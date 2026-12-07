@@ -39,9 +39,8 @@ return {
                 autoCloseTags = true,
                 autoCloseRemovesContent = false,
               },
-              -- Code lens settings
               codeLens = {
-                enabled = true,
+                enabled = false,
               },
               -- Hover settings
               hover = {

@@ -10,7 +10,7 @@ return {
 
   keys = {
     { "-", "<CMD>Oil<CR>", desc = "Open Oil (parent dir)" },
-    { "<leader>e", "<CMD>Oil --float<CR>", desc = "Open Oil (floating)" },
+    { "<leader>e", "<CMD>Oil --float<CR>", desc = "Abrir explorador de archivos (flotante)" },
   },
 
   -- Also load when opening directories

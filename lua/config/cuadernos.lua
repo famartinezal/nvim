@@ -81,6 +81,14 @@ local function leer(archivo)
   return datos
 end
 
+local function mapear_copilot(buf)
+  vim.keymap.set("i", "<Tab>", function()
+    if not vim.lsp.inline_completion.get({ bufnr = buf }) then
+      return "<Tab>"
+    end
+  end, { buffer = buf, expr = true, desc = "Aceptar sugerencia de Copilot" })
+end
+
 local function abrir(buf, archivo)
   local lineas, datos, err = { "# Título", "", "```{python}", "", "```" }, nil, nil
   if vim.uv.fs_stat(archivo) then
@@ -108,6 +116,7 @@ local function abrir(buf, archivo)
   if vim.bo[buf].filetype ~= "quarto" then
     vim.bo[buf].filetype = "quarto"
   end
+  mapear_copilot(buf)
   if datos then
     mostrar_salidas(buf, datos)
   end
@@ -177,6 +186,36 @@ local function hacer_pagina(archivo, al_terminar)
   end))
 end
 
+-- Exporta el cuaderno guardado a PDF con Quarto, usando sus salidas existentes sin ejecutar celdas.
+function M.pdf()
+  local buf = vim.api.nvim_get_current_buf()
+  local archivo = archivo_de(buf)
+  if not al_dia(buf, archivo) then
+    return
+  end
+  local carpeta = vim.fs.dirname(archivo)
+  local salida = vim.fs.basename(archivo):gsub("%.ipynb$", ".pdf")
+  local orden = { "quarto", "render", archivo, "--to", "pdf", "--no-execute", "--output-dir", carpeta, "--output", salida }
+  avisar("Exportando el cuaderno a PDF…", nil, true)
+  local ok, proceso = pcall(vim.system, orden, {
+    text = true,
+    cwd = carpeta,
+    env = entornos.completo({}),
+    clear_env = true,
+  }, vim.schedule_wrap(function(r)
+    if r.code ~= 0 then
+      local detalle = (r.stderr or "") .. "\n" .. (r.stdout or "")
+      return avisar("No se pudo exportar a PDF: " .. ultima_linea(detalle), vim.log.levels.ERROR)
+    end
+    local pdf = vim.fs.joinpath(carpeta, salida)
+    vim.b[buf].documento_resultado = pdf
+    avisar("PDF creado: " .. salida)
+    vim.ui.open(pdf)
+  end))
+  if not ok then
+    avisar("No se pudo iniciar Quarto: " .. tostring(proceso), vim.log.levels.ERROR)
+  end
+end
 -- F7: abre el cuaderno en el navegador. Después se actualiza solo al guardar y al ejecutar.
 function M.previa()
   local buf = vim.api.nvim_get_current_buf()

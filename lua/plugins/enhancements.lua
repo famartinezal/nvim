@@ -28,14 +28,28 @@ return {
         function()
           require("persistence").save()
         end,
-        desc = "Save Research Session",
+        desc = "Guardar sesión actual",
       },
       {
         "<leader>qS",
         function()
           require("persistence").load()
         end,
-        desc = "Restore Research Session",
+        desc = "Restaurar sesión del directorio",
+      },
+      {
+        "<leader>ql",
+        function()
+          require("persistence").load({ last = true })
+        end,
+        desc = "Restaurar última sesión",
+      },
+      {
+        "<leader>qd",
+        function()
+          require("persistence").stop()
+        end,
+        desc = "No guardar la sesión actual",
       },
       -- Use <leader>qL for "restore last" to avoid conflict with quickfix <leader>ql
       {
@@ -43,14 +57,14 @@ return {
         function()
           require("persistence").load({ last = true })
         end,
-        desc = "Restore Last Session",
+        desc = "Restaurar última sesión",
       },
       {
         "<leader>qX",
         function()
           require("persistence").stop()
         end,
-        desc = "Don't Save Current Session",
+        desc = "No guardar la sesión actual",
       },
     },
   },
@@ -58,13 +72,13 @@ return {
   -- Enhanced bookmark system for research references with snacks.picker
   {
     "LeonHeidelbach/trailblazer.nvim",
-    dependencies = { "folke/which-key.nvim" },
+    dependencies = { "folke/which-key.nvim", "folke/snacks.nvim" },
     event = "BufRead",
     opts = {
       -- Research-focused bookmark configuration
       lang = "en",
-      auto_save = true,
-      auto_load = true,
+      auto_save_trailblazer_state_on_exit = false,
+      auto_load_trailblazer_state_on_enter = true,
       -- Remove duplicate mappings - keymaps are defined in keys section below
       mappings = {
         nv = {
@@ -105,306 +119,60 @@ return {
         },
       },
     },
+    config = function(_, opts)
+      require("trailblazer").setup(opts)
+      require("config.marcadores").persistencia()
+    end,
     keys = {
       {
         "<leader>mr",
         function()
-          require("trailblazer").new_trail_mark()
-          vim.notify("🔖 Research bookmark added", vim.log.levels.INFO)
+          local mark = require("trailblazer").new_trail_mark()
+          vim.notify(mark and "Marcador creado." or "Marcador eliminado.", vim.log.levels.INFO)
         end,
-        desc = "📍 Mark: Add Research Bookmark",
+        desc = "📍 Crear o quitar marcador",
       },
       {
         "<leader>mb",
         function()
-          require("trailblazer").track_back()
+          require("trailblazer.trails.common").update_all_trail_mark_positions()
+          if not require("trailblazer").track_back() then
+            vim.notify("No hay marcadores para volver.", vim.log.levels.INFO)
+          end
         end,
-        desc = "🔙 Mark: Back to Previous Bookmark",
+        desc = "🔙 Volver al último marcador y quitarlo",
       },
       {
         "<leader>mj",
         function()
-          require("trailblazer").peek_move_next_down()
+          if not require("trailblazer").peek_move_next_down() then
+            vim.notify("No hay marcadores disponibles.", vim.log.levels.INFO)
+          end
         end,
-        desc = "⬇️  Mark: Next Bookmark (Down)",
+        desc = "⬇️  Ir al siguiente marcador",
       },
       {
         "<leader>mk",
         function()
-          require("trailblazer").peek_move_previous_up()
+          if not require("trailblazer").peek_move_previous_up() then
+            vim.notify("No hay marcadores disponibles.", vim.log.levels.INFO)
+          end
         end,
-        desc = "⬆️  Mark: Previous Bookmark (Up)",
+        desc = "⬆️  Ir al marcador anterior",
       },
       {
         "<leader>ml",
         function()
-          -- Enhanced bookmark list with snacks.picker and preview
-          local trails_ok, stacks = pcall(require, "trailblazer.trails.stacks")
-          if not trails_ok then
-            vim.notify("Trailblazer not available", vim.log.levels.ERROR)
-            return
-          end
-          
-          local trail_marks = stacks.current_trail_mark_stack or {}
-          
-          if #trail_marks > 0 then
-            local snacks_items = {}
-            
-            for i, mark in ipairs(trail_marks) do
-              local buf = mark.buf
-              local pos = mark.pos or { 1, 0 }
-              local line_num = pos[1]
-              local col_num = pos[2] + 1
-              
-              if buf and vim.api.nvim_buf_is_valid(buf) then
-                local buf_name = vim.api.nvim_buf_get_name(buf)
-                if buf_name and buf_name ~= "" then
-                  local filename = vim.fn.fnamemodify(buf_name, ":~:.")
-                  
-                  -- Get line content for context
-                  local line_content = ""
-                  if line_num > 0 then
-                    pcall(function()
-                      local lines = vim.api.nvim_buf_get_lines(buf, line_num - 1, line_num, false)
-                      if #lines > 0 then
-                        line_content = lines[1]:gsub("^%s+", ""):gsub("%s+$", "")
-                        if #line_content > 60 then
-                          line_content = line_content:sub(1, 57) .. "..."
-                        end
-                      end
-                    end)
-                  end
-                  
-                  local display = string.format("%s:%d:%d │ %s", 
-                    vim.fn.fnamemodify(filename, ":t"), line_num, col_num, 
-                    line_content ~= "" and line_content or "(empty line)")
-                  
-                  table.insert(snacks_items, {
-                    text = display,
-                    data = {
-                      file = filename, 
-                      line = line_num, 
-                      col = col_num - 1,
-                      buf = buf,
-                      mark = mark
-                    }
-                  })
-                end
-              end
-            end
-            
-            if #snacks_items > 0 then
-              -- Use Snacks.picker with preview
-              local snacks_ok = pcall(function()
-                Snacks.picker.pick({
-                  items = snacks_items,
-                  prompt = "🔖 Research Bookmarks",
-                  title = "Lista de Marcadores (" .. #snacks_items .. " bookmarks)",
-                  preview = function(item)
-                    local data = item.data
-                    if data.buf and vim.api.nvim_buf_is_valid(data.buf) then
-                      local lines = vim.api.nvim_buf_get_lines(data.buf,
-                        math.max(0, data.line - 8),
-                        data.line + 12, false)
-                      -- Highlight the matching line
-                      for i, line in ipairs(lines) do
-                        if i == math.min(8, data.line) then
-                          lines[i] = ">>> " .. line .. " <<<"
-                        else
-                          lines[i] = "    " .. line
-                        end
-                      end
-                      return {
-                        title = string.format("%s:%d", vim.fn.fnamemodify(data.file, ":t"), data.line),
-                        text = table.concat(lines, "\n"),
-                        ft = vim.fn.fnamemodify(data.file, ":e"),
-                      }
-                    else
-                      return {
-                        title = "File not available",
-                        text = "Buffer not valid or file not accessible",
-                        ft = "text",
-                      }
-                    end
-                  end,
-                  -- Use default window config from Snacks
-                  on_select = function(item)
-                    if item and item.data then
-                      local data = item.data
-                      if data.buf and vim.api.nvim_buf_is_valid(data.buf) then
-                        vim.api.nvim_set_current_buf(data.buf)
-                        vim.api.nvim_win_set_cursor(0, { data.line, data.col })
-                      else
-                        vim.cmd("edit " .. vim.fn.fnameescape(data.file))
-                        vim.api.nvim_win_set_cursor(0, { data.line, data.col })
-                      end
-                      vim.notify("📖 Jumped to bookmark", vim.log.levels.INFO)
-                    end
-                  end,
-                })
-              end)
-              
-              if not snacks_ok then
-                -- Fallback to vim.ui.select
-                local display_items = {}
-                local lookup = {}
-                
-                for _, item in ipairs(snacks_items) do
-                  table.insert(display_items, item.text)
-                  lookup[item.text] = item.data
-                end
-                
-                vim.ui.select(display_items, {
-                  prompt = "🔖 Research Bookmarks:",
-                }, function(choice)
-                  if choice and lookup[choice] then
-                    local data = lookup[choice]
-                    if data.buf and vim.api.nvim_buf_is_valid(data.buf) then
-                      vim.api.nvim_set_current_buf(data.buf)
-                      vim.api.nvim_win_set_cursor(0, { data.line, data.col })
-                    else
-                      vim.cmd("edit " .. vim.fn.fnameescape(data.file))
-                      vim.api.nvim_win_set_cursor(0, { data.line, data.col })
-                    end
-                    vim.notify("📖 Jumped to bookmark", vim.log.levels.INFO)
-                  end
-                end)
-              end
-            else
-              vim.notify("No valid bookmarks found", vim.log.levels.INFO)
-            end
-          else
-            vim.notify("No research bookmarks found", vim.log.levels.INFO)
-          end
+          require("config.marcadores").listar()
         end,
-        desc = "📋 Mark: List All Bookmarks (Enhanced Picker)",
+        desc = "📋 Listar marcadores",
       },
       {
         "<leader>mf",
         function()
-          -- Browse bookmarked files with snacks.picker and preview
-          local trails_ok, stacks = pcall(require, "trailblazer.trails.stacks")
-          if not trails_ok then
-            vim.notify("Trailblazer not available", vim.log.levels.ERROR)
-            return
-          end
-          
-          local trail_marks = stacks.current_trail_mark_stack or {}
-          
-          if #trail_marks > 0 then
-            -- Get unique files from bookmarks with bookmark count
-            local file_data = {}
-            local file_set = {}
-            
-            for _, mark in ipairs(trail_marks) do
-              local buf = mark.buf
-              if buf and vim.api.nvim_buf_is_valid(buf) then
-                local buf_name = vim.api.nvim_buf_get_name(buf)
-                if buf_name and buf_name ~= "" then
-                  local full_path = vim.fn.fnamemodify(buf_name, ":p")
-                  if vim.fn.filereadable(full_path) == 1 then
-                    if not file_set[full_path] then
-                      file_set[full_path] = true
-                      file_data[full_path] = { count = 1, path = full_path }
-                    else
-                      file_data[full_path].count = file_data[full_path].count + 1
-                    end
-                  end
-                end
-              end
-            end
-            
-            if next(file_data) then
-              -- Convert to snacks.picker format
-              local snacks_items = {}
-              
-              for path, data in pairs(file_data) do
-                local relative_path = vim.fn.fnamemodify(path, ":~:.")
-                local filename = vim.fn.fnamemodify(path, ":t")
-                local bookmark_count = data.count
-                
-                local display = string.format("%s │ %d bookmark%s │ %s", 
-                  filename, 
-                  bookmark_count,
-                  bookmark_count > 1 and "s" or "",
-                  relative_path)
-                
-                table.insert(snacks_items, {
-                  text = display,
-                  data = {
-                    path = path,
-                    relative_path = relative_path,
-                    filename = filename,
-                    count = bookmark_count
-                  }
-                })
-              end
-              
-              -- Sort by bookmark count (most bookmarked first)
-              table.sort(snacks_items, function(a, b) 
-                return a.data.count > b.data.count 
-              end)
-              
-              -- Use Snacks.picker with file preview
-              local snacks_ok = pcall(function()
-                Snacks.picker.pick({
-                  items = snacks_items,
-                  prompt = "📁 Bookmarked Files",
-                  title = "Archivos con Bookmarks (" .. #snacks_items .. " files)",
-                  preview = function(item)
-                    local data = item.data
-                    -- Show file content preview
-                    local content = ""
-                    local lines = vim.fn.readfile(data.path, "", 50) -- First 50 lines
-                    if #lines > 0 then
-                      content = table.concat(lines, "\n")
-                    else
-                      content = "File is empty or cannot be read"
-                    end
-                    
-                    return {
-                      title = string.format("%s (%d bookmarks)", data.filename, data.count),
-                      text = content,
-                      ft = vim.fn.fnamemodify(data.path, ":e"),
-                    }
-                  end,
-                  -- Use default window config from Snacks
-                  on_select = function(item)
-                    if item and item.data then
-                      vim.cmd("edit " .. vim.fn.fnameescape(item.data.path))
-                      vim.notify("📖 Opened " .. item.data.filename, vim.log.levels.INFO)
-                    end
-                  end,
-                })
-              end)
-              
-              if not snacks_ok then
-                -- Fallback to vim.ui.select
-                local display_items = {}
-                local lookup = {}
-                
-                for _, item in ipairs(snacks_items) do
-                  table.insert(display_items, item.text)
-                  lookup[item.text] = item.data
-                end
-                
-                vim.ui.select(display_items, {
-                  prompt = "📁 Bookmarked Files:",
-                }, function(choice)
-                  if choice and lookup[choice] then
-                    vim.cmd("edit " .. vim.fn.fnameescape(lookup[choice].path))
-                    vim.notify("📖 Opened " .. lookup[choice].filename, vim.log.levels.INFO)
-                  end
-                end)
-              end
-            else
-              vim.notify("No readable files found in bookmarks", vim.log.levels.INFO)
-            end
-          else
-            vim.notify("No bookmarks available", vim.log.levels.INFO)
-          end
+          require("config.marcadores").archivos()
         end,
-        desc = "📁 Mark: Browse Bookmarked Files",
+        desc = "📁 Archivos con marcadores",
       },
     },
   },
