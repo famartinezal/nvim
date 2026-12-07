@@ -23,6 +23,8 @@ require("config.colab").setup()
 require("config.cuadernos").setup()
 -- Vista previa y compilación de Quarto y Typst (F7 y F8)
 require("config.documentos").setup()
+-- Sumatra devuelve el cursor al archivo fuente mediante el servidor RPC activo de Nvim.
+require("config.sumatra_sync").setup()
 -- Load UI fixes (cmdline popup, window sizing)
 require("config.ui-fixes")
 

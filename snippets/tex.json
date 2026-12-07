@@ -513,7 +513,12 @@
   "templ-sintefmemo": {
     "prefix": "templ-sintefmemo",
     "description": "Plantilla de memorando SINTEF",
-    "body": "\\\\documentclass[english]{sintefmemo}\n\\\\usepackage{siunitx}\n\\\\usepackage{parskip}\n\\\\usepackage{graphicx}\n\\\\usepackage{csquotes}\n\\\\usepackage[backref=true,bibstyle=numeric,citestyle=numeric-comp,giveninits=true,maxbibnames=99,sorting=none,isbn=false,url=false]{biblatex}\n\\\\usepackage{microtype}\n\\\\usepackage{hyperref}\n\\\\usepackage{cleveref}\n\\\\usepackage[margin=10pt,font=small,labelfont=bf]{caption}\n\\\\title{${1:Title}}\n\\\\author{${2:Author}}\n\\\\date{\\\\today}\n\\\\recipient[${3:information}]{${4:Recipient}}\n\\\\project{${5:Project}}\n\\\\sisetup{range-phrase=--,range-units=single}\n\\\\hypersetup{colorlinks=true,linkcolor=black,urlcolor=cyan,citecolor=black}\n\\\\crefname{equation}{Eq.}{Eqs.}\n\\\\crefname{section}{Sec.}{Secs.}\n\\\\crefname{table}{Tab.}{Tabs.}\n\\\\crefname{listing}{Listing}{Listings}\n\\\\crefname{figure}{Fig.}{Figs.}\n\\\\crefname{subfigure}{Fig.}{Figs.}\n\\\\newcommand{\\\\crefrangeconjunction}{--}\n\\\\graphicspath{{./figures/}}\n\\\\addbibresource{references.bib}\n\\\\begin{document}\n\\\\frontmatter\n\\\\section{Introduction}\n$0\n\\\\section{Conclusion}\n\\\\printbibliography\n\\\\end{document}"
+    "body": "\\\\documentclass[english]{sintefmemo}\n\\\\usepackage{siunitx}\n\\\\usepackage{parskip}\n\\\\usepackage{graphicx}\n\\\\usepackage{csquotes}\n\\\\usepackage[backref=true,bibstyle=numeric,citestyle=numeric-comp,giveninits=true,maxbibnames=99,sorting=none,isbn=false,url=false]{biblatex}\n\\\\usepackage{microtype}\n\\\\usepackage{hyperref}\n\\\\usepackage{cleveref}\n\\\\usepackage[margin=10pt,font=small,labelfont=bf]{caption}\n\\\\title{${1:Title}}\n\\\\author{${2:Author}}\n\\\\date{\\\\today}\n\\\\recipient[${3:information}]{${4:Recipient}}\n\\\\project{${5:Project}}\n\\\\sisetup{range-phrase=--,range-units=single}\n\\\\hypersetup{colorlinks=true,linkcolor=black,urlcolor=cyan,citecolor=black}\n\\\\crefname{equation}{Eq.}{Eqs.}\n\\\\crefname{section}{Sec.}{Secs.}\n\\\\crefname{table}{Tab.}{Tabs.}\n\\\\crefname{listing}{Listing}{Listings}\n\\\\crefname{figure}{Fig.}{Figs.}\n\\\\crefname{subfigure}{Fig.}{Figs.}\n\\\\newcommand{\\\\crefrangeconjunction}{--}\n\\\\graphicspath{{./figures/}}\n\\\\addbibresource{${6:./}}\n\\\\begin{document}\n\\\\frontmatter\n\\\\section{Introduction}\n$0\n\\\\section{Conclusion}\n\\\\printbibliography\n\\\\end{document}"
+  },
+  "bibresource": {
+    "prefix": "bibresource",
+    "description": "Añadir una fuente bibliográfica .bib editable",
+    "body": "\\\\addbibresource{${1:./}}"
   },
   "templ-tikz": {
     "prefix": "templ-tikz",

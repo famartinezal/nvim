@@ -75,10 +75,10 @@ return {
       { "<leader>vs", desc = "🔍 Workspace Symbols (Snacks)" },
       { "<leader>vS", desc = "📑 Document Symbols (Snacks)" },
       { "<leader>o", group = "📓 Obsidian" },
-      { "<leader>q", group = "📄 Documentos y Quickfix" },
+      { "<leader>q", group = "📄 Documentos y Quickfix · F7 vista previa · F8 compilar documento o ejecutar cuaderno" },
       { "<leader>qx", desc = "Formatear código" },
 
-      { "<leader>qv", desc = "Vista previa / ver PDF" },
+      { "<leader>qv", desc = "Vista previa interactiva (F7)" },
       { "<leader>qj", desc = "Registro / errores de compilación" },
       { "<leader>ic", desc = "Insertar cita" },
       -- Ejecutar código en una consola de Herdr (herdr.lua)

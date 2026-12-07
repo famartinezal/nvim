@@ -52,11 +52,25 @@ return {
             return quedan
           end,
         },
-        path = { 
+        path = {
           name = "Path",
           module = "blink.cmp.sources.path",
           score_offset = 30,
           max_items = 12,
+          transform_items = function(ctx, items)
+            local linea = ctx.line:sub(1, ctx.cursor[2]):lower()
+            local es_bibliografia = linea:find("#bibliography", 1, true)
+              or linea:find("bibliography:", 1, true)
+              or linea:find("\\addbibresource", 1, true)
+            if not es_bibliografia then
+              return items
+            end
+
+            return vim.tbl_filter(function(item)
+              local datos = item.data or {}
+              return datos.type == "directory" or (datos.path or ""):lower():match("%.bib$") ~= nil
+            end, items)
+          end,
           opts = { max_entries = 2000 },
         },
         snippets = { 

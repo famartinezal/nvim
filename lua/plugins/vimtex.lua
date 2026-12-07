@@ -25,10 +25,22 @@ return {
   -- VimTeX para manejar archivos LaTeX
   {
     "lervag/vimtex",
-    ft = { "tex", "latex" }, -- Solo cargar en archivos LaTeX
+    -- VimTeX ya activa sus funciones por tipo de archivo; mantenerlo cargado evita
+    -- perder el primer evento FileType y deja sus atajos disponibles para which-key.
+    lazy = false,
     config = function()
+      local visor_pdf = require("config.pdf_viewer")
+      local sumatra = visor_pdf.executable()
+
       -- Configuraciones básicas
-      vim.g.vimtex_view_method = vim.fn.executable("zathura") == 1 and "zathura" or "general"
+      vim.g.vimtex_view_method = sumatra and "general"
+        or (vim.fn.executable("zathura") == 1 and "zathura" or "general")
+      if sumatra then
+        -- Sumatra usa SyncTeX para saltar desde el cursor de Neovim al PDF.
+        vim.g.vimtex_view_general_viewer = vim.fn.executable("SumatraPDF") == 1 and "SumatraPDF" or sumatra
+        vim.g.vimtex_view_general_options = "-reuse-instance -forward-search @tex @line @pdf"
+      end
+      vim.g.vimtex_view_automatic = 1
       vim.g.vimtex_compiler_method = "latexmk"
 
       -- Configuración mínima para evitar conflictos
@@ -43,18 +55,32 @@ return {
       }
 
       -- Configuración específica para archivos LaTeX
-      vim.api.nvim_create_autocmd("FileType", {
-        pattern = { "tex", "latex" },
-        callback = function()
-          local buf = vim.api.nvim_get_current_buf()
+      local function configurar_mapeos(buf)
+          if not vim.api.nvim_buf_is_valid(buf) then
+            return
+          end
+          local tipo = vim.bo[buf].filetype
+          if tipo ~= "tex" and tipo ~= "latex" then
+            return
+          end
 
-          -- Document actions use the same prefix as Quarto and Typst.
+          -- Mismo flujo que Typst y Quarto: F8 compila; F7 abre o sincroniza el PDF.
+          vim.keymap.set({ "n", "i" }, "<F8>", "<cmd>VimtexCompile<cr>", {
+            desc = "LaTeX: Compilar y actualizar el PDF",
+            buffer = buf,
+          })
+          vim.keymap.set({ "n", "i" }, "<F7>", "<cmd>VimtexView<cr>", {
+            desc = "LaTeX: Abrir o saltar al PDF (requiere SyncTeX)",
+            buffer = buf,
+          })
+
+          -- Las acciones de documentos usan el mismo prefijo que Quarto y Typst.
           vim.keymap.set("n", "<leader>qk", "<cmd>VimtexCompile<cr>", {
-            desc = "LaTeX: Compilar y abrir PDF",
+            desc = "LaTeX: Compilar y actualizar el PDF (F8)",
             buffer = buf,
           })
           vim.keymap.set("n", "<leader>qv", "<cmd>VimtexView<cr>", {
-            desc = "LaTeX: Ver PDF",
+            desc = "LaTeX: Abrir o saltar al PDF (requiere SyncTeX; F7)",
             buffer = buf,
           })
           vim.keymap.set("n", "<leader>qA", "<cmd>VimtexStop<cr>", {
@@ -101,8 +127,29 @@ return {
             desc = "LaTeX: Previous section",
             buffer = buf,
           })
+      end
+
+      local grupo = vim.api.nvim_create_augroup("vimtex_mapeos_usuario", { clear = true })
+      vim.api.nvim_create_autocmd("FileType", {
+        group = grupo,
+        pattern = { "tex", "latex" },
+        callback = function(ev)
+          local buf = ev.buf
+          -- Correr al terminar FileType para que nuestros atajos prevalezcan
+          -- sobre F7/F8 que VimTeX define durante la inicialización del búfer.
+          vim.schedule(function()
+            configurar_mapeos(buf)
+          end)
         end,
       })
+      -- VimTeX puede cargarse después del primer FileType del búfer inicial.
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) then
+          vim.schedule(function()
+            configurar_mapeos(buf)
+          end)
+        end
+      end
     end,
   },
 

@@ -348,8 +348,8 @@ local function resultado(texto, archivo)
 end
 
 local function abrir(ruta)
-  local _, err = vim.ui.open(ruta)
-  if err then
+  local ok, err = require("config.pdf_viewer").open(ruta)
+  if not ok then
     avisar("No se pudo abrir " .. ruta .. ": " .. err, vim.log.levels.ERROR)
   end
 end
@@ -387,7 +387,8 @@ local function compilar_quarto(buf, archivo, elegir, temporal)
       end
       limpiar_errores(buf)
       local salida = resultado(texto, archivo)
-      avisar(("%s listo en %s"):format(salida and vim.fs.basename(salida) or nombre, segundos(inicio)))
+      local nota_typst = formato == "typst" and "; PDF sin salto al fuente en Sumatra; F7 abre la vista enlazada" or ""
+      avisar(("%s listo en %s%s"):format(salida and vim.fs.basename(salida) or nombre, segundos(inicio), nota_typst))
       if salida then
         vim.b[buf].documento_resultado = salida
         abrir(salida)
@@ -442,10 +443,13 @@ local function previa_quarto(buf, archivo, elegir)
       "--lua-filter",
       rutas.config .. "/scripts/quarto_vista_fuente.lua",
     }
-    if formato then
-      vim.list_extend(args, { "--to", formato })
+    -- Quarto→Typst no genera datos de posición fuente para el PDF. F7 usa HTML
+    -- enlazado al QMD; F8 genera un PDF que Sumatra no puede sincronizar.
+    local formato_previa = formato == "typst" and "html" or formato
+    if formato_previa then
+      vim.list_extend(args, { "--to", formato_previa })
     end
-    local p = { texto = "", inicio = vim.uv.hrtime(), token = token }
+    local p = { texto = "", inicio = vim.uv.hrtime(), token = token, previa_html_typst = formato == "typst" }
 
     -- Quarto no avisa cuándo termina de escribir un error: se espera a que calle
     local function revisar_error()
@@ -472,6 +476,9 @@ local function previa_quarto(buf, archivo, elegir)
       if url then
         p.abierta = url
         vim.ui.open(url)
+        if p.previa_html_typst then
+          avisar("Vista HTML abierta: clic vuelve al QMD; F8 genera PDF sin salto al fuente")
+        end
       end
       if p.texto:find("Watching files for changes", 1, true) then
         registros[archivo] = p.texto
@@ -523,7 +530,7 @@ local function compilar_typst(buf, archivo)
       registros[archivo] = texto
       if r.code == 0 then
         vim.b[buf].documento_resultado = pdf
-        avisar(("%s listo en %.1f s"):format(vim.fs.basename(pdf), (vim.uv.hrtime() - inicio) / 1e9))
+        avisar(("%s listo en %.1f s; F7 abre la vista interactiva con salto al código"):format(vim.fs.basename(pdf), (vim.uv.hrtime() - inicio) / 1e9))
         return abrir(pdf)
       end
       local errores = {}
@@ -616,7 +623,7 @@ function M.setup()
   local map = vim.keymap.set
   map({ "n", "i" }, "<F7>", function()
     M.previa()
-  end, { desc = "Vista previa: clic vuelve al documento" })
+  end, { desc = "Vista previa interactiva: clic vuelve al código (F7)" })
   map({ "n", "i" }, "<F8>", function()
     M.compilar()
   end, { desc = "Compilar documento o ejecutar cuaderno (F8)" })
@@ -631,11 +638,11 @@ function M.setup()
       end
       tecla("<leader>qv", function()
         M.previa()
-      end, "Vista previa: clic vuelve al código (F7)")
+      end, ev.match == "typst" and "Vista previa Typst: clic salta al código (F7)" or "Vista previa HTML: clic lleva al código (F7)")
       local es_cuaderno = cuadernos.es(ev.buf)
       tecla("<leader>qk", function()
         M.compilar()
-      end, es_cuaderno and "Ejecutar todas las celdas (F8)" or "Compilar y abrir (F8)")
+      end, es_cuaderno and "Ejecutar todas las celdas (F8)" or (ev.match == "typst" and "Compilar PDF Typst (F7 abre vista enlazada al fuente)" or "Compilar y abrir (F8); PDF Typst sin salto al fuente"))
       tecla("<leader>qu", M.abrir_resultado, "Abrir el último resultado")
       tecla("<leader>qj", M.registro, "Ver el registro de la compilación")
       if es_cuaderno then

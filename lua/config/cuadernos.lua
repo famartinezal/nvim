@@ -6,6 +6,7 @@ local codigo = require("config.codigo")
 local entornos = require("config.entornos")
 local rutas = require("config.rutas")
 local vista_fuente = require("config.vista_fuente")
+local visor_pdf = require("config.pdf_viewer")
 
 local M = {}
 
@@ -226,7 +227,10 @@ function M.pdf()
     local pdf = vim.fs.joinpath(carpeta, salida)
     vim.b[buf].documento_resultado = pdf
     avisar("PDF creado: " .. salida)
-    vim.ui.open(pdf)
+    local abierto, err = visor_pdf.open(pdf)
+    if not abierto then
+      avisar("No se pudo abrir " .. pdf .. ": " .. tostring(err), vim.log.levels.ERROR)
+    end
   end))
   if not ok then
     avisar("No se pudo iniciar Quarto: " .. tostring(proceso), vim.log.levels.ERROR)

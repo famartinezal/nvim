@@ -668,7 +668,13 @@ return {
     keys = {
       -- Notifications
       { "<leader>un", function() Snacks.notifier.hide() end, desc = "Dismiss All Notifications" },
-      { "<leader>nh", function() Snacks.notifier.show_history() end, desc = "Notification History" },
+      {
+        "<leader>nh",
+        function()
+          Snacks.picker.notifications({ title = "Historial de notificaciones" })
+        end,
+        desc = "Notification History",
+      },
       
       -- Buffer management
       { "<leader>bd", function() Snacks.bufdelete() end, desc = "Cerrar búfer actual" },
@@ -734,11 +740,13 @@ return {
       
       
       -- Enhanced document navigation for research
-      { "<leader>nf", function() 
-        if Snacks.notifier and Snacks.notifier.show then
-          Snacks.notifier.show({ level = vim.log.levels.ERROR }) 
-        end
-      end, desc = "Show Only Errors" },
+      {
+        "<leader>nf",
+        function()
+          Snacks.picker.notifications({ title = "Errores de Neovim", filter = "error" })
+        end,
+        desc = "Show Only Errors",
+      },
       { "<leader>nc", function() Snacks.notifier.clear() end, desc = "Clear All Notifications" },
       
       -- Research document management

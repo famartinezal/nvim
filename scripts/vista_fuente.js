@@ -4,9 +4,8 @@
   const base = "http://127.0.0.1:" + port + "/jump/" + token + "/";
   document.documentElement.classList.add("nvim-source-sync");
   const style = document.createElement("style");
-  style.textContent =
-    "[data-nvim-line]{cursor:pointer}" +
-    "[data-nvim-line]:hover{outline:1px dotted color-mix(in srgb,currentColor 28%,transparent);outline-offset:2px}";
+  // Mantener la indicación de clic sin dibujar contornos sobre el contenido.
+  style.textContent = "[data-nvim-line]{cursor:pointer}";
   document.head.appendChild(style);
   document.addEventListener("click", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

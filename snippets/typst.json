@@ -366,7 +366,7 @@
     ],
     "description": "Bibliografía con las entradas citadas",
     "body": [
-      "#bibliography(\"${1:references.bib}\")"
+      "#bibliography(\"${1:./}\")"
     ]
   },
   "cite_key": {
