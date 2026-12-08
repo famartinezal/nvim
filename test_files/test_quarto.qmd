@@ -1,6 +1,9 @@
 ---
 title: "Test Quarto Document"
 format: html
+execute:
+  cache: true
+
 ---
 
 # Test Quarto file for hover functionality
