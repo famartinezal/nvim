@@ -12,13 +12,6 @@ return {
       else
         opts.highlight.disable = { "latex", "bibtex" }
       end
-      -- No auto-instalar parsers problemáticos
-      opts.ignore_install = opts.ignore_install or {}
-      if type(opts.ignore_install) == "table" then
-        vim.list_extend(opts.ignore_install, { "latex", "bibtex" })
-      else
-        opts.ignore_install = { "latex", "bibtex" }
-      end
     end,
   },
 
@@ -33,8 +26,7 @@ return {
       local sumatra = visor_pdf.executable()
 
       -- Configuraciones básicas
-      vim.g.vimtex_view_method = sumatra and "general"
-        or (vim.fn.executable("zathura") == 1 and "zathura" or "general")
+      vim.g.vimtex_view_method = "general"
       if sumatra then
         -- VimTeX busca 'SumatraPDF' y luego 'mupdf' en el PATH al abrir cada .tex, aunque el
         -- visor ya esté definido. Con la carpeta de Sumatra al inicio del PATH (solo dentro de
@@ -106,32 +98,14 @@ return {
             desc = "LaTeX: Limpiar archivos auxiliares",
             buffer = buf,
           })
-
-          -- Text objects sin conflictos
-          vim.keymap.set("x", "ie", "<plug>(vimtex-ie)", {
-            desc = "LaTeX: Environment text object",
-            buffer = buf,
-          })
-          vim.keymap.set("x", "ae", "<plug>(vimtex-ae)", {
-            desc = "LaTeX: Around environment",
-            buffer = buf,
-          })
-          vim.keymap.set("x", "i$", "<plug>(vimtex-i$)", {
-            desc = "LaTeX: Inside math",
-            buffer = buf,
-          })
-          vim.keymap.set("x", "a$", "<plug>(vimtex-a$)", {
-            desc = "LaTeX: Around math",
-            buffer = buf,
-          })
-
-          -- Motion commands
+          -- ie/ae e i$/a$ ya los define VimTeX. ]] y [[ no: LazyVim los usa para saltar
+          -- entre referencias (Snacks words) y VimTeX no pisa un atajo existente.
           vim.keymap.set("n", "]]", "<plug>(vimtex-]])", {
-            desc = "LaTeX: Next section",
+            desc = "LaTeX: Siguiente sección",
             buffer = buf,
           })
           vim.keymap.set("n", "[[", "<plug>(vimtex-[[)", {
-            desc = "LaTeX: Previous section",
+            desc = "LaTeX: Sección anterior",
             buffer = buf,
           })
       end
@@ -160,28 +134,25 @@ return {
     end,
   },
 
-  -- Configuración de LSP para LaTeX con texlab
+  -- Configuración de LSP para LaTeX con texlab (completado, diagnósticos, referencias).
+  -- Compilar y ver el PDF lo hace VimTeX: antes texlab también compilaba al guardar
+  -- (cada guardado compilaba dos veces) y su búsqueda directa apuntaba a zathura.
   {
     "neovim/nvim-lspconfig",
     optional = true,
-    opts = {
-      servers = {
-        texlab = {
-          settings = {
-            texlab = {
-              build = {
-                executable = "latexmk",
-                args = { "-pdf", "-interaction=nonstopmode", "-synctex=1", "%f" },
-                onSave = true,
-              },
-              forwardSearch = {
-                executable = "zathura",
-                args = { "--synctex-forward", "%l:1:%f", "%p" },
-              },
-            },
-          },
-        },
-      },
-    },
+    opts = function(_, opts)
+      local texlab = { settings = { texlab = {} } }
+      -- Al arrancar, texlab tarda más de un minuto revisando MiKTeX y en ese tiempo no
+      -- atiende la orden de salir. Lanzado con el envoltorio texlab.CMD de Mason, Neovim
+      -- esperaba a que terminara (hasta 80 s para cerrar). Directo y con un plazo de
+      -- 1 s, Neovim lo detiene si no responde.
+      local exe = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "packages", "texlab", "texlab.exe")
+      if vim.uv.fs_stat(exe) then
+        texlab.cmd = { exe }
+      end
+      texlab.exit_timeout = 1000
+      opts.servers = opts.servers or {}
+      opts.servers.texlab = vim.tbl_deep_extend("force", opts.servers.texlab or {}, texlab)
+    end,
   },
 }
