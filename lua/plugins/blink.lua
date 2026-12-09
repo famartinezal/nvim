@@ -1,10 +1,29 @@
+-- Lista en el mensaje los snippets que blink ofrece en el búfer actual (antes con LuaSnip).
+local function probar_snippets()
+  local ft = vim.bo.filetype
+  local config = require("blink.cmp.config").sources.providers.snippets.opts or {}
+  local registro = require("blink.cmp.sources.snippets.default.registry").new(config)
+  local lista = {}
+  for _, tipo in ipairs(vim.list_extend({ ft }, (config.extended_filetypes or {})[ft] or {})) do
+    vim.list_extend(lista, registro:get_snippets_for_ft(tipo))
+  end
+  local lineas = { ("Snippets para %s: %d"):format(ft, #lista) }
+  for _, s in ipairs(lista) do
+    local prefijo = type(s.prefix) == "table" and table.concat(s.prefix, ", ") or tostring(s.prefix)
+    lineas[#lineas + 1] = ("  %s — %s"):format(prefijo, s.description or "Sin descripción")
+  end
+  print(table.concat(lineas, "\n"))
+end
+
 return {
   "saghen/blink.cmp",
-  lazy = false, -- ❗ CRÍTICO: No lazy para tener autocompletado siempre
-  dependencies = { 
-    "saghen/blink.compat",
-    "rafamadriz/friendly-snippets", -- Snippets integrados
-  },
+  -- Carga como en LazyVim (al entrar en modo inserción o en la línea de comandos).
+  -- friendly-snippets ya lo agrega LazyVim; blink.compat no tenía fuentes que adaptar.
+  init = function()
+    vim.api.nvim_create_user_command("SnippetTest", probar_snippets, {
+      desc = "Listar snippets disponibles para el tipo de archivo actual",
+    })
+  end,
   opts = {
     -- ✅ CONFIGURACIÓN CMDLINE: Sin "Property"
     cmdline = {
@@ -85,8 +104,17 @@ return {
             local antes = ctx.line:sub(1, ctx.bounds.start_col - 1)
             return not (antes:find("[%.%$@]$") or antes:find("::$"))
           end,
+          -- Lee friendly-snippets y la carpeta snippets\ de esta configuración.
+          -- Quarto ofrece también los de Markdown, Python y R (antes lo hacía LuaSnip).
+          opts = {
+            extended_filetypes = {
+              quarto = { "markdown", "python", "r" },
+              rmd = { "r", "markdown" },
+              tex = { "latex" },
+            },
+          },
         },
-        buffer = { 
+        buffer = {
           name = "Buffer",
           module = "blink.cmp.sources.buffer",
           score_offset = 20,

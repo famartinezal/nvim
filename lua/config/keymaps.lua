@@ -148,9 +148,6 @@ local chunk_inserters = {
   lua = function()
     insert_code_chunk("lua")
   end,
-  julia = function()
-    insert_code_chunk("julia")
-  end,
   bash = function()
     insert_code_chunk("bash")
   end,
@@ -164,7 +161,6 @@ local chunk_inserters = {
 vim.keymap.set("n", "<leader>ir", chunk_inserters.r, { desc = "Insertar bloque de R" })
 vim.keymap.set("n", "<leader>ip", chunk_inserters.python, { desc = "Insertar bloque de Python" })
 vim.keymap.set("n", "<leader>il", chunk_inserters.lua, { desc = "Insertar bloque de Lua" })
-vim.keymap.set("n", "<leader>ij", chunk_inserters.julia, { desc = "Insertar bloque de Julia" })
 vim.keymap.set("n", "<leader>ib", chunk_inserters.bash, { desc = "Insertar bloque de Bash" })
 vim.keymap.set("n", "<leader>io", chunk_inserters.ojs, { desc = "Insertar bloque de Observable JS" })
 

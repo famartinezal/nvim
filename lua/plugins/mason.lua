@@ -9,9 +9,6 @@ return {
         "ruff", -- Ruff CLI (lint/format)
         "debugpy", -- Debugger Python
         -- Nota: Se eliminan otros formatters de Python (black/autopep8/yapf)
-        "markdownlint", -- Markdown linter
-        "markdownlint-cli2",
-        "markdown-toc",
 
         -- R
 
@@ -23,12 +20,7 @@ return {
         "texlab", -- LSP LaTeX
         "latexindent", -- Formatter LaTeX
 
-        -- Julia
-        "julia-lsp", -- LSP Julia
-
-        -- JavaScript/TypeScript
-        "typescript-language-server", -- TypeScript LSP
-        "eslint_d", -- Fast ESLint daemon
+        -- JavaScript/TypeScript: el extra lang.typescript instala vtsls
         "deno", -- Runtime for typst-preview
         "json-lsp", -- JSON LSP
         
@@ -81,7 +73,6 @@ return {
         "ruff",    -- Ruff LSP (diagnósticos rápidos)
         "rust_analyzer", -- Rust
         "texlab", -- LaTeX
-        "julials", -- Julia (this is correct for mason-lspconfig)
         "lua_ls", -- Lua
         "taplo", -- TOML
         "yamlls", -- YAML
