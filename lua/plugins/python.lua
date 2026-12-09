@@ -1,5 +1,4 @@
-local python_path = require("config.rutas").python()
-
+-- El Python se busca al cargar cada plugin, no al arrancar (rutas.python() lo recuerda).
 -- Los analizadores python, markdown y yaml ya los instala LazyVim.
 return {
   {
@@ -24,7 +23,7 @@ return {
           },
           settings = {
             python = {
-              pythonPath = python_path,
+              pythonPath = require("config.rutas").python(),
               analysis = {
                 typeCheckingMode = "off",
                 diagnosticMode = "off",
@@ -42,7 +41,7 @@ return {
     ft = "python",
     build = false,
     config = function()
-      require("dap-python").setup(python_path)
+      require("dap-python").setup(require("config.rutas").python())
       -- Se depura con el entorno del proyecto, o con el que se eligió con F9
       require("dap-python").resolve_python = function()
         return require("config.entornos").python_de()

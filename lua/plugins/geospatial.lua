@@ -40,6 +40,17 @@ return {
     },
   },
 
+  -- sqls solo si Go está instalado. Va en una función para que la búsqueda en el PATH
+  -- (unos 12 ms) ocurra al cargar lspconfig y no en cada arranque.
+  {
+    "neovim/nvim-lspconfig",
+    opts = function(_, opts)
+      opts.servers = opts.servers or {}
+      opts.servers.sqls = opts.servers.sqls or {}
+      opts.servers.sqls.enabled = vim.fn.executable("go") == 1
+    end,
+  },
+
   -- LSP configuration for geospatial tools
   {
     "neovim/nvim-lspconfig",
@@ -47,8 +58,8 @@ return {
       servers = {
         -- SQL Language Server for spatial databases (using sqls from mason)
         -- sqls necesita Go para instalarse. La alternativa, sqlls, no arranca (2026-12)
+        -- Si Go está instalado se decide al cargar lspconfig (ver abajo), no al arrancar
         sqls = {
-          enabled = vim.fn.executable("go") == 1,
           filetypes = { "sql", "mysql", "pgsql" },
           settings = {
             sql = {

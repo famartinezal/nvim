@@ -25,25 +25,33 @@ function M.agregar_rtools()
     return
   end
   M._rtools_listo = true
-  -- make busca un compilador llamado cc; en Windows se llama gcc
-  if not vim.env.CC and vim.fn.executable("cc") == 0 and vim.fn.executable("gcc") == 1 then
+  -- make busca un compilador llamado cc; en Windows se llama gcc (en Windows no hay cc)
+  if not vim.env.CC then
     vim.env.CC = "gcc"
   end
-  if vim.fn.executable("make") == 1 then
-    return
-  end
+  -- Se mira la carpeta de Rtools directamente, sin buscar make en el PATH. Va al final,
+  -- así que un make que ya esté en el PATH sigue teniendo prioridad.
   local carpetas = vim.fn.glob("C:/rtools*/usr/bin", true, true)
   local ultima = carpetas[#carpetas]
-  if ultima then
-    vim.env.PATH = vim.env.PATH .. ";" .. ultima:gsub("/", string.char(92))
+  if not ultima then
+    return
+  end
+  local carpeta = (ultima:gsub("/", string.char(92)))
+  if not vim.env.PATH:lower():find(carpeta:lower(), 1, true) then
+    vim.env.PATH = vim.env.PATH .. ";" .. carpeta
   end
 end
 
--- En Windows, python3 es solo un acceso a la tienda de Microsoft
+-- En Windows, python3 es solo un acceso a la tienda de Microsoft.
+-- Se busca una sola vez por sesión: cada búsqueda en el PATH tarda unos 15 ms.
 function M.python()
+  if M._python then
+    return M._python
+  end
   for _, nombre in ipairs(M.es_windows and { "python" } or { "python3", "python" }) do
     local exe = vim.fn.exepath(nombre)
     if exe ~= "" then
+      M._python = exe
       return exe
     end
   end
