@@ -4,7 +4,16 @@ Configuración de Neovim basada en LazyVim, en español, para Windows 11 (tambi�
 
 ## Instalar en otra máquina
 
-Requisitos: Neovim 0.12 o más reciente y Git. `:checkhealth` muestra qué más falta.
+Requisitos: Neovim 0.12 o más reciente, Git y el CLI de tree-sitter, que compila los analizadores
+de sintaxis. Sin el de YAML, por ejemplo, las instrucciones de CodeCompanion no cargan.
+`:checkhealth` muestra qué más falta.
+
+```powershell
+winget install --id Neovim.Neovim -e
+winget install --id tree-sitter.tree-sitter-cli -e
+```
+
+Instala tree-sitter con winget, no con npm: npm deja un `tree-sitter.cmd` que Neovim no puede ejecutar.
 
 1. Si ya hay una configuración, guárdala aparte y clona esta (PowerShell 7):
 

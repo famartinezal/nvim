@@ -54,6 +54,8 @@ return {
       },
     },
     config = function(_, opts)
+      -- make de Rtools, por si se abrió un archivo de R antes de VeryLazy
+      require("config.rutas").agregar_rtools()
       -- Asegura que la ventana de salida de R siga el esquema de colores
       vim.g.rout_follow_colorscheme = true
       -- En Windows, R.nvim avisa que falta el analizador de R aunque esté instalado,

@@ -12,7 +12,12 @@ vim.g.loaded_node_provider = 0
 vim.g.loaded_perl_provider = 0
 vim.g.loaded_ruby_provider = 0
 
-require("config.rutas").agregar_rtools()
+-- Rtools (make y gcc) se busca después de abrir la pantalla: tarda unos 100 ms
+vim.api.nvim_create_autocmd("User", {
+  pattern = "VeryLazy",
+  once = true,
+  callback = function() require("config.rutas").agregar_rtools() end,
+})
 require("config.lazy")
 -- Load lightweight citations module (commands + keymaps)
 pcall(function() require("config.citations_simple").setup() end)

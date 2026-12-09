@@ -18,10 +18,13 @@ M.config = vim.fs.normalize(vim.fn.stdpath("config"))
 
 -- R.nvim necesita make, que viene con Rtools. Se agrega al final del PATH y solo
 -- dentro de Neovim, para no tapar otros programas.
+-- Cada vim.fn.executable() recorre todo el PATH (unos 60 ms en este equipo), así que no
+-- se llama al arrancar: corre en VeryLazy (init.lua) o al cargar R.nvim, y solo una vez.
 function M.agregar_rtools()
-  if not M.es_windows then
+  if not M.es_windows or M._rtools_listo then
     return
   end
+  M._rtools_listo = true
   -- make busca un compilador llamado cc; en Windows se llama gcc
   if not vim.env.CC and vim.fn.executable("cc") == 0 and vim.fn.executable("gcc") == 1 then
     vim.env.CC = "gcc"

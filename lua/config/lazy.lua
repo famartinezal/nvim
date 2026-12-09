@@ -50,6 +50,8 @@ require("lazy").setup({
   install = { colorscheme = { "kanagawa-wave", "tokyonight", "habamax", "catppuccin" } },
   -- Comprobación de actualizaciones en segundo plano
   checker = { enabled = false },
+  -- Ningún plugin necesita luarocks (todos funcionan sin él); así :checkhealth no lo marca
+  rocks = { enabled = false },
   performance = {
     cache = {
       enabled = true,
