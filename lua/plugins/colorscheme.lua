@@ -36,8 +36,16 @@ return {
       flavour = "frappe",
       transparent_background = false,
       term_colors = true,
+      -- Lista fija en vez de revisar todos los plugins en cada arranque (~70 ms).
+      -- Se suma a la de LazyVim; son las que la detección automática encontraba
+      -- y LazyVim no incluye. Si instalas un plugin con integración, agrégalo aquí.
+      auto_integrations = false,
       integrations = {
         render_markdown = true,
+        blink_cmp = { enabled = true, style = "bordered" },
+        dap = true,
+        dap_ui = true,
+        ufo = true,
       },
     },
   },

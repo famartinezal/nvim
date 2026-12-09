@@ -1,5 +1,23 @@
 -- lua/plugins/r.lua
 
+-- Carpeta bin\x64 de la versión de R más reciente en Program Files.
+-- Sin R_path, R.nvim consulta el registro de Windows con reg.exe hasta cuatro veces
+-- (unos 2 s) al abrir el primer archivo de R. Se recalcula en cada sesión, así que
+-- sigue funcionando al instalar una versión nueva de R.
+local function ruta_de_r()
+  if vim.fn.has("win32") == 0 then
+    return nil
+  end
+  local mejor, mejor_version
+  for _, dir in ipairs(vim.fn.glob("C:/Program Files/R/R-*/bin/x64", false, true)) do
+    local version = vim.version.parse(dir:match("R%-([%d%.]+)[/\\]bin") or "")
+    if version and (not mejor_version or vim.version.gt(version, mejor_version)) then
+      mejor, mejor_version = dir, version
+    end
+  end
+  return mejor
+end
+
 return {
   -- Configuración principal para el desarrollo en R
   {
@@ -49,6 +67,7 @@ return {
         end
         return avisar(msg, ...)
       end
+      opts.R_path = opts.R_path or ruta_de_r()
       require("r").setup(opts)
       -- Usa la UI de Neovim para abrir archivos (como PDFs) si no se especifica un visor
       require("r.pdf.generic").open = vim.ui.open

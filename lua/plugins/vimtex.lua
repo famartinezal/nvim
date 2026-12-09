@@ -36,8 +36,15 @@ return {
       vim.g.vimtex_view_method = sumatra and "general"
         or (vim.fn.executable("zathura") == 1 and "zathura" or "general")
       if sumatra then
+        -- VimTeX busca 'SumatraPDF' y luego 'mupdf' en el PATH al abrir cada .tex, aunque el
+        -- visor ya esté definido. Con la carpeta de Sumatra al inicio del PATH (solo dentro de
+        -- Neovim) esa búsqueda acierta enseguida y se evitan dos búsquedas fallidas (~60 ms).
+        local carpeta = vim.fs.dirname(sumatra)
+        if not vim.env.PATH:lower():find(carpeta:lower(), 1, true) then
+          vim.env.PATH = carpeta .. ";" .. vim.env.PATH
+        end
         -- Sumatra usa SyncTeX para saltar desde el cursor de Neovim al PDF.
-        vim.g.vimtex_view_general_viewer = vim.fn.executable("SumatraPDF") == 1 and "SumatraPDF" or sumatra
+        vim.g.vimtex_view_general_viewer = sumatra
         vim.g.vimtex_view_general_options = "-reuse-instance -forward-search @tex @line @pdf"
       end
       vim.g.vimtex_view_automatic = 1

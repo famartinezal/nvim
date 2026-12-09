@@ -1,20 +1,24 @@
 -- Usa SumatraPDF para abrir resultados PDF sin cambiar el visor de HTML/web.
 local M = {}
 
-function M.executable()
-  local candidatos = {
-    vim.fn.exepath("SumatraPDF.exe"),
-    vim.fn.exepath("SumatraPDF"),
-    vim.env.LOCALAPPDATA
-        and vim.fs.joinpath(vim.env.LOCALAPPDATA, "SumatraPDF", "SumatraPDF.exe")
-        or nil,
-  }
+-- false = ya se buscó y no está; nil = aún no se ha buscado.
+local encontrado
 
-  for _, ruta in ipairs(candidatos) do
-    if ruta and ruta ~= "" and vim.fn.executable(ruta) == 1 then
-      return ruta
-    end
+-- Primero la ruta de instalación habitual, que se comprueba al instante. Buscar en el
+-- PATH cuesta unos 30 ms por intento en este equipo, así que solo se hace si no está
+-- ahí, y el resultado se guarda para el resto de la sesión.
+function M.executable()
+  if encontrado ~= nil then
+    return encontrado or nil
   end
+  local fija = vim.env.LOCALAPPDATA and vim.fs.joinpath(vim.env.LOCALAPPDATA, "SumatraPDF", "SumatraPDF.exe")
+  if fija and vim.uv.fs_stat(fija) then
+    encontrado = fija
+  else
+    local en_path = vim.fn.exepath("SumatraPDF")
+    encontrado = en_path ~= "" and en_path or false
+  end
+  return encontrado or nil
 end
 
 function M.open(ruta)
