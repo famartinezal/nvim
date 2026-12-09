@@ -6,7 +6,6 @@ return {
   dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.nvim" },
   keys = {
     { "<leader>um", "<cmd>RenderMarkdown buf_toggle<cr>", ft = documents, desc = "Alternar formato del documento" },
-    { "<leader>uM", "<cmd>RenderMarkdown buf_toggle<cr>", ft = documents, desc = "Alternar lectura y fuente" },
   },
   opts = function(_, opts)
     opts.file_types = vim.fn.uniq(vim.fn.sort(vim.list_extend(vim.deepcopy(opts.file_types or {}), documents)))

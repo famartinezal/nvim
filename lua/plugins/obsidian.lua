@@ -85,7 +85,8 @@ return {
     -- Solo añadimos keymaps que NO registra el plugin por defecto.
     -- El plugin ya configura: <CR>=smart_action, gf via includeexpr, ]o/[o=nav_link.
     callbacks = {
-      enter_note = function(_, note)
+      -- Desde la versión actual, obsidian.nvim pasa solo la nota (antes también el cliente)
+      enter_note = function(note)
         if not note or not note.bufnr then
           return
         end

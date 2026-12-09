@@ -20,35 +20,49 @@ return {
       end
 
       -- Setup syntax highlighting for different file types
+      -- matchadd pertenece a la ventana y se acumulaba cada vez que corría FileType
+      -- (por ejemplo, al recargar con :e). Se borran primero las coincidencias anteriores.
+      local function limpiar_resaltado()
+        for _, id in ipairs(vim.w.resaltado_citas or {}) do
+          pcall(vim.fn.matchdelete, id)
+        end
+        vim.w.resaltado_citas = {}
+      end
+      local function agregar(grupo, patron)
+        local ids = vim.w.resaltado_citas or {}
+        ids[#ids + 1] = vim.fn.matchadd(grupo, patron)
+        vim.w.resaltado_citas = ids
+      end
+
       local function setup_syntax_highlighting()
         -- LaTeX syntax enhancements
         vim.api.nvim_create_autocmd("FileType", {
           pattern = { "tex", "latex" },
           callback = function()
-            local buf = vim.api.nvim_get_current_buf()
+            limpiar_resaltado()
 
             -- Citation commands: \cite{key}, \citep{key}, \citet{key}, etc.
-            vim.fn.matchadd(
+            agregar(
               "CitationCommand",
               "\\\\\\(cite\\|citep\\|citet\\|citealt\\|citealp\\|citeauthor\\|citeyear\\|shortcite\\)"
             )
-            vim.fn.matchadd("CitationBracket", "{\\|}")
-            vim.fn.matchadd("CitationKey", "\\\\cite[pt]\\?{\\zs[^}]\\+\\ze}")
+            agregar("CitationBracket", "{\\|}")
+            agregar("CitationKey", "\\\\cite[pt]\\?{\\zs[^}]\\+\\ze}")
 
             -- Reference commands: \ref{}, \autoref{}, \cref{}, \eqref{}
-            vim.fn.matchadd("CitationCommand", "\\\\\\(ref\\|autoref\\|cref\\|Cref\\|eqref\\|pageref\\)")
-            vim.fn.matchadd(
+            agregar("CitationCommand", "\\\\\\(ref\\|autoref\\|cref\\|Cref\\|eqref\\|pageref\\)")
+            agregar(
               "CrossReference",
               "\\\\\\(ref\\|autoref\\|cref\\|Cref\\|eqref\\|pageref\\){\\zs[^}]\\+\\ze}"
             )
 
             -- Label commands: \label{}
-            vim.fn.matchadd("CitationCommand", "\\\\label")
-            vim.fn.matchadd("ReferenceLabel", "\\\\label{\\zs[^}]\\+\\ze}")
+            agregar("CitationCommand", "\\\\label")
+            agregar("ReferenceLabel", "\\\\label{\\zs[^}]\\+\\ze}")
 
             -- Special LaTeX citation packages
-            vim.fn.matchadd("CitationCommand", "\\\\\\(textcite\\|parencite\\|footcite\\|fullcite\\|nocite\\)")
-            vim.fn.matchadd(
+            agregar("CitationCommand", "\\\\\\(textcite\\|parencite\\|footcite\\|fullcite\\|nocite\\)")
+            agregar(
               "CitationKey",
               "\\\\\\(textcite\\|parencite\\|footcite\\|fullcite\\|nocite\\){\\zs[^}]\\+\\ze}"
             )
@@ -59,21 +73,21 @@ return {
         vim.api.nvim_create_autocmd("FileType", {
           pattern = { "markdown", "quarto", "rmd" },
           callback = function()
-            local buf = vim.api.nvim_get_current_buf()
+            limpiar_resaltado()
 
             -- Citations: [@key], [@key1; @key2]
-            vim.fn.matchadd("CitationBracket", "\\[\\|\\]")
-            vim.fn.matchadd("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze[\\];]")
-            vim.fn.matchadd("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze\\]")
+            agregar("CitationBracket", "\\[\\|\\]")
+            agregar("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze[\\];]")
+            agregar("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze\\]")
 
             -- Cross-references: @fig-, @tbl-, @eq-, @sec-
-            vim.fn.matchadd("CrossReference", "@\\(fig\\|tbl\\|eq\\|sec\\|lst\\)-[a-zA-Z0-9_-]\\+")
+            agregar("CrossReference", "@\\(fig\\|tbl\\|eq\\|sec\\|lst\\)-[a-zA-Z0-9_-]\\+")
 
             -- Quarto-specific citations
-            vim.fn.matchadd("CitationKey", "@[a-zA-Z0-9_-]\\+\\ze[^a-zA-Z0-9_-]")
+            agregar("CitationKey", "@[a-zA-Z0-9_-]\\+\\ze[^a-zA-Z0-9_-]")
 
             -- Reference links: [text](#label)
-            vim.fn.matchadd("ReferenceLabel", "(#[a-zA-Z0-9_-]\\+)")
+            agregar("ReferenceLabel", "(#[a-zA-Z0-9_-]\\+)")
           end,
         })
 
@@ -81,26 +95,26 @@ return {
         vim.api.nvim_create_autocmd("FileType", {
           pattern = { "typst" },
           callback = function()
-            local buf = vim.api.nvim_get_current_buf()
+            limpiar_resaltado()
 
             -- Citations: #cite("key"), #cite(label("key"))
-            vim.fn.matchadd("CitationCommand", "#cite")
-            vim.fn.matchadd("CitationBracket", "(\\|)")
-            vim.fn.matchadd("CitationKey", '#cite(\\s*"\\zs[^"]\\+\\ze"')
-            vim.fn.matchadd("CitationKey", '#cite(\\s*label(\\s*"\\zs[^"]\\+\\ze"')
+            agregar("CitationCommand", "#cite")
+            agregar("CitationBracket", "(\\|)")
+            agregar("CitationKey", '#cite(\\s*"\\zs[^"]\\+\\ze"')
+            agregar("CitationKey", '#cite(\\s*label(\\s*"\\zs[^"]\\+\\ze"')
 
             -- References: #ref(), @label
-            vim.fn.matchadd("CitationCommand", "#ref")
-            vim.fn.matchadd("CrossReference", "#ref(\\s*<\\zs[^>]\\+\\ze>")
-            vim.fn.matchadd("CrossReference", "@[a-zA-Z0-9_-]\\+")
+            agregar("CitationCommand", "#ref")
+            agregar("CrossReference", "#ref(\\s*<\\zs[^>]\\+\\ze>")
+            agregar("CrossReference", "@[a-zA-Z0-9_-]\\+")
 
             -- Labels: #label()
-            vim.fn.matchadd("CitationCommand", "#label")
-            vim.fn.matchadd("ReferenceLabel", '#label(\\s*"\\zs[^"]\\+\\ze"')
-            vim.fn.matchadd("ReferenceLabel", "#label(\\s*<\\zs[^>]\\+\\ze>")
+            agregar("CitationCommand", "#label")
+            agregar("ReferenceLabel", '#label(\\s*"\\zs[^"]\\+\\ze"')
+            agregar("ReferenceLabel", "#label(\\s*<\\zs[^>]\\+\\ze>")
 
             -- Bibliography: #bibliography()
-            vim.fn.matchadd("CitationCommand", "#bibliography")
+            agregar("CitationCommand", "#bibliography")
           end,
         })
       end

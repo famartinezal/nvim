@@ -59,13 +59,6 @@ return {
       -- Development tools
       { "<leader>d", group = "🐛 Depuración" },
       { "<leader>py", group = "🐍 Python" },
-      { "<leader>v", group = "👁️ View/LSP (Markdown)" },
-      -- Marksman LSP enhancements (in Obsidian vault)
-      { "<leader>vn", desc = "📝 Recorrer archivos Markdown" },
-      { "<leader>vN", desc = "🔍 Buscar en el contenido Markdown" },
-      { "<leader>vr", desc = "🔗 Buscar referencias" },
-      { "<leader>vs", desc = "🔍 Workspace Symbols (Snacks)" },
-      { "<leader>vS", desc = "📑 Document Symbols (Snacks)" },
       { "<leader>o", group = "📓 Obsidian" },
       { "<leader>q", group = "📄 Documentos y Quickfix · F7 vista previa · F8 compilar documento o ejecutar cuaderno" },
       { "<leader>qx", desc = "Formatear código" },
