@@ -13,13 +13,6 @@ return {
     { "<leader>e", "<CMD>Oil --float<CR>", desc = "Abrir explorador de archivos (flotante)" },
   },
 
-  -- Also load when opening directories
-  init = function()
-    if vim.fn.isdirectory(vim.fn.expand("%")) == 1 then
-      require("lazy").load({ plugins = { "oil.nvim" } })
-    end
-  end,
-
   opts = {
     -- ── Core behavior ────────────────────────────────────────────────────
     -- Oil will take over directory buffers (e.g. `vim .` or `:e src/`)

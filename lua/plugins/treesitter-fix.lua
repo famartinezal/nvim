@@ -13,17 +13,4 @@ return {
       end,
     },
   },
-
-  -- Ensure treesitter is properly configured
-  {
-    "nvim-treesitter/nvim-treesitter",
-    opts = {
-      -- Suppress query errors
-      query_linter = {
-        enable = true,
-        use_virtual_text = false,  -- Don't show inline errors
-        lint_events = { "BufWrite", "CursorHold" },
-      },
-    },
-  },
 }

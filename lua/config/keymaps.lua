@@ -75,14 +75,7 @@ local selected_text = table.concat(lines, "\n")
   return vim.fn.escape(selected_text, "\\.*[]^$()+?{}")
 end
 
---------------------------------------------------------------------------------
--- Citations: Keymaps (created here to ensure visibility and avoid lazy timing)
---------------------------------------------------------------------------------
-local function safe_call(fn)
-  if type(fn) == "function" then pcall(fn) end
-end
-
--- Citations keymaps moved to buffer-local autocmds
+-- Los atajos de citas están en config/citations_simple.lua (locales a cada búfer)
 
 -- Citations: buffer-local keymaps are defined in config.citations_simple
 -- No global citation keymaps - they are handled per filetype for proper isolation

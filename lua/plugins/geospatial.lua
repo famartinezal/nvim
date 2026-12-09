@@ -1,3 +1,30 @@
+-- Tipos de archivo geoespaciales y de configuración. Antes colgaban del `config` de
+-- plenary.nvim y solo se aplicaban cuando algún plugin cargaba plenary.
+vim.filetype.add({
+  extension = {
+    geojson = "json",
+    topojson = "json",
+    kml = "xml",
+    gpx = "xml",
+    shp = "text", -- Shapefile (binario, pero útil para una vista básica)
+    env = "sh",
+  },
+  filename = {
+    [".env"] = "sh",
+    [".env.local"] = "sh",
+    [".env.development"] = "sh",
+    [".env.production"] = "sh",
+    ["docker-compose.yml"] = "yaml",
+    ["docker-compose.yaml"] = "yaml",
+    ["Dockerfile"] = "dockerfile",
+  },
+  pattern = {
+    [".*%.conda%.ya?ml$"] = "yaml",
+    ["environment%.ya?ml$"] = "yaml",
+    ["[Dd]ockerfile.*"] = "dockerfile",
+  },
+})
+
 return {
   -- Treesitter support for geospatial workflows
   {
@@ -30,11 +57,8 @@ return {
           },
         },
         
-        -- TOML Language Server for Python project files
-        taplo = {
-          filetypes = { "toml" },
-        },
-        
+        -- taplo (TOML) lo configura el extra lang.toml de LazyVim
+
         -- YAML Language Server for config files
         yamlls = {
           filetypes = { "yaml", "yml" },
@@ -60,39 +84,4 @@ return {
     },
   },
 
-  -- Enhanced file type detection using native vim.filetype.add (avoiding conflicts)
-  {
-    "nvim-lua/plenary.nvim", -- Placeholder to ensure this section loads
-    config = function()
-      -- Use native Neovim filetype detection to avoid conflicts
-      vim.filetype.add({
-        extension = {
-          -- Geospatial file formats
-          geojson = "json",
-          topojson = "json",
-          kml = "xml",
-          gpx = "xml",
-          shp = "text", -- Shapefile (binary, but useful for basic viewing)
-          -- Configuration files
-          env = "sh",
-        },
-        filename = {
-          [".env"] = "sh",
-          [".env.local"] = "sh", 
-          [".env.development"] = "sh",
-          [".env.production"] = "sh",
-          ["docker-compose.yml"] = "yaml",
-          ["docker-compose.yaml"] = "yaml",
-          ["Dockerfile"] = "dockerfile",
-        },
-        pattern = {
-          -- Conda environment files
-          [".*%.conda%.ya?ml$"] = "yaml",
-          ["environment%.ya?ml$"] = "yaml",
-          -- Docker files
-          ["[Dd]ockerfile.*"] = "dockerfile",
-        },
-      })
-    end,
-  },
 }

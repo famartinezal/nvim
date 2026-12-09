@@ -10,13 +10,8 @@
 -- vim.opt.columns y vim.opt.lines se dejan sin tocar
 -- para que nvim los detecte automáticamente del terminal
 
--- Actualizar el tamaño de la ventana al redimensionar la terminal
-vim.api.nvim_create_autocmd({ "VimResized" }, {
-  group = vim.api.nvim_create_augroup("resize_splits", { clear = true }),
-  callback = function()
-    vim.cmd("tabdo wincmd =")
-  end,
-})
+-- Igualar las ventanas al redimensionar la terminal lo hace LazyVim (lazyvim_resize_splits),
+-- que además vuelve a la pestaña en la que estabas.
 
 -- ===================================================================
 -- FIX 2: Wildmenu con popup flotante para cmdline

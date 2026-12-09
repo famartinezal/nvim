@@ -1,21 +1,10 @@
 -- Comprehensive Typst language support: syntax, LSP, formatting, snippets, and preview
 
 return {
-  -- Syntax highlighting and filetype detection
+  -- Resaltado de sintaxis (Neovim ya reconoce .typ como typst)
   {
     "kaarmu/typst.vim",
     ft = { "typst" },
-    config = function()
-      -- Enhanced filetype detection for .typ files
-      vim.filetype.add({
-        extension = {
-          typ = "typst",
-        },
-        pattern = {
-          [".*%.typ$"] = "typst",
-        },
-      })
-    end,
   },
 
   -- Treesitter support for better syntax highlighting

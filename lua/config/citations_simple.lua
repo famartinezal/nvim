@@ -83,10 +83,6 @@ function M.setup()
   pcall(vim.api.nvim_create_user_command, "InsertCitation", insert_citation, {})
   pcall(vim.api.nvim_create_user_command, "OpenBibliography", open_bibliography, {})
 
-  -- Globals for direct calls if needed
-  _G.InsertCitation = insert_citation
-  _G.OpenBibliography = open_bibliography
-
   -- Buffer-local keymaps by filetype with proper isolation
   local grp = vim.api.nvim_create_augroup("CitationsKeymaps", { clear = true })
 

@@ -36,7 +36,6 @@ return {
         end
         return wins
       end
-      local function count_floats() return #list_float_wins() end
       local function diff_new_float(before)
         -- return the first win id in 'after' not present in 'before'
         local before_set = {}
@@ -1151,18 +1150,12 @@ return {
         end, 120)
       end
 
-      -- Mappings K / gK (simple)
-      -- Mapear K al proveedor LSP directo, como se solicitó
-      vim.keymap.set("n", "K", function() require("hover").hover() end, { desc = "Hover (LSP)", silent = true, noremap = true, nowait = true })
+      -- K usa composite_hover: global (VeryLazy) y por búfer (BufEnter, FileType y
+      -- LspAttach), para que no lo pise el K que LazyVim pone al conectar el LSP.
       vim.keymap.set("n", "gK", function()
         local H = require('hover')
         if type(H.enter) == 'function' then H.enter() elseif type(H.hover_select) == 'function' then H.hover_select() else composite_hover() end
       end, { desc = "Hover (select provider)", silent = true, noremap = true, nowait = true })
-      -- Direct man page for word under cursor
-      vim.keymap.set('n', '<leader>vM', function()
-        local w = vim.fn.expand('<cword>')
-        if w and w ~= '' then pcall(vim.cmd, 'Man ' .. w) end
-      end, { desc = 'Open man page (cword)', silent = true, noremap = true })
       -- Keep keywordprg from hijacking K; enforce per-buffer mapping
       local grp = vim.api.nvim_create_augroup("HoverNvim", { clear = true })
       vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, {
@@ -1193,41 +1186,6 @@ return {
       })
     end,
   },
-  {
-    "R-nvim/R.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts = opts or {}
-      opts.hook = opts.hook or {}
-      local original = opts.hook.on_filetype
-      opts.hook.on_filetype = function()
-        if original then pcall(original) end
-        -- Ensure K maps to hover.nvim in R buffers and avoid :help hijack
-        vim.bo.keywordprg = ""
-        vim.keymap.set("n", "K", function()
-          local before = (function()
-            local n = 0
-            for _, w in ipairs(vim.api.nvim_list_wins()) do
-              local c = vim.api.nvim_win_get_config(w)
-              if c and c.relative and c.relative ~= "" then n = n + 1 end
-            end
-            return n
-          end)()
-          require("hover").hover()
-          vim.defer_fn(function()
-            local after = (function()
-              local n = 0
-              for _, w in ipairs(vim.api.nvim_list_wins()) do
-                local c = vim.api.nvim_win_get_config(w)
-                if c and c.relative and c.relative ~= "" then n = n + 1 end
-              end
-              return n
-            end)()
-            if after <= before then _G.enhanced_hover_fallback() end
-          end, 300)
-        end, { buffer = true, silent = true, noremap = true, nowait = true, desc = "Hover (R)" })
-      end
-      return opts
-    end,
-  },
+  -- En R, el K por búfer de BufEnter (arriba) ya reemplazaba al que ponía aquí el hook
+  -- de R.nvim, así que ese bloque se quitó.
 }

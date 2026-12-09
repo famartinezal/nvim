@@ -7,9 +7,12 @@ vim.g.maplocalleader = ","
 
 -- Ningún plugin usa Python por dentro; sin esto, abrir un .py tarda más de un segundo extra
 vim.g.loaded_python3_provider = 0
+-- Ningún plugin usa los servicios remotos de Node, Perl o Ruby
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
 
 require("config.rutas").agregar_rtools()
-require("config.nodejs").setup()
 require("config.lazy")
 -- Load lightweight citations module (commands + keymaps)
 pcall(function() require("config.citations_simple").setup() end)

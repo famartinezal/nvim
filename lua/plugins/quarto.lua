@@ -20,18 +20,8 @@ return {
         "lua",
         "latex",
       })
-
-      -- Configure highlighting for embedded languages
-      opts.highlight = opts.highlight or {}
-      opts.highlight.enable = true
-      opts.highlight.additional_vim_regex_highlighting = { "r", "python", "markdown", "javascript" }
-      -- Force enable highlighting even for large files
-      opts.highlight.disable = function(lang, buf)
-        return false -- Never disable highlighting
-      end
-      -- Use tree-sitter for better syntax highlighting
-      opts.highlight.use_languagetree = true
-
+      -- El resaltado lo activa LazyVim por tipo de archivo; las opciones de la rama
+      -- antigua de nvim-treesitter (additional_vim_regex_highlighting, etc.) no tenían efecto.
       return opts
     end,
   },

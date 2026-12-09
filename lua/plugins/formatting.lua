@@ -67,9 +67,7 @@ return {
       csv = { "prettierd", stop_after_first = true },
       tsv = { "prettierd", stop_after_first = true },
 
-      -- Quarto y notebooks
-      quarto = { "prettierd" },
-      qmd = { "prettierd" },
+      -- Quarto no se formatea: prettierd lo excluye en su condición (abajo)
 
       -- Configuraciones y deployment
       dockerfile = { "prettierd", stop_after_first = true },
@@ -77,18 +75,6 @@ return {
     },
 
     formatters = {
-      -- Prettier con configuración optimizada
-      prettier = {
-        options = { ext_parsers = {} },
-        filetypes = {
-          "javascript", "typescript", "javascriptreact", "typescriptreact",
-          "json", "jsonc", "yaml", "yml", "css", "scss", "sass", "less", "html",
-          "markdown",
-        },
-        condition = function(ctx)
-          return not vim.tbl_contains({ "qmd", "quarto" }, ctx.filetype)
-        end,
-      },
       prettierd = {
         options = { ext_parsers = {} },
         timeout = 15000,

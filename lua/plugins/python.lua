@@ -1,26 +1,7 @@
 local python_path = require("config.rutas").python()
 
+-- Los analizadores python, markdown y yaml ya los instala LazyVim.
 return {
-  {
-    "linux-cultist/venv-selector.nvim",
-    enabled = false,
-  },
-
-  {
-    "nvim-treesitter/nvim-treesitter",
-    opts = function(_, opts)
-      opts = opts or {}
-      opts.ensure_installed = opts.ensure_installed or {}
-      local wanted = { "python", "markdown", "markdown_inline", "yaml" }
-      for _, lang in ipairs(wanted) do
-        if not vim.tbl_contains(opts.ensure_installed, lang) then
-          table.insert(opts.ensure_installed, lang)
-        end
-      end
-      return opts
-    end,
-  },
-
   {
     "neovim/nvim-lspconfig",
     opts = function(_, opts)

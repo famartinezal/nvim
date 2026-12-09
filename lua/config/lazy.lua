@@ -34,8 +34,7 @@ require("lazy").setup({
     -- Lenguajes
     { import = "lazyvim.plugins.extras.lang.json" },
     { import = "lazyvim.plugins.extras.lang.toml" },
-    -- Coding
-    { import = "lazyvim.plugins.extras.coding.mini-surround" },
+    -- mini-surround y los demás extras activos están en lazyvim.json
     -- Utilidades
     -- IA
     -- Tus plugins/overrides

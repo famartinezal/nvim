@@ -54,9 +54,8 @@ return {
             vim.keymap.set("n", "<leader>vd", vim.diagnostic.open_float, 
               vim.tbl_extend("force", opts, { desc = "📋 Show diagnostics" }))
             
-            vim.keymap.set("n", "<leader>vD", vim.diagnostic.setloclist, 
-              vim.tbl_extend("force", opts, { desc = "📋 List all diagnostics" }))
-            
+            -- <leader>vD es "ir a la declaración" (más abajo); antes también se asignaba
+            -- aquí a la lista de diagnósticos, pero esa asignación se perdía.
             vim.keymap.set("n", "<leader>ve", vim.diagnostic.goto_next, 
               vim.tbl_extend("force", opts, { desc = "⏭️ Next diagnostic" }))
             
