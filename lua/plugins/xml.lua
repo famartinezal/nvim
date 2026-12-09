@@ -18,11 +18,6 @@ return {
                   enabled = "always",
                 },
               },
-              -- XML catalog support for schema validation
-              catalogs = {
-                "/etc/xml/catalog",
-                "~/.config/xml/catalog.xml",
-              },
               -- Format settings
               format = {
                 enabled = true,
@@ -83,6 +78,20 @@ return {
 
           -- Enable syntax highlighting for embedded content
           vim.g.xml_syntax_folding = 1
+
+          -- Atajos XML solo en este búfer (antes eran un `config` de which-key que
+          -- reemplazaba la configuración de which-key de LazyVim).
+          local map = function(lhs, rhs, desc)
+            vim.keymap.set("n", lhs, rhs, { buffer = true, desc = desc })
+          end
+          require("which-key").add({ { "<leader>X", group = "XML Tools", buffer = 0 } })
+          map("<leader>Xf", function() vim.lsp.buf.format() end, "Format XML")
+          map("<leader>Xv", function() vim.lsp.buf.code_action() end, "XML Validation")
+          map("<leader>Xt", "<cmd>XMLTidy<cr>", "Tidy XML")
+          map("<leader>Xm", "<cmd>XMLMinify<cr>", "Minify XML")
+          map("<leader>Xp", "<cmd>XMLPretty<cr>", "Pretty Print XML")
+          map("<leader>Xs", "<cmd>XMLStructure<cr>", "Show XML Structure")
+          map("<leader>XV", "<cmd>XMLValidate<cr>", "Validate XML File")
         end,
       })
     end,
@@ -94,50 +103,11 @@ return {
   {
     "nvim-treesitter/nvim-treesitter",
     opts = {
+      -- Resaltado y sangría los activa LazyVim para cada tipo de archivo
       ensure_installed = {
         "xml",
         "dtd",
         "html", -- Often used with XML
-      },
-      highlight = {
-        enable = true,
-        additional_vim_regex_highlighting = { "xml" },
-      },
-      indent = {
-        enable = true,
-      },
-      -- XML-specific text objects
-      textobjects = {
-        select = {
-          enable = true,
-          lookahead = true,
-          keymaps = {
-            ["at"] = "@tag.outer",
-            ["it"] = "@tag.inner",
-            ["aa"] = "@attribute.outer",
-            ["ia"] = "@attribute.inner",
-          },
-        },
-        move = {
-          enable = true,
-          set_jumps = true,
-          goto_next_start = {
-            ["]t"] = "@tag.outer",
-            ["]a"] = "@attribute.outer",
-          },
-          goto_next_end = {
-            ["]T"] = "@tag.outer",
-            ["]A"] = "@attribute.outer",
-          },
-          goto_previous_start = {
-            ["[t"] = "@tag.outer",
-            ["[a"] = "@attribute.outer",
-          },
-          goto_previous_end = {
-            ["[T"] = "@tag.outer",
-            ["[A"] = "@attribute.outer",
-          },
-        },
       },
     },
   },
@@ -148,35 +118,6 @@ return {
     ft = { "xml", "html", "xhtml", "xsd", "xsl", "xslt" },
     config = function()
       vim.g.MatchTagAlwaysOn = 1
-    end,
-  },
-
-  -- Better XML folding
-  {
-    "tmhedberg/SimpylFold",
-    ft = { "xml", "xsd", "xsl", "xslt" },
-    config = function()
-      vim.g.SimpylFold_docstring_preview = 1
-      vim.g.SimpylFold_fold_docstring = 0
-    end,
-  },
-
-  -- XML-specific keymaps and commands
-  {
-    "folke/which-key.nvim",
-    ft = { "xml", "xsd", "xsl", "xslt", "wsdl" },
-    config = function()
-      local wk = require("which-key")
-      wk.add({
-        { "<leader>X", group = "XML Tools", mode = "n" },
-        { "<leader>Xf", "<cmd>lua vim.lsp.buf.format()<cr>", desc = "Format XML", mode = "n" },
-        { "<leader>Xv", "<cmd>lua vim.lsp.buf.code_action()<cr>", desc = "XML Validation", mode = "n" },
-        { "<leader>Xt", "<cmd>XMLTidy<cr>", desc = "Tidy XML", mode = "n" },
-        { "<leader>Xm", "<cmd>XMLMinify<cr>", desc = "Minify XML", mode = "n" },
-        { "<leader>Xp", "<cmd>XMLPretty<cr>", desc = "Pretty Print XML", mode = "n" },
-        { "<leader>Xs", "<cmd>XMLStructure<cr>", desc = "Show XML Structure", mode = "n" },
-        { "<leader>XV", "<cmd>XMLValidate<cr>", desc = "Validate XML File", mode = "n" },
-      })
     end,
   },
 

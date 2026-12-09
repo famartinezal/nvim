@@ -70,14 +70,12 @@ local function show_yank_history(paste_before)
   end)
 end
 
-return {
-  -- No external plugin needed, just keymaps and autocmds
-  {
-    "folke/which-key.nvim", -- Use existing plugin as dependency anchor
-    optional = true,
-    
-    config = function()
-      require("config.which_key_es").setup()
+-- No es un plugin: se registra al terminar el arranque (VeryLazy). Antes colgaba de
+-- un `config` de which-key, que reemplazaba la configuración de which-key de LazyVim.
+vim.api.nvim_create_autocmd("User", {
+  pattern = "VeryLazy",
+  once = true,
+  callback = function()
       -- Set up autocmd to track yanks
       vim.api.nvim_create_augroup("CustomYankHistory", { clear = true })
       
@@ -116,6 +114,7 @@ return {
       vim.keymap.set("n", "<leader>yh", function()
         vim.notify("📋 Elementos en el historial de copiado: " .. #yank_history, vim.log.levels.INFO)
       end, { desc = "📋 Mostrar cantidad de elementos copiados" })
-    end,
-  },
-}
+  end,
+})
+
+return {}

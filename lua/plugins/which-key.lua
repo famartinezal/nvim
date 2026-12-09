@@ -4,27 +4,17 @@ return {
   -- Plugin: which-key.nvim
   -- URL: https://github.com/folke/which-key.nvim
   -- Description: A Neovim plugin that displays a popup with possible keybindings of the command you started typing.
+  -- Evento, timeoutlen (300 ms) y <leader>? ya los pone LazyVim.
   "folke/which-key.nvim",
 
-  event = "VeryLazy", -- Load this plugin on the 'VeryLazy' event
+  -- LazyVim usa el estilo "helix"; se conserva el clásico de siempre.
+  opts = { preset = "classic" },
 
-  init = function()
-    -- Set the timeout for key sequences
-    vim.o.timeout = true
-    vim.o.timeoutlen = 300 -- Set the timeout length to 300 milliseconds
-  end,
-
-  keys = {
-    {
-      -- Keybinding to show which-key popup
-      "<leader>?",
-      function()
-        require("which-key").show({ global = false }) -- Show the which-key popup for local keybindings
-      end,
-    },
-  },
-
-  config = function()
+  -- Este debe ser el único `config` de which-key en toda la configuración: lazy.nvim
+  -- usa solo el último que encuentra, y si falta wk.setup(opts) se pierden los
+  -- grupos y las opciones de LazyVim.
+  config = function(_, opts)
+    require("which-key").setup(opts)
     require("config.which_key_es").setup()
     local wk = require("which-key")
     -- Register optimized groups (clean descriptions, consistent icons)
@@ -66,7 +56,6 @@ return {
       -- Development tools
       { "<leader>d", group = "🐛 Depuración" },
       { "<leader>py", group = "🐍 Python" },
-      { "<leader>j", group = "🔬 Julia" },
       { "<leader>v", group = "👁️ View/LSP (Markdown)" },
       -- Marksman LSP enhancements (in Obsidian vault)
       { "<leader>vn", desc = "📝 Navigate Markdown Files" },

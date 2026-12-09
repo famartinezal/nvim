@@ -19,14 +19,13 @@ local function ruta_de_r()
 end
 
 return {
-  -- Configuración principal para el desarrollo en R
+  -- Ajustes sobre el extra lang.r de LazyVim (que ya pone R_args, el analizador y neotest)
   {
     "R-nvim/R.nvim",
     lazy = true,
     ft = { "r", "rmd", "rnoweb", "rhelp", "rdoc" }, -- Solo cargar para archivos de R
     opts = {
-      -- Argumentos para iniciar la consola de R
-      R_args = { "--quiet", "--no-save" },
+      -- Este hook reemplaza el del extra: sin los atajos <Enter> y con K sin :Man
       hook = {
         on_filetype = function()
           -- Clear keywordprg to prevent :Man command errors with K key
@@ -74,72 +73,9 @@ return {
     end,
   },
 
-  -- Configuración mejorada de Treesitter para R
-  {
-    "nvim-treesitter/nvim-treesitter",
-    opts = function(_, opts)
-      -- Asegurar que los parsers de R están instalados
-      opts.ensure_installed = opts.ensure_installed or {}
-      vim.list_extend(opts.ensure_installed, { "r", "rnoweb" })
-      
-      -- Configuración específica para highlighting
-      opts.highlight = opts.highlight or {}
-      opts.highlight.enable = true
-      -- Habilitar vim regex highlighting para R como backup
-      opts.highlight.additional_vim_regex_highlighting = { "r" }
-      
-      -- Configurar que no se deshabilite para ningún lenguaje
-      opts.highlight.disable = function(lang, buf)
-        return false
-      end
-      
-      -- Habilitar indentación con treesitter para R
-      opts.indent = opts.indent or {}
-      opts.indent.enable = true
-      
-      -- Habilitar folding para R
-      opts.fold = opts.fold or {}
-      opts.fold.enable = true
-      
-      return opts
-    end,
-    config = function(_, opts)
-      local ok, ts = pcall(require, "nvim-treesitter")
-      if not ok then
-        local legacy_ok, legacy_ts = pcall(require, "nvim-treesitter.configs")
-        if not legacy_ok then
-          vim.notify(
-            "nvim-treesitter no está disponible: omitiendo configuración específica de R",
-            vim.log.levels.WARN
-          )
-          return
-        end
-        ts = legacy_ts
-      end
-
-      if ts.setup then
-        ts.setup(opts)
-      end
-
-      -- Forzar instalación de parser R si no está presente
-      vim.defer_fn(function()
-        local has_r = false
-
-        local parsers_ok, parsers = pcall(require, "nvim-treesitter.parsers")
-        if parsers_ok and type(parsers.has_parser) == "function" then
-          has_r = parsers.has_parser("r")
-        end
-
-        if not has_r and ts and type(ts.get_installed) == "function" then
-          has_r = vim.tbl_contains(ts.get_installed("parsers") or {}, "r")
-        end
-
-        if not has_r then
-          vim.cmd("TSInstall r")
-        end
-      end, 1000)
-    end,
-  },
+  -- Los analizadores r y rnoweb los instala el extra lang.r de LazyVim. Aquí no se
+  -- define config para nvim-treesitter: reemplazaría el de LazyVim, que es el que
+  -- activa resaltado, sangría y plegado en cada tipo de archivo.
 
   -- Configuración del servidor de lenguaje (LSP) para R
   {
@@ -154,20 +90,6 @@ return {
           -- Lógica para detectar la raíz de un proyecto de R
           root_markers = { "DESCRIPTION", "NAMESPACE", ".Rbuildignore", ".git" },
         },
-      },
-    },
-  },
-
-  -- Integración con Neotest para ejecutar tests de testthat
-  {
-    "nvim-neotest/neotest",
-    optional = true,
-    dependencies = {
-      "shunsambongi/neotest-testthat",
-    },
-    opts = {
-      adapters = {
-        ["neotest-testthat"] = {},
       },
     },
   },
