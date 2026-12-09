@@ -48,7 +48,7 @@ vim.o.foldlevelstart = 99
 -- AUTO-RELOAD CONFIGURATION - No confirmation prompts
 -- ===================================================================
 
--- Deshabilitar TODOS los prompts de recarga para OpenCode
+-- Sin archivos de respaldo ni avisos de recarga
 vim.opt.backup = false
 vim.opt.writebackup = false
 

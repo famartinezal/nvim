@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Read(//home/famartinezal/Dropbox/Notes2025/**)"
-    ],
-    "deny": [],
-    "ask": []
-  }
-}

@@ -20,9 +20,9 @@ vim.keymap.set("n", "<leader>on", "<cmd>Obsidian new<CR>", { desc = "Obsidian: C
 vim.keymap.set("n", "<leader>os", "<cmd>Obsidian search<CR>", { desc = "Obsidian: Buscar en la bóveda" })
 vim.keymap.set("n", "<leader>oq", "<cmd>Obsidian quick_switch<CR>", { desc = "Obsidian: Abrir nota rápidamente" })
 
--- Disable Alt+j/k in insert and normal modes (conflicts with tmux/terminal)
-vim.keymap.set({ "i", "n" }, "<A-j>", "<Nop>", { desc = "Disabled (conflicts with tmux)" })
-vim.keymap.set({ "i", "n" }, "<A-k>", "<Nop>", { desc = "Disabled (conflicts with tmux)" })
+-- Alt+j/k desactivados en inserción y normal (LazyVim los usa para mover líneas)
+vim.keymap.set({ "i", "n" }, "<A-j>", "<Nop>", { desc = "Desactivado" })
+vim.keymap.set({ "i", "n" }, "<A-k>", "<Nop>", { desc = "Desactivado" })
 
 -- Custom save function
 function SaveFile()

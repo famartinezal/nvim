@@ -2,3 +2,14 @@
 
 # Caché de Python
 __pycache__/
+
+# Salidas de LaTeX, Typst y Quarto
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+/test_citations.pdf
+*_files/
+!/test_files/
+.quarto/
