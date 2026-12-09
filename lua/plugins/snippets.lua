@@ -1,6 +1,6 @@
 return {
   {
-    "L3MON4D/LuaSnip",
+    "L3MON4D3/LuaSnip",
     build = vim.fn.executable("make") == 1 and "make install_jsregexp" or nil,
     dependencies = {
       {
