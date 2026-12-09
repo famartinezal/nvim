@@ -1,5 +1,5 @@
 ---
-title: "Test Quarto Document"
+title: "Test Quarto Document Fredy Martínez"
 format: html
 execute:
   cache: true
@@ -30,7 +30,6 @@ print(df.head())  # hover on 'head'
 ```{r}
 # Position cursor on 'ggplot', 'aes', 'mean', 'summary' and press K
 library(ggplot2)
-
 data <- mtcars
 avg_mpg <- mean(data$mpg)  # hover on 'mean'
 summary_data <- summary(data)  # hover on 'summary'
