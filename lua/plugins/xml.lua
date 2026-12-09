@@ -137,15 +137,15 @@ return {
 
       vim.api.nvim_create_user_command("XMLPretty", function()
         vim.cmd("%!xmllint --format --encode UTF-8 -")
-      end, { desc = "Pretty print XML with UTF-8 encoding" })
+      end, { desc = "Formatear el XML (UTF-8)" })
 
       vim.api.nvim_create_user_command("XMLValidate", function()
         local file = vim.fn.expand("%:p")
         local result = vim.fn.system("xmllint --noout " .. vim.fn.shellescape(file))
         if vim.v.shell_error == 0 then
-          vim.notify("XML is valid", vim.log.levels.INFO)
+          vim.notify("El XML es válido", vim.log.levels.INFO)
         else
-          vim.notify("XML validation failed:\n" .. result, vim.log.levels.ERROR)
+          vim.notify("El XML no es válido:\n" .. result, vim.log.levels.ERROR)
         end
       end, { desc = "Validate XML using xmllint" })
 
@@ -163,11 +163,11 @@ return {
         end
 
         if #structure > 0 then
-          vim.notify("XML Structure:\n" .. table.concat(structure, "\n"), vim.log.levels.INFO)
+          vim.notify("Estructura del XML:\n" .. table.concat(structure, "\n"), vim.log.levels.INFO)
         else
-          vim.notify("No XML tags found", vim.log.levels.WARN)
+          vim.notify("No se encontraron etiquetas XML", vim.log.levels.WARN)
         end
-      end, { desc = "Show XML document structure" })
+      end, { desc = "Ver la estructura del documento XML" })
 
       -- XML-specific abbreviations
       vim.api.nvim_create_autocmd("FileType", {

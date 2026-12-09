@@ -68,3 +68,6 @@ vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePre" }, {
     end
   end,
 })
+
+-- Corrector ortográfico: primero español, luego inglés (LazyVim lo deja solo en inglés)
+vim.opt.spelllang = { "es", "en" }

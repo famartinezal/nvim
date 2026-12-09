@@ -104,16 +104,16 @@ return {
     local function export_quickfix_enhanced()
       local qf_list = vim.fn.getqflist()
       if #qf_list == 0 then
-        vim.notify("No quickfix entries to export", vim.log.levels.WARN)
+        vim.notify("No hay entradas de Quickfix para exportar", vim.log.levels.WARN)
         return
       end
 
       -- Export format selection using snacks picker
       local formats = {
-        { name = "Markdown", ext = "md", desc = "Rich markdown format with metadata" },
-        { name = "JSON", ext = "json", desc = "Structured JSON for programmatic use" },
-        { name = "CSV", ext = "csv", desc = "Comma-separated values for spreadsheets" },
-        { name = "Plain Text", ext = "txt", desc = "Simple text format" },
+        { name = "Markdown", ext = "md", desc = "Markdown con metadatos" },
+        { name = "JSON", ext = "json", desc = "JSON estructurado para programas" },
+        { name = "CSV", ext = "csv", desc = "Valores separados por comas para hojas de cálculo" },
+        { name = "Plain Text", ext = "txt", desc = "Texto simple" },
       }
       
       local format_items = {}
@@ -125,7 +125,7 @@ return {
       end
       
       vim.ui.select(format_items, {
-        prompt = "Select export format:",
+        prompt = "Elige el formato de exportación:",
         format_item = function(item) return item end,
       }, function(choice)
         if not choice or not format_lookup[choice] then
@@ -264,7 +264,7 @@ return {
             end
           end)
         else
-          vim.notify("Failed to export quickfix list", vim.log.levels.ERROR)
+          vim.notify("No se pudo exportar la lista de Quickfix", vim.log.levels.ERROR)
         end
       end)
     end
@@ -347,14 +347,14 @@ return {
           -- Jump to definition from quickfix entry
           vim.cmd("normal! <CR>")
           vim.cmd("normal! gd")
-        end, vim.tbl_extend("force", opts, { desc = "Go to definition from quickfix" }))
+        end, vim.tbl_extend("force", opts, { desc = "Ir a la definición desde Quickfix" }))
         
         -- Copy current quickfix entry info
         vim.keymap.set("n", "yy", function()
           local line = vim.api.nvim_get_current_line()
           vim.fn.setreg("+", line)
-          vim.notify("Copied quickfix entry", vim.log.levels.INFO)
-        end, vim.tbl_extend("force", opts, { desc = "Copy quickfix entry" }))
+          vim.notify("Entrada de Quickfix copiada", vim.log.levels.INFO)
+        end, vim.tbl_extend("force", opts, { desc = "Copiar la entrada de Quickfix" }))
       end,
     })
   end,
@@ -379,7 +379,7 @@ return {
       "<leader>qc",
       function()
         vim.cmd("cclose")
-        vim.notify("Closed quickfix list", vim.log.levels.INFO)
+        vim.notify("Lista de Quickfix cerrada", vim.log.levels.INFO)
       end,
       desc = "Cerrar Quickfix",
     },
@@ -395,7 +395,7 @@ return {
       function()
         local ok, err = pcall(vim.cmd, "cnext")
         if not ok then
-          vim.notify("No next quickfix entry", vim.log.levels.WARN)
+          vim.notify("No hay entrada siguiente en Quickfix", vim.log.levels.WARN)
         end
       end,
       desc = "Siguiente entrada de Quickfix",
@@ -405,7 +405,7 @@ return {
       function()
         local ok, err = pcall(vim.cmd, "cprev")
         if not ok then
-          vim.notify("No previous quickfix entry", vim.log.levels.WARN)
+          vim.notify("No hay entrada anterior en Quickfix", vim.log.levels.WARN)
         end
       end,
       desc = "Entrada anterior de Quickfix",
@@ -415,7 +415,7 @@ return {
       function()
         local ok, err = pcall(vim.cmd, "cfirst")
         if not ok then
-          vim.notify("No first quickfix entry", vim.log.levels.WARN)
+          vim.notify("No hay primera entrada en Quickfix", vim.log.levels.WARN)
         end
       end,
       desc = "Primera entrada de Quickfix",
@@ -499,13 +499,13 @@ return {
         -- Enhanced quickfix picker with snacks.picker
         local qf_list = vim.fn.getqflist()
         if #qf_list == 0 then
-          vim.notify("No quickfix entries available", vim.log.levels.WARN)
+          vim.notify("No hay entradas en Quickfix", vim.log.levels.WARN)
           return
         end
         
         local ok, snacks = pcall(require, "snacks")
         if not (ok and snacks.picker) then
-          vim.notify("Snacks.picker not available", vim.log.levels.ERROR)
+          vim.notify("El selector de Snacks no está disponible", vim.log.levels.ERROR)
           return
         end
         
@@ -556,7 +556,7 @@ return {
               vim.cmd("edit " .. vim.fn.fnameescape(data.filename))
               vim.api.nvim_win_set_cursor(0, { data.lnum, math.max(0, data.col - 1) })
             end
-            vim.notify("📍 Jumped to quickfix entry " .. data.index, vim.log.levels.INFO)
+            vim.notify("📍 Entrada de Quickfix " .. data.index, vim.log.levels.INFO)
           end
         end)
       end,

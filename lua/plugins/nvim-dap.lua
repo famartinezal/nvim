@@ -7,7 +7,7 @@ return {
     -- Description: Debug Adapter Protocol client implementation for Neovim.
     "mfussenegger/nvim-dap",
     recommended = true, -- Recommended plugin
-    desc = "Debugging support. Requires language specific adapters to be configured. (see lang extras)",
+    desc = "Depuración. Requiere configurar el adaptador de cada lenguaje (ver los extras de lenguaje).",
 
     dependencies = {
       -- Plugin: nvim-dap-ui
@@ -39,7 +39,7 @@ return {
         function()
           require("dap").toggle_breakpoint()
         end,
-        desc = "Toggle Breakpoint",
+        desc = "Activar o desactivar punto de interrupción",
       },
       {
         "<leader>dc",
@@ -53,28 +53,28 @@ return {
         function()
           require("dap").continue({ before = get_args })
         end,
-        desc = "Run with Args",
+        desc = "Ejecutar con argumentos",
       },
       {
         "<leader>dC",
         function()
           require("dap").run_to_cursor()
         end,
-        desc = "Run to Cursor",
+        desc = "Ejecutar hasta el cursor",
       },
       {
         "<leader>dg",
         function()
           require("dap").goto_()
         end,
-        desc = "Go to Line (No Execute)",
+        desc = "Ir a la línea (sin ejecutar)",
       },
       {
         "<leader>di",
         function()
           require("dap").step_into()
         end,
-        desc = "Step Into",
+        desc = "Entrar en la función",
       },
       {
         "<leader>dj",
@@ -95,21 +95,21 @@ return {
         function()
           require("dap").run_last()
         end,
-        desc = "Run Last",
+        desc = "Repetir la última ejecución",
       },
       {
         "<leader>do",
         function()
           require("dap").step_out()
         end,
-        desc = "Step Out",
+        desc = "Salir de la función",
       },
       {
         "<leader>dO",
         function()
           require("dap").step_over()
         end,
-        desc = "Step Over",
+        desc = "Avanzar sin entrar en la función",
       },
       {
         "<leader>dp",
@@ -123,7 +123,7 @@ return {
         function()
           require("dap").repl.toggle()
         end,
-        desc = "Toggle REPL",
+        desc = "Mostrar u ocultar la consola interactiva",
       },
       {
         "<leader>ds",
@@ -194,7 +194,7 @@ return {
           end
           env_file:close()
         else
-          print("Error: .env file not found in " .. env_file_path)
+          print("Error: no se encontró el archivo .env en " .. env_file_path)
         end
         return variables
       end

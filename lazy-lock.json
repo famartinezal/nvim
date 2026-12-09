@@ -8,13 +8,13 @@
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "catppuccin": { "branch": "main", "commit": "edefef779ab08ce1a4a404713e3012b0d202bd35" },
   "claudecode.nvim": { "branch": "main", "commit": "b9a7edf6056c0e8995c75634f588413b3b83ac01" },
+  "codecompanion.nvim": { "branch": "main", "commit": "73404a126d54ed337b2f78d4309a2103f9329d9c" },
   "conform.nvim": { "branch": "master", "commit": "3b3a6a296e1bb25ae31d7f41db53be7913a3ed82" },
   "crates.nvim": { "branch": "main", "commit": "7039bc1d130e424232a7aa64ceddb170a154ff5b" },
   "fine-cmdline.nvim": { "branch": "main", "commit": "6e646f4da6afe856e36f3d952489b723d1475638" },
   "flash.nvim": { "branch": "main", "commit": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a" },
   "friendly-snippets": { "branch": "main", "commit": "7a1c9f7897a4eb078b157a04c7af81e5869215b1" },
   "gentleman-kanagawa-blur": { "branch": "main", "commit": "400059b7726177c467ffafd48ab71a60a27e4f13" },
-  "git.nvim": { "branch": "main", "commit": "7cfb3080c68125dbf6b7ee129f3108fdb275c4dd" },
   "gitsigns.nvim": { "branch": "main", "commit": "c932f605baf74156ecfd2f6de4e498cdb815e310" },
   "goto-preview": { "branch": "main", "commit": "d2d6923c9b9e0e43f0b9b566f261a8b1ae016540" },
   "grug-far.nvim": { "branch": "main", "commit": "91b7e58b6ffc6ddad5acb7a7c1df21257724449e" },
@@ -78,6 +78,5 @@
   "vimtex": { "branch": "master", "commit": "42873e106035627818982e739faf124a660d84d8" },
   "wezterm-types": { "branch": "main", "commit": "230ad1fa651e0459c9a16fc59c328855604cc4e0" },
   "which-key.nvim": { "branch": "main", "commit": "3aab2147e74890957785941f0c1ad87d0a44c15a" },
-  "xml.vim": { "branch": "master", "commit": "764068c37f7e228b99c4878f7e0506799cde87fe" },
-  "zoxide.vim": { "branch": "master", "commit": "d4c3d088a70a4edae9def6209644c092f4221fe5" }
+  "xml.vim": { "branch": "master", "commit": "764068c37f7e228b99c4878f7e0506799cde87fe" }
 }

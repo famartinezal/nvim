@@ -141,10 +141,10 @@ return {
                   vim.fn.search("@.*{" .. word)
                   vim.notify("📚 Found citation: " .. word, vim.log.levels.INFO)
                 else
-                  vim.notify("❌ Bibliography file not found", vim.log.levels.ERROR)
+                  vim.notify("❌ No se encontró el archivo de bibliografía", vim.log.levels.ERROR)
                 end
               end
-            end, { buffer = buf, desc = "Go to bibliography entry" })
+            end, { buffer = buf, desc = "Ir a la entrada de la bibliografía" })
           end,
         })
       end
@@ -157,7 +157,7 @@ return {
       -- Refresh highlights when colorscheme changes
       vim.api.nvim_create_autocmd("ColorScheme", {
         callback = setup_highlight_groups,
-        desc = "Refresh citation highlight groups on colorscheme change",
+        desc = "Actualizar el resaltado de citas al cambiar de tema",
       })
 
     end,

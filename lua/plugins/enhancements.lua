@@ -267,8 +267,8 @@ return {
       end,
     },
     keys = {
-      { "zR", function() require("ufo").openAllFolds() end, desc = "Open All Folds" },
-      { "zM", function() require("ufo").closeAllFolds() end, desc = "Close All Folds" },
+      { "zR", function() require("ufo").openAllFolds() end, desc = "Abrir todos los pliegues" },
+      { "zM", function() require("ufo").closeAllFolds() end, desc = "Cerrar todos los pliegues" },
       { "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Fold Less" },
       { "zm", function() require("ufo").closeFoldsWith() end, desc = "Fold More" },
       { "zp", function()
@@ -388,7 +388,7 @@ return {
         vim.fn.setqflist({}, ' ', { title = title or 'TODO Search', items = qf or {} })
         vim.cmd("copen")
         if not qf or #qf == 0 then
-          vim.notify("No results", vim.log.levels.INFO)
+          vim.notify("Sin resultados", vim.log.levels.INFO)
         end
       end
 
@@ -405,7 +405,7 @@ return {
               table.insert(lines, s)
             end
           elseif obj and obj.stderr and #obj.stderr > 0 then
-            vim.schedule(function() vim.notify("rg error: " .. obj.stderr, vim.log.levels.WARN) end)
+            vim.schedule(function() vim.notify("Error de rg: " .. obj.stderr, vim.log.levels.WARN) end)
           end
           vim.schedule(function()
             if cb then pcall(cb, lines) end
@@ -423,7 +423,7 @@ return {
 
       local function open_todos_by_keyword()
         vim.ui.select(vim.list_extend({ "ALL" }, all_keywords()), {
-          prompt = "Choose TODO keyword",
+          prompt = "Elegir la palabra clave TODO",
         }, function(choice)
           if not choice then return end
           if choice == "ALL" then
@@ -438,19 +438,19 @@ return {
 
       -- Expose globals (optional reuse)
       -- Exponer también como comandos para máxima compatibilidad
-      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Pick all TODO keywords" })
+      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Todas las palabras clave TODO" })
       vim.api.nvim_create_user_command("TodoPickKeyword", function() open_todos_by_keyword() end, { desc = "Pick a TODO keyword" })
       -- Búsqueda directa por palabra clave base: :TodoSearch TODO
       vim.api.nvim_create_user_command("TodoSearch", function(opts)
         local kw = (opts and opts.args or ""):upper():gsub("%s+", "")
         if kw == "" then
-          vim.notify("Usage: :TodoSearch <KEYWORD>", vim.log.levels.WARN)
+          vim.notify("Uso: :TodoSearch <PALABRA>", vim.log.levels.WARN)
           return
         end
         local valid = {}
         for _, k in ipairs(all_keywords()) do valid[k] = true end
         if not valid[kw] then
-          vim.notify("Invalid keyword: " .. kw .. "\nValid: " .. table.concat(all_keywords(), ", "), vim.log.levels.ERROR)
+          vim.notify("Palabra clave no válida: " .. kw .. "\nVálidas: " .. table.concat(all_keywords(), ", "), vim.log.levels.ERROR)
           return
         end
         local pattern = build_pattern({ kw })
@@ -462,11 +462,11 @@ return {
         complete = function(_, _, _)
           return all_keywords()
         end,
-        desc = "Search TODOs by base keyword in project root",
+        desc = "Buscar TODO por palabra clave en el proyecto",
       })
 
       -- Keymaps directos (siempre disponibles)
-      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 TODOs (All)", silent = true })
+      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 TODO (todos)", silent = true })
       vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 TODOs by Keyword", silent = true })
 
       -- Quickfix UX: abrir entrada y cerrar lista para volver al documento

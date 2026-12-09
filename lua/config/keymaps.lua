@@ -28,7 +28,7 @@ vim.keymap.set({ "i", "n" }, "<A-k>", "<Nop>", { desc = "Desactivado" })
 function SaveFile()
   -- Check if a buffer with a file is open
   if vim.fn.empty(vim.fn.expand("%:t")) == 1 then
-    vim.notify("No file to save", vim.log.levels.WARN)
+    vim.notify("No hay archivo para guardar", vim.log.levels.WARN)
     return
   end
   local filename = vim.fn.expand("%:t") -- Get only the filename
@@ -43,13 +43,13 @@ function SaveFile()
 end
 
 -- Disable potentially conflicting visual block mode keys (but keep K available)
-vim.keymap.set("x", "<A-j>", "<Nop>", { desc = "Disabled in visual block mode" })
-vim.keymap.set("x", "<A-k>", "<Nop>", { desc = "Disabled in visual block mode" })
-vim.keymap.set("x", "J", "<Nop>", { desc = "Disabled in visual block mode" })
+vim.keymap.set("x", "<A-j>", "<Nop>", { desc = "Desactivado en modo bloque visual" })
+vim.keymap.set("x", "<A-k>", "<Nop>", { desc = "Desactivado en modo bloque visual" })
+vim.keymap.set("x", "J", "<Nop>", { desc = "Desactivado en modo bloque visual" })
 -- Note: K key is now handled globally by consistent-hover.lua plugin
 
 -- Custom save function with Ctrl+s
-vim.keymap.set("n", "<C-s>", SaveFile, { desc = "Save file with notification" })
+vim.keymap.set("n", "<C-s>", SaveFile, { desc = "Guardar archivo (con aviso)" })
 
 -- Helper function to get selected text from visual mode
 local function get_selected_text()
@@ -158,8 +158,8 @@ vim.keymap.set("n", "<leader>ib", chunk_inserters.bash, { desc = "Insertar bloqu
 vim.keymap.set("n", "<leader>io", chunk_inserters.ojs, { desc = "Insertar bloque de Observable JS" })
 
 -- Buffer navigation with Shift+h/l (fast switching)
-vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next Buffer" })
-vim.keymap.set("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous Buffer" })
+vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Búfer siguiente" })
+vim.keymap.set("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Búfer anterior" })
 
 -- Paste from clipboard in command mode with Ctrl+V
-vim.keymap.set("c", "<C-v>", "<C-r>+", { desc = "Paste from clipboard in command mode" })
+vim.keymap.set("c", "<C-v>", "<C-r>+", { desc = "Pegar del portapapeles en la línea de comandos" })

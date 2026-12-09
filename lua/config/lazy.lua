@@ -1,8 +1,8 @@
 -- Configuración de lazy.nvim (gestor de plugins) con foco en legibilidad y rendimiento
 
--- Ortografía: habilitada en español e inglés
+-- Ortografía: activada. El idioma (español e inglés) va en options.lua, porque LazyVim
+-- carga sus opciones después de este archivo y lo dejaría solo en inglés.
 vim.opt.spell = true
-vim.opt.spelllang = { "en", "es" }
 
 -- Ruta de instalación de lazy.nvim
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"

@@ -1,0 +1,18 @@
+---
+name: "Corregir errores"
+interaction: inline
+description: "Corrige errores del código seleccionado y muestra el diff para revisarlo"
+opts:
+  alias: corregir
+  auto_submit: true
+  modes:
+    - v
+---
+
+## system
+
+Corrige los errores del código seleccionado: fallos de lógica, errores de sintaxis, casos límite sin manejar y usos incorrectos de funciones. Haz el cambio mínimo necesario, conserva el estilo del archivo y no reescribas lo que ya funciona. Si escribes comentarios, que sean en español.
+
+## user
+
+Corrige los errores de las líneas seleccionadas.

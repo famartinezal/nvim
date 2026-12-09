@@ -52,35 +52,35 @@ return {
             -- Obsidian vault specific keybindings with <leader>v prefix (View/Vim)
             -- Document diagnostics and health
             vim.keymap.set("n", "<leader>vd", vim.diagnostic.open_float, 
-              vim.tbl_extend("force", opts, { desc = "📋 Show diagnostics" }))
+              vim.tbl_extend("force", opts, { desc = "📋 Ver diagnósticos" }))
             
             -- <leader>vD es "ir a la declaración" (más abajo); antes también se asignaba
             -- aquí a la lista de diagnósticos, pero esa asignación se perdía.
             vim.keymap.set("n", "<leader>ve", vim.diagnostic.goto_next, 
-              vim.tbl_extend("force", opts, { desc = "⏭️ Next diagnostic" }))
+              vim.tbl_extend("force", opts, { desc = "⏭️ Diagnóstico siguiente" }))
             
             vim.keymap.set("n", "<leader>vE", vim.diagnostic.goto_prev, 
-              vim.tbl_extend("force", opts, { desc = "⏮️ Previous diagnostic" }))
+              vim.tbl_extend("force", opts, { desc = "⏮️ Diagnóstico anterior" }))
             
             -- Information and hover
             vim.keymap.set("n", "<leader>vh", vim.lsp.buf.hover, 
-              vim.tbl_extend("force", opts, { desc = "📖 Hover information" }))
+              vim.tbl_extend("force", opts, { desc = "📖 Información flotante" }))
             
             vim.keymap.set("n", "<leader>vi", vim.lsp.buf.signature_help, 
-              vim.tbl_extend("force", opts, { desc = "📝 Signature help" }))
+              vim.tbl_extend("force", opts, { desc = "📝 Ayuda de la firma" }))
             
             -- Navigation
             vim.keymap.set("n", "<leader>vg", vim.lsp.buf.definition, 
-              vim.tbl_extend("force", opts, { desc = "🎯 Go to definition" }))
+              vim.tbl_extend("force", opts, { desc = "🎯 Ir a la definición" }))
             
             vim.keymap.set("n", "<leader>vG", vim.lsp.buf.type_definition, 
-              vim.tbl_extend("force", opts, { desc = "🏷️ Go to type definition" }))
+              vim.tbl_extend("force", opts, { desc = "🏷️ Ir a la definición del tipo" }))
             
             vim.keymap.set("n", "<leader>vI", vim.lsp.buf.implementation, 
-              vim.tbl_extend("force", opts, { desc = "🔨 Go to implementation" }))
+              vim.tbl_extend("force", opts, { desc = "🔨 Ir a la implementación" }))
             
             vim.keymap.set("n", "<leader>vD", vim.lsp.buf.declaration, 
-              vim.tbl_extend("force", opts, { desc = "📜 Go to declaration" }))
+              vim.tbl_extend("force", opts, { desc = "📜 Ir a la declaración" }))
             
             -- References and search with snacks.picker integration
             vim.keymap.set("n", "<leader>vr", function()
@@ -97,7 +97,7 @@ return {
               else
                 vim.lsp.buf.references()
               end
-            end, vim.tbl_extend("force", opts, { desc = "🔗 Find references (Snacks)" }))
+            end, vim.tbl_extend("force", opts, { desc = "🔗 Buscar referencias" }))
             
             vim.keymap.set("n", "<leader>vs", function()
               -- Workspace symbols with snacks.picker
@@ -131,25 +131,25 @@ return {
             
             -- Refactoring and actions
             vim.keymap.set("n", "<leader>vR", vim.lsp.buf.rename, 
-              vim.tbl_extend("force", opts, { desc = "✏️ Rename symbol" }))
+              vim.tbl_extend("force", opts, { desc = "✏️ Renombrar símbolo" }))
             
             vim.keymap.set({ "n", "v" }, "<leader>va", vim.lsp.buf.code_action, 
-              vim.tbl_extend("force", opts, { desc = "🔧 Code actions" }))
+              vim.tbl_extend("force", opts, { desc = "🔧 Acciones de código" }))
             
             vim.keymap.set("n", "<leader>vf", function()
               vim.lsp.buf.format({ async = true })
-            end, vim.tbl_extend("force", opts, { desc = "📝 Format document" }))
+            end, vim.tbl_extend("force", opts, { desc = "📝 Formatear el documento" }))
             
             -- Workspace management
             vim.keymap.set("n", "<leader>vw", function()
               print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
-            end, vim.tbl_extend("force", opts, { desc = "🗂️ List workspace folders" }))
+            end, vim.tbl_extend("force", opts, { desc = "🗂️ Ver las carpetas del espacio de trabajo" }))
             
             vim.keymap.set("n", "<leader>vW", vim.lsp.buf.add_workspace_folder, 
-              vim.tbl_extend("force", opts, { desc = "➕ Add workspace folder" }))
+              vim.tbl_extend("force", opts, { desc = "➕ Agregar carpeta al espacio de trabajo" }))
             
             vim.keymap.set("n", "<leader>vX", vim.lsp.buf.remove_workspace_folder, 
-              vim.tbl_extend("force", opts, { desc = "➖ Remove workspace folder" }))
+              vim.tbl_extend("force", opts, { desc = "➖ Quitar carpeta del espacio de trabajo" }))
             
             -- Completion and assistance
             vim.keymap.set("i", "<C-Space>", function()
@@ -165,14 +165,14 @@ return {
                   cwd = obsidian_notes_path,
                   glob = { "*.md", "*.markdown" },
                   winopts = {
-                    title = "Markdown Files (Obsidian Vault)",
+                    title = "Archivos Markdown (bóveda de Obsidian)",
                     title_pos = "center",
                   },
                 })
               else
-                vim.notify("Snacks.picker not available", vim.log.levels.WARN)
+                vim.notify("El selector de Snacks no está disponible", vim.log.levels.WARN)
               end
-            end, vim.tbl_extend("force", opts, { desc = "📝 Navigate Markdown Files" }))
+            end, vim.tbl_extend("force", opts, { desc = "📝 Recorrer archivos Markdown" }))
             
             -- Search in markdown files with content
             vim.keymap.set("n", "<leader>vN", function()
@@ -182,25 +182,25 @@ return {
                   cwd = obsidian_notes_path,
                   type_filter = "md",
                   winopts = {
-                    title = "Search Markdown Content",
+                    title = "Buscar en el contenido Markdown",
                     title_pos = "center",
                   },
                 })
               else
-                vim.notify("Snacks.picker not available", vim.log.levels.WARN)
+                vim.notify("El selector de Snacks no está disponible", vim.log.levels.WARN)
               end
-            end, vim.tbl_extend("force", opts, { desc = "🔍 Search Markdown Content" }))
+            end, vim.tbl_extend("force", opts, { desc = "🔍 Buscar en el contenido Markdown" }))
             
             -- LSP info and debugging
             vim.keymap.set("n", "<leader>vl", function()
               vim.cmd("LspInfo")
-            end, vim.tbl_extend("force", opts, { desc = "🔧 LSP info" }))
+            end, vim.tbl_extend("force", opts, { desc = "🔧 Información del LSP" }))
             
             vim.keymap.set("n", "<leader>vt", function()
-              print("✅ Marksman LSP active on buffer: " .. bufnr)
-              print("📁 File path: " .. buf_path)
-              print("🏠 Obsidian vault detected")
-            end, vim.tbl_extend("force", opts, { desc = "🧪 Test Marksman keymaps" }))
+              print("✅ Marksman activo en el búfer: " .. bufnr)
+              print("📁 Ruta del archivo: " .. buf_path)
+              print("🏠 Bóveda de Obsidian detectada")
+            end, vim.tbl_extend("force", opts, { desc = "🧪 Probar los atajos de Marksman" }))
             
           else
             -- Standard LSP keybindings for non-Obsidian markdown files
@@ -215,7 +215,7 @@ return {
           if not is_obsidian_vault then
             vim.keymap.set("n", "<leader>vf", function()
               vim.lsp.buf.format({ async = true })
-            end, vim.tbl_extend("force", opts, { desc = "Format document" }))
+            end, vim.tbl_extend("force", opts, { desc = "Formatear el documento" }))
           end
         end,
       },

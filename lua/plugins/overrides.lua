@@ -8,11 +8,11 @@ return {
     event = "VeryLazy",
     cmd = { "AerialToggle", "AerialOpen", "AerialClose", "AerialNavToggle", "AerialNext", "AerialPrev" },
     keys = {
-      { "<leader>sX", "<cmd>AerialToggle<cr>", desc = "Toggle Symbols Outline" },
-      { "<leader>sO", "<cmd>AerialNavToggle<cr>", desc = "Toggle Symbols Navigation (Float)" },
-      { "<leader>sN", "<cmd>AerialNext<cr>", desc = "Next Symbol" },
-      { "<leader>sP", "<cmd>AerialPrev<cr>", desc = "Previous Symbol" },
-      { "<leader>sF", "<cmd>lua require('aerial').focus()<cr>", desc = "Focus Symbols Window" },
+      { "<leader>sX", "<cmd>AerialToggle<cr>", desc = "Mostrar u ocultar el índice de símbolos" },
+      { "<leader>sO", "<cmd>AerialNavToggle<cr>", desc = "Navegar por los símbolos (flotante)" },
+      { "<leader>sN", "<cmd>AerialNext<cr>", desc = "Símbolo siguiente" },
+      { "<leader>sP", "<cmd>AerialPrev<cr>", desc = "Símbolo anterior" },
+      { "<leader>sF", "<cmd>lua require('aerial').focus()<cr>", desc = "Ir a la ventana de símbolos" },
     },
     dependencies = {
       "nvim-treesitter/nvim-treesitter",
@@ -226,7 +226,7 @@ return {
               local aerial = require("aerial")
               local config = aerial.config
               config.nav.preview = not config.nav.preview
-              vim.notify("Preview " .. (config.nav.preview and "enabled" or "disabled"))
+              vim.notify("Vista previa " .. (config.nav.preview and "activada" or "desactivada"))
             end,
 
             -- Filtros dinámicos

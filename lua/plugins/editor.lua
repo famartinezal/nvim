@@ -4,12 +4,12 @@ return {
     lazy = true,
     config = true,
     keys = {
-      { "gpd", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", desc = "goto preview definition" },
-      { "gpD", "<cmd>lua require('goto-preview').goto_preview_declaration()<CR>", desc = "goto preview declaration" },
-      { "gpi", "<cmd>lua require('goto-preview').goto_preview_implementation()<CR>", desc = "goto preview implementation" },
-      { "gpy", "<cmd>lua require('goto-preview').goto_preview_type_definition()<CR>", desc = "goto preview type definition" },
-      { "gpr", "<cmd>lua require('goto-preview').goto_preview_references()<CR>", desc = "goto preview references" },
-      { "gP", "<cmd>lua require('goto-preview').close_all_win()<CR>", desc = "close all preview windows" },
+      { "gpd", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", desc = "Vista previa de la definición" },
+      { "gpD", "<cmd>lua require('goto-preview').goto_preview_declaration()<CR>", desc = "Vista previa de la declaración" },
+      { "gpi", "<cmd>lua require('goto-preview').goto_preview_implementation()<CR>", desc = "Vista previa de la implementación" },
+      { "gpy", "<cmd>lua require('goto-preview').goto_preview_type_definition()<CR>", desc = "Vista previa de la definición del tipo" },
+      { "gpr", "<cmd>lua require('goto-preview').goto_preview_references()<CR>", desc = "Vista previa de las referencias" },
+      { "gP", "<cmd>lua require('goto-preview').close_all_win()<CR>", desc = "Cerrar todas las vistas previas" },
     },
   },
   {

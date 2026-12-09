@@ -1155,7 +1155,7 @@ return {
       vim.keymap.set("n", "gK", function()
         local H = require('hover')
         if type(H.enter) == 'function' then H.enter() elseif type(H.hover_select) == 'function' then H.hover_select() else composite_hover() end
-      end, { desc = "Hover (select provider)", silent = true, noremap = true, nowait = true })
+      end, { desc = "Ayuda flotante (elegir fuente)", silent = true, noremap = true, nowait = true })
       -- Keep keywordprg from hijacking K; enforce per-buffer mapping
       local grp = vim.api.nvim_create_augroup("HoverNvim", { clear = true })
       vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, {

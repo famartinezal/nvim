@@ -104,9 +104,9 @@ return {
       "MunifTanjim/nui.nvim",
     },
     keys = {
-      { "/", "<cmd>SearchBoxIncSearch<CR>", desc = "Search Forward", mode = "n" },
-      { "?", "<cmd>SearchBoxIncSearch reverse=true<CR>", desc = "Search Backward", mode = "n" },
-      { "<leader>sr", "<cmd>SearchBoxReplace<CR>", desc = "Search & Replace", mode = { "n", "v" } },
+      { "/", "<cmd>SearchBoxIncSearch<CR>", desc = "Buscar hacia adelante", mode = "n" },
+      { "?", "<cmd>SearchBoxIncSearch reverse=true<CR>", desc = "Buscar hacia atrás", mode = "n" },
+      { "<leader>sr", "<cmd>SearchBoxReplace<CR>", desc = "Buscar y reemplazar", mode = { "n", "v" } },
     },
     opts = {
       defaults = {

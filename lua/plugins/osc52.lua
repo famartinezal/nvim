@@ -23,7 +23,7 @@ return {
 
       -- Auto-copy yanks from the default register with OSC52 (remote → local)
       vim.api.nvim_create_autocmd("TextYankPost", {
-        desc = "Copy yanked text to system clipboard via OSC52 on remote hosts",
+        desc = "Copiar lo copiado al portapapeles del sistema por OSC52 en equipos remotos",
         callback = function()
           if vim.v.event.operator == 'y' and (vim.v.event.regname == '' or vim.v.event.regname == '"') then
             pcall(osc52.copy_register, '"')

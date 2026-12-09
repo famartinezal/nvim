@@ -142,7 +142,7 @@ return {
               return
             end
             vim.notify("La API de formateo de otter no está disponible (actualiza otter.nvim)", vim.log.levels.WARN)
-          end, { desc = "Formatear chunk actual (LSP via otter)", buffer = buf })
+          end, { desc = "Formatear el bloque actual (LSP con otter)", buffer = buf })
 
           -- Observable JavaScript specific keymaps (consistent with <leader>c prefix)
           vim.keymap.set("n", "<leader>iv", function()
@@ -181,22 +181,22 @@ return {
 
       -- OJS-specific commands
       vim.api.nvim_create_user_command("QuartoOJSSnippets", function()
-        print("📋 Observable JavaScript Snippets for Quarto:")
+        print("📋 Fragmentos de Observable JavaScript para Quarto:")
         print("  🔤 Variables: myVar = 42")
-        print("  🔄 Reactive: cell = myVar * 2")
-        print("  👁️  Views: viewof myInput = html`<input type='range' min=0 max=100 value=50>`")
+        print("  🔄 Reactivo: cell = myVar * 2")
+        print("  👁️  Vistas: viewof myInput = html`<input type='range' min=0 max=100 value=50>`")
         print("  📊 D3: d3 = require('d3@7')")
-        print("  📦 Import: import {chart} from '@d3/bar-chart'")
-        print("  🔧 Generators: function* myGenerator() { yield 1; yield 2; }")
-        print("  📈 Plot: Plot.plot({marks: [Plot.dot(data, {x: 'x', y: 'y'})]})")
-        print("  💾 Data: data = FileAttachment('data.csv').csv({typed: true})")
-        print("  📱 Inputs: viewof name = Inputs.text({placeholder: 'Enter name'})")
+        print("  📦 Importar: import {chart} from '@d3/bar-chart'")
+        print("  🔧 Generadores: function* myGenerator() { yield 1; yield 2; }")
+        print("  📈 Gráfico: Plot.plot({marks: [Plot.dot(data, {x: 'x', y: 'y'})]})")
+        print("  💾 Datos: data = FileAttachment('data.csv').csv({typed: true})")
+        print("  📱 Entradas: viewof name = Inputs.text({placeholder: 'Escribe un nombre'})")
         print("")
-        print("⌨️  Available Keymaps:")
+        print("⌨️  Atajos disponibles:")
         print("  <leader>io - Insertar bloque de Observable JS")
         print("  <leader>iv - Insertar patrón viewof")
         print("  <leader>id - Insertar importación de D3")
-      end, { desc = "Show OJS code snippets and patterns" })
+      end, { desc = "Ver fragmentos y patrones de OJS" })
 
       vim.api.nvim_create_user_command("QuartoOJSLibraries", function()
         print("📚 Popular Observable JavaScript Libraries:")
@@ -209,7 +209,7 @@ return {
         print("  💾 Apache Arrow: arrow = require('apache-arrow@latest')")
         print("  🎯 Lodash: _ = require('lodash@latest')")
         print("  📊 Vega-Lite: vl = require('vega-lite-api@latest')")
-      end, { desc = "Show popular OJS libraries and imports" })
+      end, { desc = "Ver librerías e importaciones comunes de OJS" })
     end,
   },
 

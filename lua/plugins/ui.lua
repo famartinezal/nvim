@@ -593,7 +593,7 @@ return {
         local cfg = vim.fn.stdpath("config")
         local ok, Snacks = pcall(require, "snacks")
         if not (ok and Snacks and Snacks.picker and Snacks.picker.pick) then
-          return vim.notify("No picker available (Snacks)", vim.log.levels.ERROR)
+          return vim.notify("No hay selector disponible (Snacks)", vim.log.levels.ERROR)
         end
 
         local args
@@ -626,7 +626,7 @@ return {
           end
           vim.schedule(function()
             if #files == 0 then
-              Snacks.notifier.notify("No config files found", { title = "Neovim Config" })
+              Snacks.notifier.notify("No se encontraron archivos de configuración", { title = "Neovim Config" })
               return
             end
             local items = {}
@@ -635,12 +635,12 @@ return {
               table.insert(items, { text = rel, data = f })
             end
             Snacks.picker.pick({
-              title = "Neovim Config Files",
+              title = "Archivos de configuración de Neovim",
               items = items,
               preview = function(item)
                 local f = item and item.data
                 if not f or vim.fn.filereadable(f) ~= 1 then
-                  return { title = "No preview", text = "", ft = "text" }
+                  return { title = "Sin vista previa", text = "", ft = "text" }
                 end
                 local lines = {}
                 local okh, h = pcall(io.open, f, "r")
@@ -663,11 +663,11 @@ return {
             })
           end)
         end)
-      end, { desc = "Neovim Config Files" })
+      end, { desc = "Archivos de configuración de Neovim" })
     end,
     keys = {
       -- Notifications
-      { "<leader>un", function() Snacks.notifier.hide() end, desc = "Dismiss All Notifications" },
+      { "<leader>un", function() Snacks.notifier.hide() end, desc = "Descartar todas las notificaciones" },
       {
         "<leader>nh",
         function()
@@ -707,36 +707,36 @@ return {
 
           vim.notify("No hay backend disponible para Git blame", vim.log.levels.ERROR, { title = "Git Blame" })
         end,
-        desc = "Git Blame Line",
+        desc = "Autor de la línea (Git)",
       },
       { "<leader>gB", function() Snacks.gitbrowse() end, desc = "Git Browse" },
-      { "<leader>gf", function() Snacks.lazygit.log_file() end, desc = "Lazygit Current File History" },
+      { "<leader>gf", function() Snacks.lazygit.log_file() end, desc = "Historial del archivo en Lazygit" },
       { "<leader>gl", function() Snacks.lazygit.log() end, desc = "Lazygit Log (cwd)" },
       
       -- File operations
-      { "<leader>cR", function() Snacks.rename.rename_file() end, desc = "Rename File" },
+      { "<leader>cR", function() Snacks.rename.rename_file() end, desc = "Renombrar archivo" },
       
       -- Terminal
-      { "<c-/>", function() Snacks.terminal() end, desc = "Toggle Terminal" },
+      { "<c-/>", function() Snacks.terminal() end, desc = "Mostrar u ocultar la terminal" },
       { "<c-_>", function() Snacks.terminal() end, desc = "which_key_ignore" },
       
       -- Word navigation
-      { "]]p", function() Snacks.words.jump(vim.v.count1) end, desc = "Next Reference", mode = { "n", "t" } },
-      { "[[p", function() Snacks.words.jump(-vim.v.count1) end, desc = "Prev Reference", mode = { "n", "t" } },
+      { "]]p", function() Snacks.words.jump(vim.v.count1) end, desc = "Referencia siguiente", mode = { "n", "t" } },
+      { "[[p", function() Snacks.words.jump(-vim.v.count1) end, desc = "Referencia anterior", mode = { "n", "t" } },
       
       -- Scratch buffer
-      { "<leader>S", function() Snacks.scratch() end, desc = "Scratch Buffer" },
-      { "<leader>Ss", function() Snacks.scratch.select() end, desc = "Select Scratch Buffer" },
+      { "<leader>S", function() Snacks.scratch() end, desc = "Búfer temporal" },
+      { "<leader>Ss", function() Snacks.scratch.select() end, desc = "Elegir búfer temporal" },
       
       -- Zen mode
-      { "<leader>zz", function() Snacks.zen() end, desc = "Zen Mode" },
-      { "<leader>zZ", function() Snacks.zen.zoom() end, desc = "Zen Zoom" },
+      { "<leader>zz", function() Snacks.zen() end, desc = "Modo Zen" },
+      { "<leader>zZ", function() Snacks.zen.zoom() end, desc = "Zoom Zen" },
       
       -- Spell checking utility
       { "<leader>cS", function()
-        vim.cmd("setlocal spelllang=en_us,es")
-        Snacks.notifier.notify("Spell languages set to: en_us, es", { title = "Spell Languages" })
-      end, desc = "Set Spell Languages (EN/ES)" },
+        vim.cmd("setlocal spelllang=es,en_us")
+        Snacks.notifier.notify("Corrector en español e inglés", { title = "Ortografía" })
+      end, desc = "Corrector en español e inglés" },
       
       
       -- Enhanced document navigation for research
@@ -745,9 +745,9 @@ return {
         function()
           Snacks.picker.notifications({ title = "Errores de Neovim", filter = "error" })
         end,
-        desc = "Show Only Errors",
+        desc = "Ver solo errores",
       },
-      { "<leader>nc", function() Snacks.notifier.clear() end, desc = "Clear All Notifications" },
+      { "<leader>nc", function() Snacks.notifier.clear() end, desc = "Borrar todas las notificaciones" },
       
       -- Research document management
       { "<leader>Sp", function()
@@ -757,7 +757,7 @@ return {
           icon = "📝",
           win = { width = 100, height = 30 }
         })
-      end, desc = "Research Notes Scratch" },
+      end, desc = "Notas de investigación (borrador)" },
       
       { "<leader>Sc", function()
         Snacks.scratch({
@@ -766,7 +766,7 @@ return {
           icon = "💻",
           win = { width = 120, height = 35 }
         })
-      end, desc = "Code Draft Scratch" },
+      end, desc = "Borrador de código" },
       
       -- Quick research reference
       { "<leader>Sr", function()
@@ -776,7 +776,7 @@ return {
           icon = "📚", 
           win = { width = 90, height = 25 }
         })
-      end, desc = "References Scratch" },
+      end, desc = "Referencias (borrador)" },
 
       -- NEW snacks modules keybindings
       
@@ -785,7 +785,7 @@ return {
       
       
       -- Dimension management for focus
-      { "<leader>td", function() Snacks.dim() end, desc = "🔅 Toggle Dim" },
+      { "<leader>td", function() Snacks.dim() end, desc = "🔅 Activar o desactivar la atenuación" },
 
       -- Neovim news
       {

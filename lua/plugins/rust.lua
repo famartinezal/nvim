@@ -39,7 +39,7 @@ return {
           -- Ejemplo de atajo para Code Action de Rust
           vim.keymap.set("n", "<leader>cR", function()
             vim.cmd.RustLsp("codeAction")
-          end, { desc = "Rust Code Action", buffer = bufnr })
+          end, { desc = "Acción de código de Rust", buffer = bufnr })
 
           -- Ejemplo de atajo para ver "debuggables" (ejecutables) en Rust
           vim.keymap.set("n", "<leader>dr", function()

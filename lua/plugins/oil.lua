@@ -9,7 +9,7 @@ return {
   priority = 1000, -- Highest priority plugin loading
 
   keys = {
-    { "-", "<CMD>Oil<CR>", desc = "Open Oil (parent dir)" },
+    { "-", "<CMD>Oil<CR>", desc = "Abrir la carpeta superior (Oil)" },
     { "<leader>e", "<CMD>Oil --float<CR>", desc = "Abrir explorador de archivos (flotante)" },
   },
 
@@ -79,23 +79,23 @@ return {
     keymaps = {
       ["g?"] = "actions.show_help",
       ["<CR>"] = "actions.select",
-      ["<C-x>"] = { "actions.select", opts = { vertical = true }, desc = "Open in vertical split" },
-      ["<C-v>"] = { "actions.select", opts = { horizontal = true }, desc = "Open in horizontal split" },
-      ["<C-t>"] = { "actions.select", opts = { tab = true }, desc = "Open in new tab" },
+      ["<C-x>"] = { "actions.select", opts = { vertical = true }, desc = "Abrir en división vertical" },
+      ["<C-v>"] = { "actions.select", opts = { horizontal = true }, desc = "Abrir en división horizontal" },
+      ["<C-t>"] = { "actions.select", opts = { tab = true }, desc = "Abrir en una pestaña nueva" },
 
       -- Preview window: toggle + scroll
-      ["<C-p>"] = { "actions.preview", desc = "Toggle file preview" },
-      ["<M-j>"] = { "actions.preview_scroll_down", desc = "Scroll preview down" },
-      ["<M-k>"] = { "actions.preview_scroll_up", desc = "Scroll preview up" },
-      ["<M-h>"] = { "actions.preview_scroll_left", desc = "Scroll preview left" },
-      ["<M-l>"] = { "actions.preview_scroll_right", desc = "Scroll preview right" },
+      ["<C-p>"] = { "actions.preview", desc = "Mostrar u ocultar la vista previa" },
+      ["<M-j>"] = { "actions.preview_scroll_down", desc = "Desplazar la vista previa hacia abajo" },
+      ["<M-k>"] = { "actions.preview_scroll_up", desc = "Desplazar la vista previa hacia arriba" },
+      ["<M-h>"] = { "actions.preview_scroll_left", desc = "Desplazar la vista previa a la izquierda" },
+      ["<M-l>"] = { "actions.preview_scroll_right", desc = "Desplazar la vista previa a la derecha" },
 
       ["<C-c>"] = "actions.close",
       ["<C-r>"] = "actions.refresh",
       ["-"] = "actions.parent",
       ["_"] = "actions.open_cwd",
       ["`"] = "actions.cd",
-      ["~"] = { "actions.cd", opts = { scope = "tab" }, desc = ":tcd to the current oil directory" },
+      ["~"] = { "actions.cd", opts = { scope = "tab" }, desc = "Usar esta carpeta como carpeta de trabajo de la pestaña" },
       ["gs"] = "actions.change_sort",
       ["gx"] = "actions.open_external",
       ["g."] = "actions.toggle_hidden",
@@ -103,7 +103,7 @@ return {
 
       -- Toggle detail view (icon-only ↔ icon+permissions+size+mtime)
       ["gd"] = {
-        desc = "Toggle detail view",
+        desc = "Mostrar u ocultar los detalles",
         callback = function()
           local detail = vim.b.oil_detail
           vim.b.oil_detail = not detail
@@ -115,86 +115,86 @@ return {
       ["q"] = "actions.close",
 
       -- Open built-in terminal at current oil directory
-      ["gt"] = { "actions.open_terminal", desc = "Open terminal in oil directory" },
+      ["gt"] = { "actions.open_terminal", desc = "Abrir una terminal en esta carpeta" },
 
       -- Send entries to quickfix / loclist
-      ["gq"] = { "actions.send_to_qflist", desc = "Send entries to quickfix list" },
-      ["gQ"] = { "actions.add_to_qflist", desc = "Add entries to quickfix list" },
-      ["gw"] = { "actions.send_to_loclist", desc = "Send entries to location list" },
-      ["gW"] = { "actions.add_to_loclist", desc = "Add entries to location list" },
+      ["gq"] = { "actions.send_to_qflist", desc = "Enviar entradas a Quickfix" },
+      ["gQ"] = { "actions.add_to_qflist", desc = "Agregar entradas a Quickfix" },
+      ["gw"] = { "actions.send_to_loclist", desc = "Enviar entradas a la lista de ubicaciones" },
+      ["gW"] = { "actions.add_to_loclist", desc = "Agregar entradas a la lista de ubicaciones" },
 
       -- System clipboard integration (cross-application file copy/paste)
-      ["<leader>oy"] = { "actions.copy_to_system_clipboard", desc = "Copy entries to system clipboard" },
-      ["<leader>op"] = { "actions.paste_from_system_clipboard", desc = "Paste entries from system clipboard" },
+      ["<leader>oy"] = { "actions.copy_to_system_clipboard", desc = "Copiar entradas al portapapeles" },
+      ["<leader>op"] = { "actions.paste_from_system_clipboard", desc = "Pegar entradas del portapapeles" },
 
       -- Open the cmdline pre-populated with the current entry
-      [":"] = { "actions.open_cmdline", desc = "Open cmdline with entry" },
-      ["<leader>oc"] = { "actions.open_cmdline_dir", desc = "Open cmdline at oil directory" },
+      [":"] = { "actions.open_cmdline", desc = "Línea de comandos con la entrada" },
+      ["<leader>oc"] = { "actions.open_cmdline_dir", desc = "Línea de comandos en esta carpeta" },
 
       -- Yank entry filename into default register
-      ["yy"] = { "actions.yank_entry", desc = "Yank entry path to register" },
+      ["yy"] = { "actions.yank_entry", desc = "Copiar la ruta de la entrada" },
 
       -- Enhanced save / save-and-close for file operations
       ["<C-s>"] = {
-        desc = "Save oil changes immediately",
+        desc = "Guardar los cambios de Oil",
         callback = function()
           require("oil").save({ confirm = false })
-          vim.notify("💾 Oil: Changes saved", vim.log.levels.INFO)
+          vim.notify("💾 Oil: cambios guardados", vim.log.levels.INFO)
         end,
       },
       ["<leader>wo"] = {
-        desc = "Save changes and close oil",
+        desc = "Guardar los cambios y cerrar Oil",
         callback = function()
           require("oil").save({ confirm = false }, function()
             vim.cmd("bdelete!")
-            vim.notify("💾 Oil: File operations saved and closed", vim.log.levels.INFO)
+            vim.notify("💾 Oil: cambios guardados y cerrado", vim.log.levels.INFO)
           end)
         end,
       },
 
       -- ── Copy file paths ──────────────────────────────────────────────
       ["gy"] = {
-        desc = "Copy absolute path to clipboard",
+        desc = "Copiar la ruta completa al portapapeles",
         callback = function()
           local oil = require("oil")
           local entry = oil.get_cursor_entry()
           local dir = oil.get_current_dir()
           if not entry or not dir then
-            vim.notify("Oil: no entry/dir to copy", vim.log.levels.WARN)
+            vim.notify("Oil: no hay entrada ni carpeta para copiar", vim.log.levels.WARN)
             return
           end
           local abs = vim.fn.fnamemodify(dir .. entry.name, ":p")
           vim.fn.setreg("+", abs)
-          vim.notify("Copied path: " .. abs)
+          vim.notify("Ruta copiada: " .. abs)
         end,
       },
       ["gY"] = {
-        desc = "Copy relative path to clipboard",
+        desc = "Copiar la ruta relativa al portapapeles",
         callback = function()
           local oil = require("oil")
           local entry = oil.get_cursor_entry()
           local dir = oil.get_current_dir()
           if not entry or not dir then
-            vim.notify("Oil: no entry/dir to copy", vim.log.levels.WARN)
+            vim.notify("Oil: no hay entrada ni carpeta para copiar", vim.log.levels.WARN)
             return
           end
           local abs = vim.fn.fnamemodify(dir .. entry.name, ":p")
           local rel = vim.fn.fnamemodify(abs, ":.")
           vim.fn.setreg("+", rel)
-          vim.notify("Copied relative path: " .. rel)
+          vim.notify("Ruta relativa copiada: " .. rel)
         end,
       },
       ["gN"] = {
-        desc = "Copy filename to clipboard",
+        desc = "Copiar el nombre al portapapeles",
         callback = function()
           local oil = require("oil")
           local entry = oil.get_cursor_entry()
           if not entry then
-            vim.notify("Oil: no entry to copy", vim.log.levels.WARN)
+            vim.notify("Oil: no hay entrada para copiar", vim.log.levels.WARN)
             return
           end
           vim.fn.setreg("+", entry.name)
-          vim.notify("Copied name: " .. entry.name)
+          vim.notify("Nombre copiado: " .. entry.name)
         end,
       },
     },
@@ -431,13 +431,13 @@ return {
             if vim.bo.modified then
               local ok, err = pcall(function()
                 require("oil").save({ confirm = false }, function()
-                  vim.notify("💾 Oil: Auto-saved changes on buffer leave", vim.log.levels.INFO)
+                  vim.notify("💾 Oil: cambios guardados al salir", vim.log.levels.INFO)
                   -- Restart Marksman LSP after file operations to refresh file references
                   vim.defer_fn(function()
                     local clients = vim.lsp.get_clients({ name = "marksman" })
                     for _, client in ipairs(clients) do
                       if client and client.is_stopped() == false then
-                        vim.notify("🔄 Restarting Marksman LSP after file operations", vim.log.levels.INFO)
+                        vim.notify("🔄 Reiniciando Marksman tras los cambios de archivos", vim.log.levels.INFO)
                         client.stop()
                         vim.defer_fn(function()
                           vim.cmd("LspStart marksman")
@@ -449,7 +449,7 @@ return {
                 end)
               end)
               if not ok then
-                vim.notify("Oil: Auto-save failed - " .. (err or "unknown error"), vim.log.levels.ERROR)
+                vim.notify("Oil: no se pudo guardar - " .. (err or "error desconocido"), vim.log.levels.ERROR)
                 pcall(function()
                   vim.cmd("silent! write")
                 end)
@@ -472,6 +472,6 @@ return {
       else
         oil.open()
       end
-    end, { desc = "Open Oil in current file's directory" })
+    end, { desc = "Abrir Oil en la carpeta del archivo actual" })
   end,
 }

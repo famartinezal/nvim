@@ -7,6 +7,6 @@ return {
   "folke/twilight.nvim",
   cmd = { "Twilight", "TwilightEnable", "TwilightDisable" },
   keys = {
-    { "<leader>ut", "<cmd>Twilight<CR>", desc = "Toggle Twilight" },
+    { "<leader>ut", "<cmd>Twilight<CR>", desc = "Activar o desactivar Twilight" },
   },
 }

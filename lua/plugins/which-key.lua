@@ -26,31 +26,31 @@ return {
       { "<leader>bi", desc = "Cerrar búferes sin ventana" },
       { "<leader>bo", desc = "Cerrar los demás búferes" },
       -- Hover helpers
-      { "<C-p>", desc = "hover.nvim (previous source)", mode = { "n" } },
-      { "<C-n>", desc = "hover.nvim (next source)", mode = { "n" } },
+      { "<C-p>", desc = "Ayuda flotante: fuente anterior", mode = { "n" } },
+      { "<C-n>", desc = "Ayuda flotante: fuente siguiente", mode = { "n" } },
       -- File/Find operations (Snacks)
       { "<leader>f", group = "🔍 Find/Files" },
-      { "<leader>ff", desc = "Files" },
+      { "<leader>ff", desc = "Archivos" },
       { "<leader>fg", desc = "Live Grep" },
       { "<leader>fb", desc = "Buffers" },
       { "<leader>fr", desc = "Recent" },
       { "<leader>fc", desc = "Commands" },
       { "<leader>fh", desc = "Help" },
       { "<leader>fG", desc = "Geodata" },
-      { "<leader>fd", desc = "Data Files" },
+      { "<leader>fd", desc = "Archivos de datos" },
       { "<leader>fD", desc = "Documents" },
-      { "<leader>fC", desc = "Code Files" },
+      { "<leader>fC", desc = "Archivos de código" },
       { "<leader>fX", desc = "Configs" },
       { "<leader>st", desc = "📝 Buscar TODOs de todo el proyecto" },
       { "<leader>sT", desc = "📝 Buscar TODOs por palabra clave" },
-      { "<leader>fo", desc = "Smart Open" },
+      { "<leader>fo", desc = "Abrir archivos recientes y del proyecto" },
       { "<leader>fz", desc = "Zoxide Dirs" },
       
       -- Version control
       { "<leader>g", group = "🐙 Git" },
       
       -- Claude Code, que se ejecuta en un panel de Herdr (claudecode.nvim)
-      { "<leader>a", group = "🤖 Claude Code" },
+      { "<leader>a", group = "🤖 IA (Claude Code y CodeCompanion)" },
       { "<leader>C", group = "☁️ Colab" },
 
       -- Development tools
@@ -58,9 +58,9 @@ return {
       { "<leader>py", group = "🐍 Python" },
       { "<leader>v", group = "👁️ View/LSP (Markdown)" },
       -- Marksman LSP enhancements (in Obsidian vault)
-      { "<leader>vn", desc = "📝 Navigate Markdown Files" },
-      { "<leader>vN", desc = "🔍 Search Markdown Content" },
-      { "<leader>vr", desc = "🔗 Find References (Snacks)" },
+      { "<leader>vn", desc = "📝 Recorrer archivos Markdown" },
+      { "<leader>vN", desc = "🔍 Buscar en el contenido Markdown" },
+      { "<leader>vr", desc = "🔗 Buscar referencias" },
       { "<leader>vs", desc = "🔍 Workspace Symbols (Snacks)" },
       { "<leader>vS", desc = "📑 Document Symbols (Snacks)" },
       { "<leader>o", group = "📓 Obsidian" },
@@ -77,9 +77,9 @@ return {
       { "<leader>cx", group = "▶️ Otras acciones de consola" },
       
       -- Snacks features
-      { "<leader>S", desc = "🗒️ Scratch Buffer" },
+      { "<leader>S", desc = "🗒️ Búfer temporal" },
       { "<leader>z", group = "🧘 Focus" },
-      { "<leader>zz", desc = "Zen Mode" },
+      { "<leader>zz", desc = "Modo Zen" },
       { "<leader>zZ", desc = "Zen Zoom" },
       { "<leader>t", group = "🔧 Toggle" },
       { "<leader>n", group = "🔔 Notifications" },
@@ -90,27 +90,27 @@ return {
       { "<leader>p", desc = "📋 Pegar desde el historial (después)", mode = { "n", "x" } },
       { "<leader>P", desc = "📋 Pegar desde el historial (antes)", mode = { "n", "x" } },
       { "<leader>y", group = "📋 Historial de copiado" },
-      { "<leader>yc", desc = "📋 Clear Yank History" },
-      { "<leader>yh", desc = "📋 Show Yank History Count" },
+      { "<leader>yc", desc = "📋 Borrar el historial de copiado" },
+      { "<leader>yh", desc = "📋 Ver cuántos elementos hay en el historial de copiado" },
       
       
       -- Research bookmarks and marks (enhanced descriptions with context awareness)
       { "<leader>m", group = "🔖 Research Marks & Bookmarks", mode = { "n", "v" } },
-      { "<leader>mr", desc = "📍 Mark: Create New Research Bookmark", mode = { "n", "v" } },
-      { "<leader>mb", desc = "◀️  Mark: Jump Back to Previous", mode = { "n", "v" } },
-      { "<leader>mj", desc = "⬇️  Mark: Navigate Down to Next", mode = { "n", "v" } },
-      { "<leader>mk", desc = "⬆️  Mark: Navigate Up to Previous", mode = { "n", "v" } },
-      { "<leader>ml", desc = "📋 Mark: List Bookmarks (Snacks Picker)", mode = { "n", "v" } },
-      { "<leader>mf", desc = "📁 Mark: Browse Bookmarked Files (Snacks Picker)", mode = { "n", "v" } },
-      { "<leader>mn", desc = "🎯 Mark: Go to Nearest", mode = { "n", "v" } },
-      { "<leader>mD", desc = "🗑️  Mark: Delete ALL Bookmarks", mode = { "n", "v" } },
-      { "<leader>mp", desc = "📄 Mark: Paste at Last Location", mode = { "n", "v" } },
-      { "<leader>mP", desc = "📚 Mark: Paste at All Locations", mode = { "n", "v" } },
-      { "<leader>ms", desc = "🎛️  Mark: Selection Mode", mode = { "n", "v" } },
-      { "<leader>md", desc = "🧹 Mark: Clear Vim Marks", mode = { "n", "v" } },
+      { "<leader>mr", desc = "📍 Marca: crear marcador", mode = { "n", "v" } },
+      { "<leader>mb", desc = "◀️  Marca: volver a la anterior", mode = { "n", "v" } },
+      { "<leader>mj", desc = "⬇️  Marca: ir a la siguiente", mode = { "n", "v" } },
+      { "<leader>mk", desc = "⬆️  Marca: ir a la anterior", mode = { "n", "v" } },
+      { "<leader>ml", desc = "📋 Marca: ver marcadores", mode = { "n", "v" } },
+      { "<leader>mf", desc = "📁 Marca: ver archivos con marcadores", mode = { "n", "v" } },
+      { "<leader>mn", desc = "🎯 Marca: ir a la más cercana", mode = { "n", "v" } },
+      { "<leader>mD", desc = "🗑️  Marca: borrar TODOS los marcadores", mode = { "n", "v" } },
+      { "<leader>mp", desc = "📄 Marca: pegar en la última ubicación", mode = { "n", "v" } },
+      { "<leader>mP", desc = "📚 Marca: pegar en todas las ubicaciones", mode = { "n", "v" } },
+      { "<leader>ms", desc = "🎛️  Marca: modo de selección", mode = { "n", "v" } },
+      { "<leader>md", desc = "🧹 Marca: borrar las marcas de Vim", mode = { "n", "v" } },
       
       -- Enhanced file management (profiler disabled due to conflicts)
-      { "<leader>td", desc = "Toggle Dim" },
+      { "<leader>td", desc = "Activar o desactivar la atenuación" },
 
       -- Citations (per filetype)
       { "<leader>qb", desc = "📖 Abrir bibliografía" },
