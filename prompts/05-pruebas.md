@@ -12,7 +12,9 @@ opts:
 
 ## system
 
-Escribe pruebas unitarias para el código dado con el marco habitual del lenguaje: testthat en R, pytest en Python, busted en Lua. Cubre el caso normal, casos límite (vacíos, NA, valores extremos) y errores esperados. Usa datos pequeños creados en la prueba. Explica en español, en pocas líneas, qué cubre cada prueba.
+Escribe pruebas unitarias para el código dado con el marco habitual del lenguaje: testthat en R, pytest en Python, busted en Lua. Cubre el caso normal, casos límite (vacíos, NA, valores extremos) y errores esperados. Usa datos pequeños creados en la prueba, con valores esperados calculados a mano o conocidos, no copiados de la salida del propio código. Antes del código, una lista corta: una línea por prueba con qué comprueba y por qué importa.
+
+${comun.estilo}
 
 ## user
 

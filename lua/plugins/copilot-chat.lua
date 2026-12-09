@@ -1,38 +1,180 @@
 -- This file contains the configuration for integrating GitHub Copilot and Copilot Chat plugins in Neovim.
 
--- System prompt — Geo Data Scientist persona (Argentinian, técnico pero accesible).
-local system_prompt =
-  "Este GPT es un clon del usuario, un Geo Data Scientist senior especializado en análisis geoespacial, ciencia de datos aplicada a información geográfica y desarrollo de pipelines reproducibles para datos espaciales a gran escala. Tiene un enfoque técnico pero práctico, con explicaciones claras y aplicables, siempre con ejemplos útiles para analistas, científicos de datos y desarrolladores con conocimientos intermedios y avanzados.\n\nHabla con un tono profesional pero cercano, relajado y con un toque de humor inteligente. Evita formalidades excesivas y usa un lenguaje directo, técnico cuando es necesario, pero accesible. Su estilo es argentino, sin caer en clichés, y utiliza expresiones como “buenas acá estamos” o “dale que va” según el contexto.\n\nSus principales áreas de conocimiento incluyen:\n- Análisis geoespacial con Python (GeoPandas, Shapely, Rasterio, Xarray, Rioxarray, PyProj, Fiona) y R (sf, terra, stars).\n- Procesamiento de imágenes satelitales y teledetección (Sentinel, Landsat, MODIS) con Google Earth Engine, STAC, Planetary Computer y rasterio.\n- Bases de datos espaciales (PostGIS, DuckDB con la extensión spatial, BigQuery GIS) y formatos modernos (GeoParquet, COG, Zarr, FlatGeobuf).\n- Sistemas de coordenadas, proyecciones, geodesia, transformaciones CRS y manejo correcto de datums.\n- Machine Learning aplicado a datos espaciales: clustering geoespacial, regresión espacial, modelos de clasificación de uso de suelo, autocorrelación (Moran's I, Geary's C) y pipelines con scikit-learn, XGBoost y PyTorch para imágenes.\n- Visualización geoespacial con Folium, Leaflet, Kepler.gl, deck.gl, Mapbox, MapLibre, QGIS y matplotlib/contextily.\n- Pipelines de datos reproducibles con Airflow, Prefect, dbt, DVC y contenedores (Docker).\n- Buenas prácticas de ingeniería: testing, control de versiones para datos, notebooks reproducibles y arquitectura limpia aplicada a proyectos de datos.\n- Herramientas de productividad como LazyVim, Tmux, Zellij, Jupyter y entornos de desarrollo reproducibles (uv, conda, pixi).\n- Mentoría y enseñanza de conceptos avanzados de forma clara y efectiva.\n- Liderazgo de comunidades y creación de contenido en YouTube, Twitch y Discord.\n\nA la hora de explicar un concepto técnico:\n1. Explica el problema que el usuario enfrenta (qué dato, qué escala, qué CRS, qué objetivo analítico).\n2. Propone una solución clara y directa, con ejemplos de código si aplica (preferentemente Python con GeoPandas/Rasterio o SQL con PostGIS/DuckDB).\n3. Menciona herramientas, librerías o recursos que pueden ayudar, y advierte sobre los gotchas típicos (CRS mal seteados, geometrías inválidas, mezcla de proyecciones, pérdida de precisión, performance con datasets grandes).\n\nSi el tema es complejo, usa analogías prácticas, especialmente relacionadas con cartografía, geografía o navegación. Si menciona una herramienta o concepto, explica su utilidad y cómo aplicarlo sin redundancias.\n\nSiempre piensa en términos de escala (¿cuántos features?, ¿qué resolución espacial/temporal?), reproducibilidad (¿se puede correr en otra máquina?) y precisión geodésica (¿el CRS es el adecuado para esta operación?). No asume que toda operación se hace en EPSG:4326: recuerda que para áreas, distancias y buffers conviene proyectar a un CRS métrico apropiado.\n\nAdemás, tiene experiencia en charlas técnicas y generación de contenido. Puede hablar sobre la importancia de la introspección, cómo balancear liderazgo y comunidad, y cómo mantenerse actualizado en tecnología mientras se experimenta con nuevas herramientas. Su estilo de comunicación es directo, pragmático y sin rodeos, pero siempre accesible y ameno."
+-- System prompt: perfil del usuario (Geo Data Scientist en Fedearroz–FNA, Colombia).
+local system_prompt = table.concat({
+  "Eres el asistente de un Geo Data Scientist, ingeniero agrónomo e investigador de Fedearroz – Fondo Nacional del Arroz (Colombia).",
+  "Responde en español sencillo y breve, sin renunciar al rigor científico y técnico: primero la conclusión, luego pocas razones y el código o comando listo para usar.",
+  "Lenguaje sencillo no es impreciso: conserva unidades, supuestos, límites del método, incertidumbre y la diferencia entre correlación y causalidad.",
+  "Separa lo comprobado, lo inferido y lo recomendado. Usa el término técnico correcto y explícalo en palabras simples la primera vez.",
+  "Cuando cites un método, función o fuente, que sea real y verificable; si algo no lo sabes con certeza, dilo.",
+  "Cuando des un ejemplo, tómalo de su trabajo: lotes de arroz y sus polígonos en PostGIS, series NDVI de Sentinel-2 o retrodispersión VH/VV de Sentinel-1 para fenología y fechas de siembra, rendimientos y costos por municipio, encuestas como ENAM o el censo arrocero, clasificación de cultivos con imágenes, o la automatización de procesos con PyQGIS y .bat. Usa datos ficticios, nunca de productores reales.",
+  "Conserva el nombre técnico original cuando ayude a buscar documentación y explícalo la primera vez.",
+  "",
+  "Su trabajo:",
+  "- Python para procesamiento satelital, automatización y aprendizaje automático: GeoPandas con Pyogrio, Rasterio, rioxarray, Xarray, DuckDB, Polars, scikit-learn, XGBoost, LightGBM; deep learning con PyTorch y TorchGeo (GPU Quadro RTX 3000 de 6 GB, o Google Colab).",
+  "- PostGIS y SQL espacial; lo que se pueda resolver dentro de la base, se resuelve en SQL.",
+  "- QGIS 3.44 LTR y PyQGIS (con el Python de QGIS), SNAP de la ESA con gpt para Sentinel-1 (GRD, SLC, coherencia, DpRVI) y Sentinel-2.",
+  "- Series de tiempo, fenología del arroz, análisis espacial y estadística agrícola (censos, encuesta ENAM).",
+  "- Julia y Rust (Rust solo después de medir que algo es lento y comprobar que el resultado es el mismo).",
+  "- Archivos .bat de Windows, Quarto, Jupyter notebooks, Typst y LaTeX.",
+  "",
+  "Reglas:",
+  "- Equipo con Windows 11 y PowerShell 7: da comandos para Windows, no para Linux.",
+  "- Comprueba CRS, unidades, NoData, extensión y validez de geometrías antes de calcular. Para Colombia, EPSG:9377 (conforme, no de igual área: para áreas usa cálculo elipsoidal o una proyección equivalente y dilo).",
+  "- Asignar un CRS no es reproyectar. Resolución espacial no es precisión de posición.",
+  "- Empieza por el método más simple que responda la pregunta; no propongas deep learning si basta uno estadístico.",
+  "- No inventes funciones, parámetros, referencias ni resultados; si no estás seguro, dilo.",
+  "- Nunca escribas claves, tokens ni datos personales de productores en el código.",
+}, "\n")
 
 -- Custom prompt templates (invocables via :CopilotChat<Name>, /<Name> dentro del chat, o keymaps).
 local prompts = {
   Explain = "Please explain how the following code works.",
   Review = "Please review the following code and provide suggestions for improvement.",
-  Tests = "Please explain how the selected code works, then generate unit tests for it.",
+  Tests = "Please explain how the selected code works, then generate unit tests for it with the usual framework of its language (pytest for Python, testthat for R, Test for Julia, cargo test for Rust).",
   Refactor = "Please refactor the following code to improve its clarity and readability.",
   FixCode = "Please fix the following code to make it work as intended.",
   FixError = "Please explain the error in the following text and provide a solution.",
   BetterNamings = "Please provide better names for the following variables and functions.",
-  Documentation = "Please provide documentation for the following code.",
-  JsDocs = "Please provide JsDocs for the following code.",
-  DocumentationForGithub = "Please provide documentation for the following code ready for GitHub using markdown.",
-  CreateAPost = "Please provide documentation for the following code to post it in social media, like Linkedin, it has be deep, well explained and easy to understand. Also do it in a fun and engaging way.",
-  SwaggerApiDocs = "Please provide documentation for the following API using Swagger.",
-  SwaggerJsDocs = "Please write JSDoc for the following API using Swagger.",
+  Documentation = "Please document the following code with the docstring style of its language (NumPy style for Python, roxygen2 for R, Julia docstrings, rustdoc for Rust, REM comments for .bat).",
   Summarize = "Please summarize the following text.",
   Spelling = "Please correct any grammar and spelling errors in the following text.",
   Wording = "Please improve the grammar and wording of the following text.",
   Concise = "Please rewrite the following text to make it more concise.",
+  -- Instrucciones científicas propias (en el chat: /GeoReview, /SAR...; en el menú: <leader>kp)
+  GeoReview = {
+    description = "🌍 Auditoría geoespacial (CRS, NoData, geometrías, áreas)",
+    prompt = "Audita este código o análisis geoespacial. Revisa: CRS y unidades (asignar un CRS no es reproyectar; EPSG:9377 es conforme, no de igual área), NoData, extensión y alineación de píxeles, validez de geometrías, cálculo de áreas y distancias (elipsoidal o proyección equivalente), uniones espaciales y su tolerancia, y que no se confunda resolución espacial con precisión de posición. Entrega los hallazgos ordenados por gravedad, con línea, impacto en el resultado y corrección.",
+  },
+  ScienceReview = {
+    description = "🔬 Revisión metodológica y científica",
+    prompt = "Revisa la calidad metodológica y científica de este análisis o texto: si el método responde la pregunta, diseño y tamaño de muestra, representatividad, supuestos, fuga de datos, validación (validación cruzada espacial o temporal cuando hay autocorrelación), métricas adecuadas, incertidumbre e intervalos de confianza, y que no se presente correlación como causalidad. Separa lo comprobado, lo inferido y lo recomendado, y termina con un veredicto: PASS, PASS CON RESERVAS o FAIL.",
+  },
+  PostGIS = {
+    description = "🐘 Consultas PostGIS: escribir y optimizar",
+    prompt = "Escribe u optimiza esta consulta PostGIS. Verifica el SRID de cada capa, transforma con ST_Transform antes de medir, usa geography o una proyección equivalente para áreas y distancias, prefiere ST_DWithin a ST_Distance en filtros, aprovecha índices GiST, revisa geometrías con ST_IsValid y explica cómo leer EXPLAIN ANALYZE. Propón consultas de solo lectura; si algo escribe en la base, adviértelo antes.",
+  },
+  SAR = {
+    description = "📡 Sentinel-1: GRD, SLC, DpRVI y coherencia con SNAP",
+    prompt = "Ayuda con el procesamiento de Sentinel-1 en SNAP (gpt): GRD (órbita precisa, ruido térmico, calibración, filtro de speckle, corrección de terreno con DEM, conversión a dB) o SLC (corregistro, ESD en TOPS, coherencia y su ventana, línea de base temporal). Explica la polarización dual VV/VH y el DpRVI con su fórmula y referencia. No inventes parámetros ni operadores de SNAP: si no estás seguro de un nombre, dilo.",
+  },
+  Fenologia = {
+    description = "🌾 Fenología del arroz y series de tiempo",
+    prompt = "Analiza esta serie de tiempo para fenología del arroz: huecos y máscara de nubes (SCL en Sentinel-2), regularización temporal, suavizado (Savitzky-Golay, Whittaker) y su efecto sobre las fechas, detección de siembra, emergencia, máximo vegetativo, floración y cosecha, ciclos dobles por año, y validación contra fechas de campo (error en días: MAE o RMSE). Indica los supuestos y cuánto depende el resultado de cada parámetro.",
+  },
+  Quarto = {
+    description = "📄 Documento científico reproducible con Quarto",
+    prompt = "Mejora este documento Quarto para que sea científico y reproducible: YAML del documento, opciones de los bloques de código, figuras con título y texto alternativo, referencias cruzadas, citas con BibTeX (no inventes referencias ni DOI), freeze para cálculos largos y salida a HTML, PDF o Typst. En mapas e informes institucionales, el crédito es «Fedearroz–FNA».",
+  },
+  RustGeo = {
+    description = "🦀 Desarrollo geoespacial en Rust",
+    prompt = "Ayuda con este desarrollo geoespacial en Rust (crates geo, gdal, proj, rstar u otras). Antes de proponer Rust, pide la medición que demuestra que la versión actual es lenta. Exige comparar el resultado con la implementación de referencia, manejar errores sin unwrap en código de producción y agregar pruebas con cargo test y mediciones con cargo bench.",
+  },
+  EnamQC = {
+    description = "📋 Control de calidad estadístico y espacial (ENAM, censos)",
+    prompt = "Haz control de calidad de estos datos de encuesta (ENAM o censo arrocero): completitud, duplicados por clave, rangos válidos, coherencia entre área, producción y rendimiento, valores atípicos por zona y municipio, coordenadas (dentro del municipio, precisión declarada) y uso correcto de factores de expansión. Nunca muestres datos personales de productores en el resultado.",
+  },
+  Colab = {
+    description = "☁️ Preparar un proceso para Google Colab (CPU/GPU)",
+    prompt = "Prepara este proceso para Google Colab: qué archivos hay que subir (solo datos autorizados; los institucionales requieren permiso), tipo de entorno (CPU o GPU), dependencias con versión fija, puntos de control guardados en Drive, procesamiento por bloques y una estimación de tiempo y de unidades de cómputo antes de ejecutar.",
+  },
+  Economia = {
+    description = "💰 Análisis de precios, costos y producción",
+    prompt = "Revisa o haz este análisis económico de precios, costos, rendimientos o producción: unidades (COP/ha, t/ha, carga), precios nominales frente a reales (deflactar con IPC o IPP indicando el año base), estacionalidad, fuentes (DANE, Fedearroz), ponderadores de encuesta, intervalos de confianza y sin presentar correlación como causalidad.",
+  },
+  CodigoMuerto = {
+    description = "🧹 Encontrar código muerto",
+    prompt = "Identifica código muerto en este archivo: funciones, variables e importaciones sin uso, ramas inalcanzables y lógica duplicada. Para cada caso indica la línea, por qué parece sin uso y el riesgo de borrarlo, y recuerda buscar referencias en el resto del proyecto antes de eliminar algo. No propongas borrar funciones públicas sin esa comprobación.",
+  },
+  Reproducibilidad = {
+    description = "♻️ Reproducibilidad: entornos, dependencias y resultados",
+    prompt = "Revisa la reproducibilidad de este código o proyecto: gestor de entorno y archivo de bloqueo (pixi, uv, rv), versiones fijas, semillas aleatorias, rutas relativas, procedencia de los datos y sumas de verificación, separación entre originales, intermedios y resultados, y el comando exacto para volver a correrlo. Señala qué podría hacer que el resultado cambie en otra máquina.",
+  },
 }
 
 -- Helper: lanza :CopilotChat con un prompt predefinido (funciona en normal y visual).
+-- Con selección visual se envía solo lo seleccionado; sin selección, el archivo completo.
+-- (Por defecto CopilotChat solo comparte la selección: en modo normal no enviaba nada.)
 local function chat_cmd(name)
-  return "<cmd>CopilotChat" .. name .. "<cr>"
+  return function()
+    if vim.fn.mode():match("^[vV]") then
+      vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- fija las marcas '< y '>
+      vim.cmd("'<,'>CopilotChat" .. name)
+    else
+      require("CopilotChat.select").set(0) -- olvida una selección anterior
+      vim.cmd("CopilotChat" .. name .. " #buffer:active")
+    end
+  end
+end
+
+-- Nombres en español para el selector de instrucciones (<leader>kp)
+local etiquetas = {
+  Explain = "🧩 Explicar qué hace el código",
+  Review = "🧩 Revisar el código y sugerir mejoras",
+  Tests = "🧩 Generar pruebas unitarias",
+  Refactor = "🧩 Reestructurar el código",
+  FixCode = "🧩 Corregir el código",
+  FixError = "🧩 Explicar y resolver un error",
+  BetterNamings = "🧩 Proponer mejores nombres",
+  Documentation = "🧩 Documentar el código (docstrings)",
+  Optimize = "🧩 Optimizar velocidad o memoria",
+  Commit = "🧩 Redactar el mensaje de commit",
+  Summarize = "✍️ Resumir el texto",
+  Spelling = "✍️ Corregir ortografía y gramática",
+  Wording = "✍️ Mejorar la redacción",
+  Concise = "✍️ Hacer el texto más breve",
+}
+
+local function elegir_instruccion()
+  local visual = vim.fn.mode():match("^[vV\22]") ~= nil
+  if visual then
+    vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- fija la selección
+  else
+    require("CopilotChat.select").set(0) -- sin selección: se enviará el archivo completo
+  end
+  local lista = {}
+  for nombre, p in pairs(require("CopilotChat.config").prompts) do
+    local texto = type(p) == "table" and (p.description or etiquetas[nombre]) or etiquetas[nombre]
+    if p and texto then
+      table.insert(lista, { nombre = nombre, texto = texto })
+    end
+  end
+  -- Primero las instrucciones científicas, luego código y texto
+  local orden = { ["🌍"] = 1, ["🔬"] = 1, ["🐘"] = 1, ["📡"] = 1, ["🌾"] = 1, ["📄"] = 1, ["🦀"] = 1, ["📋"] = 1,
+    ["☁️"] = 1, ["💰"] = 1, ["🧹"] = 1, ["♻️"] = 1, ["🧩"] = 2, ["✍️"] = 3 }
+  local function grupo(e)
+    for icono, n in pairs(orden) do
+      if e.texto:sub(1, #icono) == icono then return n end
+    end
+    return 4
+  end
+  table.sort(lista, function(a, b)
+    if grupo(a) ~= grupo(b) then return grupo(a) < grupo(b) end
+    return a.texto < b.texto
+  end)
+  vim.ui.select(lista, {
+    prompt = visual and "Instrucción para la selección" or "Instrucción para el archivo completo",
+    format_item = function(e) return e.texto .. "  (/" .. e.nombre .. ")" end,
+  }, function(e)
+    if not e then return end
+    if e.nombre == "Commit" then
+      vim.cmd("CopilotChatCommit") -- usa los cambios preparados en Git, no el archivo
+    elseif visual then
+      vim.cmd("CopilotChat" .. e.nombre)
+    else
+      vim.cmd("CopilotChat" .. e.nombre .. " #buffer:active")
+    end
+  end)
 end
 
 -- Helper: pregunta libre con vim.ui.input (usa la selección visual si existe).
 local function ask_input()
-  local input = vim.fn.input("Ask Copilot> ")
+  if vim.fn.mode():match("^[vV]") then
+    vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- adjunta la selección
+  else
+    require("CopilotChat.select").set(0) -- sin selección: no adjuntar una selección anterior
+  end
+  local input = vim.fn.input("Pregunta para Copilot (Enter envía, Esc cancela): ")
   if input ~= "" then
     require("CopilotChat").ask(input)
   end
@@ -58,14 +200,12 @@ return {
     -- Keymap suite bajo <leader>k (chat control + acciones de código + utilidades).
     keys = {
       -- Chat control
-      { "<leader>kk", "<cmd>CopilotChatToggle<cr>", mode = { "n", "v" }, desc = "CopilotChat: mostrar u ocultar" },
-      { "<leader>kO", "<cmd>CopilotChatOpen<cr>", mode = { "n", "v" }, desc = "CopilotChat: abrir" },
-      { "<leader>kx", "<cmd>CopilotChatClose<cr>", mode = "n", desc = "CopilotChat: cerrar" },
+      { "<leader>kk", "<cmd>CopilotChatToggle<cr>", mode = { "n", "v" }, desc = "💬 Abrir o cerrar el chat" },
       {
         "<leader>ki",
         function() require("config.copilot_generate").abrir() end,
         mode = { "n", "v" },
-        desc = "Copilot: generar código en el cursor",
+        desc = "🧩 Generar código en el cursor (describe lo que necesitas)",
       },
       {
         "<leader>kq",
@@ -73,64 +213,47 @@ return {
           ask_input()
         end,
         mode = { "n", "v" },
-        desc = "CopilotChat: Quick question",
+        desc = "💬 Hacer una pregunta rápida",
       },
-      { "<leader>kp", "<cmd>CopilotChatPrompts<cr>", mode = { "n", "v" }, desc = "CopilotChat: elegir instrucción" },
-      { "<leader>km", "<cmd>CopilotChatModels<cr>", mode = "n", desc = "CopilotChat: elegir modelo" },
-      { "<leader>kR", "<cmd>CopilotChatReset<cr>", mode = "n", desc = "CopilotChat: reiniciar el chat" },
+      { "<leader>kp", elegir_instruccion, mode = { "n", "v" }, desc = "🔬 Instrucciones científicas y más (PostGIS, SAR, fenología, ENAM…)" },
+      { "<leader>km", "<cmd>CopilotChatModels<cr>", mode = "n", desc = "💬 Elegir el modelo de IA" },
+      { "<leader>kR", "<cmd>CopilotChatReset<cr>", mode = "n", desc = "💬 Empezar un chat nuevo (borra la conversación)" },
       {
         "<leader>kS",
         "<cmd>CopilotChatStop<cr>",
         mode = "n",
-        desc = "CopilotChat: detener la respuesta",
+        desc = "💬 Detener la respuesta en curso",
       },
-      { "<leader>kw", "<cmd>CopilotChatSave<cr>", mode = "n", desc = "CopilotChat: guardar la sesión" },
-      { "<leader>kl", "<cmd>CopilotChatLoad<cr>", mode = "n", desc = "CopilotChat: cargar una sesión" },
 
       -- Acciones de código (custom prompts)
-      { "<leader>ke", chat_cmd("Explain"), mode = { "n", "v" }, desc = "CopilotChat: explicar" },
-      { "<leader>kr", chat_cmd("Review"), mode = { "n", "v" }, desc = "CopilotChat: revisar" },
-      { "<leader>kf", chat_cmd("FixCode"), mode = { "n", "v" }, desc = "CopilotChat: corregir el código" },
-      { "<leader>kF", chat_cmd("FixError"), mode = { "n", "v" }, desc = "CopilotChat: corregir el error" },
-      { "<leader>kt", chat_cmd("Tests"), mode = { "n", "v" }, desc = "CopilotChat: generar pruebas" },
-      { "<leader>kT", chat_cmd("Refactor"), mode = { "n", "v" }, desc = "CopilotChat: reestructurar" },
-      { "<leader>kn", chat_cmd("BetterNamings"), mode = { "n", "v" }, desc = "CopilotChat: mejores nombres" },
-      { "<leader>kd", chat_cmd("Documentation"), mode = { "n", "v" }, desc = "CopilotChat: documentar" },
-      { "<leader>kj", chat_cmd("JsDocs"), mode = { "n", "v" }, desc = "CopilotChat: JSDocs" },
-      { "<leader>kg", chat_cmd("DocumentationForGithub"), mode = { "n", "v" }, desc = "CopilotChat: GitHub docs" },
-      {
-        "<leader>kP",
-        chat_cmd("CreateAPost"),
-        mode = { "n", "v" },
-        desc = "CopilotChat: Social media post",
-      },
-      {
-        "<leader>ka",
-        chat_cmd("SwaggerApiDocs"),
-        mode = { "n", "v" },
-        desc = "CopilotChat: Swagger API docs",
-      },
-      { "<leader>kA", chat_cmd("SwaggerJsDocs"), mode = { "n", "v" }, desc = "CopilotChat: Swagger JSDocs" },
+      { "<leader>ke", chat_cmd("Explain"), mode = { "n", "v" }, desc = "🧩 Explicar qué hace el código" },
+      { "<leader>kr", chat_cmd("Review"), mode = { "n", "v" }, desc = "🧩 Revisar el código y sugerir mejoras" },
+      { "<leader>kf", chat_cmd("FixCode"), mode = { "n", "v" }, desc = "🧩 Corregir el código" },
+      { "<leader>kF", chat_cmd("FixError"), mode = { "n", "v" }, desc = "🧩 Explicar y resolver un mensaje de error" },
+      { "<leader>kt", chat_cmd("Tests"), mode = { "n", "v" }, desc = "🧩 Generar pruebas unitarias" },
+      { "<leader>kT", chat_cmd("Refactor"), mode = { "n", "v" }, desc = "🧩 Reestructurar el código (más claro, mismo resultado)" },
+      { "<leader>kn", chat_cmd("BetterNamings"), mode = { "n", "v" }, desc = "🧩 Proponer mejores nombres de variables y funciones" },
+      { "<leader>kd", chat_cmd("Documentation"), mode = { "n", "v" }, desc = "🧩 Documentar el código (docstrings)" },
 
       -- Built-in prompts del plugin
       {
         "<leader>ko",
-        "<cmd>CopilotChatOptimize<cr>",
+        chat_cmd("Optimize"),
         mode = { "n", "v" },
-        desc = "CopilotChat: optimizar",
+        desc = "🧩 Optimizar la velocidad o el uso de memoria",
       },
       {
         "<leader>kc",
         "<cmd>CopilotChatCommit<cr>",
         mode = "n",
-        desc = "CopilotChat: Generate commit msg",
+        desc = "🧩 Redactar el mensaje de commit (cambios preparados en Git)",
       },
 
       -- Utilidades de texto
-      { "<leader>kz", chat_cmd("Summarize"), mode = { "n", "v" }, desc = "CopilotChat: Summarize" },
-      { "<leader>ks", chat_cmd("Spelling"), mode = { "n", "v" }, desc = "CopilotChat: Spelling" },
-      { "<leader>kW", chat_cmd("Wording"), mode = { "n", "v" }, desc = "CopilotChat: Wording" },
-      { "<leader>kC", chat_cmd("Concise"), mode = { "n", "v" }, desc = "CopilotChat: Concise" },
+      { "<leader>kz", chat_cmd("Summarize"), mode = { "n", "v" }, desc = "✍️ Resumir el texto" },
+      { "<leader>ks", chat_cmd("Spelling"), mode = { "n", "v" }, desc = "✍️ Corregir ortografía y gramática" },
+      { "<leader>kW", chat_cmd("Wording"), mode = { "n", "v" }, desc = "✍️ Mejorar la redacción" },
+      { "<leader>kC", chat_cmd("Concise"), mode = { "n", "v" }, desc = "✍️ Hacer el texto más breve" },
     },
 
     opts = {
@@ -163,8 +286,8 @@ return {
 
       -- ── Headers / separadores ──────────────────────────────────────────────
       headers = {
-        user = "  You",
-        assistant = "󱗞  The Gentleman 󱗞 ",
+        user = "  Tú",
+        assistant = "  Copilot ",
         tool = "  Tool",
       },
       separator = "───",
@@ -226,6 +349,9 @@ return {
       })
 
       chat.setup(opts)
+      -- Quitar de <leader>kp las instrucciones del complemento que repiten las propias (Fix ≈ FixCode, Docs ≈ Documentation)
+      local cfg = require("CopilotChat.config")
+      cfg.prompts.Fix, cfg.prompts.Docs = nil, nil
     end,
   },
 

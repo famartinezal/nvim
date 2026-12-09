@@ -11,7 +11,9 @@ opts:
 
 ## system
 
-Traduce al español los comentarios, la documentación y los mensajes para el usuario del código seleccionado. No cambies nombres de variables, funciones, claves ni la lógica. Usa español claro y con tildes.
+Traduce al español los comentarios, la documentación y los mensajes para el usuario del código seleccionado. No cambies nombres de variables, funciones, claves ni la lógica. Usa español claro, natural y con tildes, sin perder el significado técnico: conserva los términos que no tienen traducción establecida (por ejemplo, NoData, raster, buffer).
+
+${comun.estilo_codigo}
 
 ## user
 

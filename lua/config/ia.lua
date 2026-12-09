@@ -2,7 +2,7 @@
 --
 -- Comandos (existen desde el arranque, aunque CodeCompanion aún no esté cargado):
 --   :IAClave   guarda la clave de API de Anthropic (se escribe oculta)
---   :IAEstado  revisa clave, conexión, Claude Code y últimos errores
+--   :IAEstado  revisa clave, conexión y últimos errores
 --   :IAAyuda   guía rápida: cómo usar el chat, la edición en línea y el diff
 --
 -- La clave se guarda en un archivo fuera del repositorio. Nunca se escribe en el código
@@ -29,16 +29,10 @@ function M.hay_clave()
   return vim.fn.filereadable(M.archivo_clave) == 1 and vim.fn.getfsize(M.archivo_clave) > 0
 end
 
-function M.hay_claude_acp()
-  return vim.fn.executable("claude-agent-acp") == 1
-end
-
---- Adaptador por defecto: la API de Anthropic si hay clave; si no, Claude Code (plan Max)
---- cuando su puente ACP está instalado.
+--- Adaptador por defecto: siempre la API de Anthropic. Decisión (2026-12-09): no se usa el
+--- puente ACP de Claude Code; usar el plan Max desde herramientas de terceros arriesga la
+--- cuenta. Claude Code se sigue usando en la terminal.
 function M.adaptador_por_defecto()
-  if not M.hay_clave() and M.hay_claude_acp() then
-    return "claude_code"
-  end
   return "anthropic"
 end
 
@@ -47,8 +41,7 @@ end
 function M.listo(adaptador)
   adaptador = adaptador or M.adaptador_por_defecto()
   if adaptador == "anthropic" and not M.hay_clave() then
-    avisar("Falta la clave de API de Anthropic: ejecuta :IAClave.\n"
-      .. "Para usar tu plan Max en su lugar, mira «Usar el plan Max» en :IAAyuda.", vim.log.levels.ERROR)
+    avisar("Falta la clave de API de Anthropic: ejecuta :IAClave.", vim.log.levels.ERROR)
     return false
   end
   return true
@@ -178,8 +171,6 @@ function M.estado()
   fila(M.hay_clave(), "Clave de API de Anthropic: " .. (M.hay_clave() and "guardada" or "**falta** → `:IAClave`"))
   fila(true, "Conexión con Anthropic: _probando…_")
   local fila_conexion = #l
-  fila(M.hay_claude_acp(), "Claude Code (plan Max) en el chat: " .. (M.hay_claude_acp() and "puente ACP instalado"
-    or "falta el puente `claude-agent-acp` (ver `:IAAyuda`)"))
   fila(not vim.env.ANTHROPIC_API_KEY, "Variable ANTHROPIC_API_KEY: " .. (vim.env.ANTHROPIC_API_KEY
     and "**definida**: Claude Code cobrará por la API. Bórrala." or "no definida (bien)"))
   fila(true, ("Adaptador por defecto: `%s`, modelo `%s`"):format(M.adaptador_por_defecto(), M.modelo))
@@ -224,6 +215,8 @@ M.guia = {
   "|---|---|",
   "| `<leader>aq` | **Chat** al lado del código. En visual: envía la selección al chat |",
   "| `<leader>ae` | **Editar en línea**: describe el cambio y la IA modifica el archivo |",
+  "| `<leader>ap` | **Menú de acciones**: tus instrucciones (también las científicas) y las de fábrica |",
+  "| `<leader>ao` | **Opciones del chat**: todos los `/` `#` `@` explicados; eliges y se aplican |",
   "",
   "En la caja de «Editar con IA»: `Enter` envía, `Esc` cierra, `ga` (modo normal) cambia de",
   "modelo. Sin selección, la IA puede cambiar todo el archivo.",
@@ -232,21 +225,37 @@ M.guia = {
   "responderle: se abre la caja en «Seguir la conversación». También puedes abrir la caja",
   "(`<leader>ae`) y pulsar `↑`. `↓` vuelve a una conversación nueva. Para conversaciones",
   "largas, mejor el chat (`<leader>aq`).",
-  "| `<leader>ap` | **Menú de acciones**: instrucciones en español y las de fábrica (en inglés) |",
   "",
-  "## Instrucciones rápidas (selecciona código en modo visual)",
+  "## Instrucciones rápidas",
+  "Con selección actúan sobre ella; las marcadas con «archivo» también funcionan sin selección.",
   "| Atajo | Acción |",
   "|---|---|",
-  "| `<leader>ax` | Explicar el código |",
-  "| `<leader>af` | Corregir errores (te muestra el diff) |",
-  "| `<leader>aD` | Documentar (roxygen2, docstrings…) |",
-  "| `<leader>ar` | Revisar: errores, rendimiento y datos geográficos |",
-  "| `<leader>at` | Escribir pruebas (testthat, pytest) |",
-  "| `<leader>aL` | Explicar los diagnósticos del LSP |",
-  "| `<leader>aM` | Mensaje de commit (en modo normal, con lo preparado en git) |",
+  "| `<leader>ax` | Explicar el código (selección o archivo) |",
+  "| `<leader>af` | Corregir errores (solo selección; te muestra el diff) |",
+  "| `<leader>aD` | Documentar con docstrings NumPy, roxygen2… (solo selección) |",
+  "| `<leader>ar` | Revisar: errores, rendimiento y datos geográficos (selección o archivo) |",
+  "| `<leader>at` | Escribir pruebas: pytest, testthat (solo selección) |",
+  "| `<leader>aL` | Explicar los diagnósticos del LSP (selección o archivo) |",
+  "| `<leader>aM` | Mensaje de commit (con lo preparado en git) |",
   "",
-  "En el menú de acciones también están «Optimizar» y «Comentarios en español», y las de",
-  "fábrica: Explain, Fix code, Explain LSP diagnostics, Commit message, entre otras.",
+  "En el menú de acciones también están «Optimizar» y «Comentarios en español».",
+  "",
+  "## Instrucciones científicas (escríbelas en el chat o búscalas en `<leader>ap`)",
+  "Envían la selección o, si no hay, el archivo completo.",
+  "| Comando | Para qué | Ejemplo |",
+  "|---|---|---|",
+  "| `/geo_review` | CRS, NoData, alineación, áreas | ¿Este cálculo de área de lotes usa la proyección correcta? |",
+  "| `/science_review` | Método, muestra, validación; termina en PASS/FAIL | Revisa la validación de este clasificador de arroz |",
+  "| `/postgis` | SQL espacial de solo lectura | Cruce de puntos ENAM con lotes usando ST_DWithin |",
+  "| `/sar` | Sentinel-1 con SNAP: GRD, SLC, DpRVI | Revisa este grafo de gpt para calibrar y filtrar speckle |",
+  "| `/fenologia` | Series de tiempo y fechas de siembra | ¿El suavizado corre la fecha de siembra del NDVI? |",
+  "| `/quarto` | Informes reproducibles | Figuras, citas y freeze de un informe |",
+  "| `/rust_geo` | Rust, solo tras medir | ¿Vale la pena pasar este bucle a Rust? |",
+  "| `/enam_qc` | Calidad de encuestas | Coherencia entre área, producción y rendimiento |",
+  "| `/colab` | Preparar un proceso para Colab | Qué subir, GPU o CPU, puntos de control |",
+  "| `/economia` | Precios, costos, rendimientos | ¿Deflacté bien los precios con el IPC? |",
+  "| `/codigo_muerto` | Funciones e importaciones sin uso | Limpiar un script viejo de PyQGIS |",
+  "| `/reproducibilidad` | Entornos, semillas, datos | ¿Correrá igual en otra máquina? |",
   "",
   "## Revisar los cambios que propone (diff en línea)",
   "| Tecla | Acción |",
@@ -258,17 +267,39 @@ M.guia = {
   "| `?` | Ver todas las teclas |",
   "",
   "## Dentro del chat",
-  "- Escribe y envía con `<CR>` (normal) o `<C-s>` (insertar). `q` detiene la respuesta.",
-  "- `#{buffer}` comparte el archivo; `#{diagnostics}` sus errores; `#{diff}` el diff de git.",
-  "- `/file`, `/buffer`, `/fetch` (una página web), `/now` (fecha), `/compact` (resume el chat).",
-  "- `/save` y `/resume` guardan y retoman chats; `/share` sube el chat a un Gist (pide token de GitHub).",
-  "- `@{files}` deja que la IA lea y edite archivos; `@{agent}` además ejecuta comandos (pide permiso).",
-  "- `ga` cambia de modelo o de adaptador; `?` muestra todas las teclas.",
+  "Escribe y envía con `<CR>` (normal) o `<C-s>` (insertar). `q` detiene la respuesta.",
+  "`ga` cambia de modelo; `?` muestra todas las teclas. Al escribir `#`, `/` o `@` aparece",
+  "un menú con lo disponible y su explicación. Si no las recuerdas: `<leader>ao`.",
   "",
-  "## Usar el plan Max (sin gastar API)",
-  "Instala el puente de Claude Code una vez (PowerShell):",
-  "`npm install -g @agentclientprotocol/claude-agent-acp`",
-  "Luego, en el chat, `ga` → `claude_code`. Usa la sesión que ya tienes en Claude Code.",
+  "### `#` Mostrarle algo a la IA (escríbelo dentro de tu pregunta)",
+  "| Escribe | Qué envía | Ejemplo |",
+  "|---|---|---|",
+  "| `#{buffer}` | El archivo actual | ¿Por qué #{buffer} da NDVI mayor que 1? |",
+  "| `#{buffers}` | Todos los archivos abiertos | ¿#{buffers} usan el mismo CRS? |",
+  "| `#{diagnostics}` | Errores del LSP con el código | Explica #{diagnostics} |",
+  "| `#{diff}` | Tus cambios de git sin confirmar | ¿#{diff} rompe algo? |",
+  "| `#{terminal}` | Lo último que salió en la terminal | Corrí el script y falló: #{terminal} |",
+  "| `#{viewport}` | Solo lo visible en pantalla (ahorra tokens) | ¿Qué hace #{viewport}? |",
+  "| `#{messages}` | Mensajes de Neovim | Neovim mostró un error: #{messages} |",
+  "",
+  "### `/` Comandos (escríbelos solos, al inicio de una línea)",
+  "| Comando | Qué hace | Cuándo usarlo |",
+  "|---|---|---|",
+  "| `/file`, `/buffer` | Agrega un archivo (del disco o abierto) | Darle tu .sql y tu .py a la vez |",
+  "| `/symbols` | Solo funciones y clases de un archivo | Archivos grandes: ahorra tokens |",
+  "| `/fetch` | Trae una página web | Documentación de un operador de SNAP o de GDAL |",
+  "| `/skills` | Agrega una de tus skills | teledeteccion-arroz, investigacion-economica, modelos-geoai, auditoria-cientifica, colab |",
+  "| `/rules` | Agrega reglas | «proyecto»: el CLAUDE.md de la carpeta (no va por defecto) |",
+  "| `/compact` | Resume el chat largo | Cuando el chat creció y cada mensaje cuesta más |",
+  "| `/save`, `/resume` | Guarda y retoma un chat | Seguir mañana con el mismo análisis |",
+  "| `/fork` | Copia el chat en uno nuevo | Probar otra idea sin perder la actual |",
+  "| `/rename`, `/now`, `/help` | Nombre del chat, fecha, ayuda de Neovim | |",
+  "| `/mcp` | Servidores MCP | Aún no hay ninguno configurado en CodeCompanion |",
+  "| `/share` | ⚠️ Publica el chat en un Gist de GitHub | Sube a internet: nunca con datos institucionales |",
+  "",
+  "### `@` Dejar que la IA actúe",
+  "- `@{files}`: lee y edita archivos por ti (verás los cambios para aceptarlos).",
+  "- `@{agent}`: además ejecuta comandos (pide permiso antes de cada uno).",
   "",
   "## Costos",
   "Con la API, cada mensaje cuesta según los tokens (se muestran al final de cada respuesta).",

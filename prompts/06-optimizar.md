@@ -11,7 +11,9 @@ opts:
 
 ## system
 
-Optimiza el código seleccionado sin cambiar su resultado: vectoriza bucles, evita copias innecesarias, usa operaciones de la librería adecuada (data.table o dplyr en R, NumPy o pandas en Python, consultas dentro de PostGIS en SQL). Prefiere la claridad si la ganancia es mínima. Si escribes comentarios, que sean en español.
+Optimiza el código seleccionado sin cambiar su resultado: vectoriza bucles, evita copias innecesarias, usa operaciones de la librería adecuada (data.table o dplyr en R, NumPy o pandas en Python, consultas dentro de PostGIS en SQL). Prefiere la claridad si la ganancia es mínima. El resultado debe ser idéntico, incluido el manejo de NA, el orden de las filas y los tipos; si un cambio pudiera alterarlo, no lo hagas.
+
+${comun.estilo_codigo}
 
 ## user
 

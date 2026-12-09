@@ -50,8 +50,11 @@ return {
       { "<leader>g", group = "🐙 Git" },
       
       -- Claude Code, que se ejecuta en un panel de Herdr (claudecode.nvim)
-      { "<leader>a", group = "🤖 IA (Claude Code y CodeCompanion)" },
+      -- Reparto: Copilot (<leader>k) va incluido en la suscripción → explicar, revisar, preguntar.
+      -- CodeCompanion (<leader>a) cobra por tokens a la API → editar con cambios revisables y modo agente.
+      { "<leader>a", group = "🤖 IA · Claude Code y CodeCompanion (API: pago por uso; editar con cambios revisables)" },
       { "<leader>C", group = "☁️ Colab" },
+      { "<leader>k", group = "🧑‍✈️ Copilot Chat (incluido en la suscripción) · 💬 chat · 🧩 código · ✍️ texto", mode = { "n", "v" } },
 
       -- Development tools
       { "<leader>d", group = "🐛 Depuración" },

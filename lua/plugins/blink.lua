@@ -37,6 +37,11 @@ return {
     sources = {
       min_keyword_length = 1,
       default = { "lsp", "path", "snippets", "buffer" },
+      -- En el chat de CodeCompanion solo sus opciones: / comandos, # contexto, @ herramientas.
+      -- Con "path" activo, al escribir "/" aparecían las carpetas de C:\ en vez de los comandos.
+      per_filetype = {
+        codecompanion = { "codecompanion", "buffer", inherit_defaults = false },
+      },
       providers = {
         -- ⚡ FUENTES BÁSICAS
         lsp = { 

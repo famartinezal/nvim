@@ -33,6 +33,33 @@ local function ir_a_claude()
   end
 end
 
+-- Acepta o rechaza el cambio que propuso Claude aunque el cursor no esté en la ventana del diff
+-- (antes no hacía nada y solo avisaba en inglés «No active diff found in current buffer»).
+local function resolver_cambio(comando)
+  local function es_diff(buf)
+    return vim.b[buf].claudecode_diff_tab_name ~= nil
+  end
+  if not es_diff(vim.api.nvim_get_current_buf()) then
+    local encontrado
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if es_diff(vim.api.nvim_win_get_buf(win)) then
+        encontrado = win
+        break
+      end
+    end
+    if not encontrado then
+      vim.notify("No hay ningún cambio de Claude pendiente en esta pestaña", vim.log.levels.WARN, { title = "Claude Code" })
+      return
+    end
+    vim.api.nvim_set_current_win(encontrado)
+  end
+  vim.cmd(comando)
+  -- Claude escribe el archivo un momento después: se recarga para no ver (ni guardar) la versión vieja
+  for _, ms in ipairs({ 500, 1500, 3000 }) do
+    vim.defer_fn(function() vim.cmd("silent! checktime") end, ms)
+  end
+end
+
 return {
   "coder/claudecode.nvim",
   event = "VeryLazy", -- debe estar cargado para que Claude pueda encontrar este Neovim
@@ -53,7 +80,7 @@ return {
       desc = "Enviar archivo a Claude",
       ft = { "oil", "minifiles" },
     },
-    { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Aceptar cambio de Claude" },
-    { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Rechazar cambio de Claude" },
+    { "<leader>aa", function() resolver_cambio("ClaudeCodeDiffAccept") end, desc = "Aceptar cambio de Claude" },
+    { "<leader>ad", function() resolver_cambio("ClaudeCodeDiffDeny") end, desc = "Rechazar cambio de Claude" },
   },
 }

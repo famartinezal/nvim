@@ -8,10 +8,9 @@
 -- esa variable haría que Claude Code (plan Max) cobre por la API.
 --
 -- Adaptadores:
---   anthropic   → API de Anthropic, cobra por tokens (por defecto si hay clave).
---   claude_code → Claude Code con el plan Max, por ACP. Requiere instalar una vez:
---                 npm install -g @agentclientprotocol/claude-agent-acp
---                 En el chat, `ga` cambia de adaptador.
+--   anthropic   → API de Anthropic, cobra por tokens (el único que se usa).
+--   No se usa el puente ACP de Claude Code (decisión del 2026-12-09): usar el plan Max
+--   desde herramientas de terceros arriesga la cuenta. Claude Code queda en la terminal.
 
 local ia = require("config.ia")
 
@@ -47,24 +46,37 @@ local descripciones = {
   },
   ["interactions.chat.slash_commands"] = {
     acp_session_options = "Opciones de la sesión del agente (modo, razonamiento)",
-    buffer = "Insertar búferes abiertos", command = "Cambiar el comando que inicia el agente",
-    compact = "Resumir el historial para liberar contexto", fetch = "Insertar el contenido de una página web",
-    file = "Insertar un archivo", ["file-from-url"] = "Insertar un archivo desde una URL",
-    fork = "Copiar este chat en uno nuevo", help = "Insertar una página de ayuda de Neovim",
-    mcp = "Activar o desactivar servidores MCP", ["mcp-prompts"] = "Insertar una instrucción de un servidor MCP",
-    now = "Insertar la fecha y la hora", rename = "Renombrar la sesión", resume = "Retomar una sesión anterior",
-    rules = "Insertar reglas", save = "Guardar el chat como sesión", skills = "Agregar una habilidad",
-    ["skills-group"] = "Agregar un grupo de habilidades", symbols = "Insertar los símbolos de un archivo",
-    tools = "Agregar herramientas al chat", share = "Compartir el chat en un Gist de GitHub (requiere token)",
+    -- Íconos: 📎 agregar archivos · 🌐 web · 💾 guardar chats · 🎓 skills · 🛠️ herramientas · 🗜️ ahorrar tokens
+    buffer = "📎 Agregar un archivo abierto (eliges en una lista)",
+    command = "Cambiar el comando que inicia el agente",
+    compact = "🗜️ Resumir el chat largo para seguir gastando menos tokens",
+    fetch = "🌐 Traer una página web (p. ej. documentación de GDAL, SNAP o PostGIS)",
+    file = "📎 Agregar un archivo del disco (p. ej. un .sql o un .qmd)",
+    ["file-from-url"] = "🌐 Agregar un archivo desde una URL (p. ej. un script de GitHub)",
+    fork = "🔀 Copiar este chat en uno nuevo (probar otra idea sin perder esta)",
+    help = "📖 Agregar una página de ayuda de Neovim",
+    mcp = "🔌 Activar servidores MCP (aún no hay ninguno configurado)",
+    ["mcp-prompts"] = "🔌 Insertar una instrucción de un servidor MCP",
+    now = "🕒 Insertar la fecha y la hora",
+    rename = "💾 Renombrar el chat guardado",
+    resume = "💾 Retomar un chat guardado",
+    rules = "📜 Agregar reglas: «proyecto» trae el CLAUDE.md de la carpeta",
+    save = "💾 Guardar este chat para retomarlo después con /resume",
+    skills = "🎓 Agregar una de tus skills (teledetección, economía, GeoAI, auditoría…)",
+    ["skills-group"] = "🎓 Agregar un grupo de skills",
+    symbols = "📎 Agregar solo funciones y clases de un archivo (ahorra tokens)",
+    tools = "🛠️ Dar herramientas a la IA (leer y editar archivos, ejecutar comandos)",
+    share = "⚠️ Publicar el chat en un Gist de GitHub (sube a internet; requiere token)",
   },
   ["interactions.shared.editor_context"] = {
-    buffer = "Compartir el archivo actual", buffers = "Compartir todos los archivos abiertos",
-    code_review = "Compartir tus comentarios de revisión pendientes",
-    diagnostics = "Compartir los diagnósticos y el código del archivo", diff = "Compartir el diff de git",
-    messages = "Compartir el historial de mensajes de Neovim", quickfix = "Compartir la lista Quickfix",
-    selection = "Compartir la selección visual", terminal = "Compartir la última salida de la terminal",
-    this = "Selección si la hay; si no, el archivo actual (solo CLI)",
-    viewport = "Compartir el código visible en pantalla",
+    buffer = "📄 El archivo actual", buffers = "📄 Todos los archivos abiertos",
+    code_review = "Tus comentarios de revisión pendientes",
+    diagnostics = "⚠️ Errores y advertencias del LSP, con el código", diff = "🔀 Cambios de git sin confirmar",
+    messages = "Mensajes de Neovim (:messages), útil si algo falló", quickfix = "La lista Quickfix",
+    selection = "✂️ La selección visual",
+    terminal = "🖥️ Lo último que salió en la terminal (p. ej. un error al correr el script)",
+    this = "Selección o archivo (solo CLI; no aplica aquí)",
+    viewport = "👁️ Solo el código visible en pantalla (ahorra tokens)",
   },
   ["interactions.chat.tools.groups"] = {
     agent = "Agente: ejecuta código y edita archivos por ti (pide permiso)",
@@ -125,6 +137,111 @@ local function instruccion(lhs, alias, desc, modo)
   return con_ia(lhs, "CodeCompanion /" .. alias, desc, modo)
 end
 
+-- 💬 Opciones del chat en un menú (<leader>ao y <leader>ap), para no tener que recordar / # @.
+-- Abre el chat si hace falta; un comando / se ejecuta, y un # o @ se escribe en tu pregunta.
+local orden_comandos = { "file", "buffer", "symbols", "fetch", "file-from-url", "skills", "rules", "compact",
+  "save", "resume", "fork", "rename", "tools", "mcp", "mcp-prompts", "now", "help", "share" }
+local orden_contexto = { "buffer", "buffers", "selection", "diagnostics", "diff", "terminal", "viewport",
+  "messages", "quickfix" }
+
+local function abrir_chat()
+  local cc = require("codecompanion")
+  local chat = cc.last_chat()
+  if not chat then
+    chat = cc.chat()
+  elseif not chat.ui:is_visible() then
+    chat.ui:open()
+  end
+  if chat and chat.ui.winnr and vim.api.nvim_win_is_valid(chat.ui.winnr) then
+    vim.api.nvim_set_current_win(chat.ui.winnr)
+  end
+  return chat
+end
+
+-- Escribe el texto al final de tu pregunta y deja el cursor listo para seguir escribiendo.
+local function escribir_en_chat(chat, texto)
+  local buf, n = chat.bufnr, vim.api.nvim_buf_line_count(chat.bufnr)
+  local ultima = vim.api.nvim_buf_get_lines(buf, n - 1, n, false)[1] or ""
+  local sep = (ultima == "" or ultima:match("%s$")) and "" or " "
+  vim.api.nvim_buf_set_text(buf, n - 1, #ultima, n - 1, #ultima, { sep .. texto .. " " })
+  vim.api.nvim_win_set_cursor(chat.ui.winnr, { n, #ultima + #sep + #texto + 1 })
+  vim.cmd("startinsert!")
+end
+
+local function opciones_del_chat()
+  local cfg = require("codecompanion.config")
+  local l = {}
+  local sc = cfg.interactions.chat.slash_commands
+  for _, n in ipairs(orden_comandos) do
+    if sc[n] then
+      l[#l + 1] = { texto = "/" .. n, desc = sc[n].description or "", accion = function(chat)
+        require("codecompanion.interactions.chat.slash_commands").run(
+          { label = "/" .. n, config = sc[n], type = "slash_command" }, chat)
+      end }
+    end
+  end
+  local ec = (cfg.interactions.shared or {}).editor_context or cfg.interactions.chat.editor_context or {}
+  for _, n in ipairs(orden_contexto) do
+    if ec[n] then
+      l[#l + 1] = { texto = "#{" .. n .. "}", desc = ec[n].description or "",
+        accion = function(chat) escribir_en_chat(chat, "#{" .. n .. "}") end }
+    end
+  end
+  local grupos = cfg.interactions.chat.tools.groups or {}
+  for _, n in ipairs({ "files", "agent" }) do
+    if grupos[n] then
+      l[#l + 1] = { texto = "@{" .. n .. "}", desc = "🛠️ " .. (grupos[n].description or ""),
+        accion = function(chat) escribir_en_chat(chat, "@{" .. n .. "}") end }
+    end
+  end
+  return l
+end
+
+local function usar_opcion(o)
+  if not ia.listo() then
+    return
+  end
+  local chat = abrir_chat()
+  if chat then
+    o.accion(chat)
+  end
+end
+
+-- Envía la selección al chat con un encabezado en español (el de fábrica, «Here is some code from…»,
+-- viene fijo en inglés) y el código en un bloque con su lenguaje.
+local function seleccion_al_chat()
+  if not ia.listo() then
+    return
+  end
+  local desde, hasta = vim.fn.line("v"), vim.fn.line(".")
+  if desde > hasta then
+    desde, hasta = hasta, desde
+  end
+  vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true))
+  local buf = vim.api.nvim_get_current_buf()
+  local codigo = table.concat(vim.api.nvim_buf_get_lines(buf, desde - 1, hasta, false), "\n")
+  local nombre = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":.")
+  local chat = abrir_chat()
+  if not chat then
+    return
+  end
+  chat.prompt:add({
+    content = ("Código de `%s` (líneas %d–%d):\n\n````%s\n%s\n````\n"):format(
+      nombre, desde, hasta, vim.bo[buf].filetype, codigo),
+  })
+end
+
+local function menu_opciones_chat()
+  vim.ui.select(opciones_del_chat(), {
+    prompt = "💬 Opciones del chat · / comando · # mostrar algo a la IA · @ dejar que actúe",
+    format_item = function(o) return ("%-18s %s"):format(o.texto, o.desc) end,
+  }, function(o)
+    if o then
+      usar_opcion(o)
+    end
+  end)
+end
+
 return {
   "olimorris/codecompanion.nvim",
   version = "^20.0.0", -- el autor recomienda fijar la versión mayor
@@ -135,21 +252,27 @@ return {
     ia.avisos() -- «La IA está trabajando…» y qué teclas usar al revisar cambios
   end,
   keys = {
-    { "<leader>aq", "<cmd>CodeCompanionChat Toggle<cr>", mode = "n", desc = "Chat con IA (mostrar u ocultar)" },
-    { "<leader>aq", ":CodeCompanionChat Add<cr>", mode = "v", desc = "Enviar la selección al chat de IA" },
-    con_ia("<leader>ae", "CodeCompanion", "Editar el archivo con IA", "n"),
-    con_ia("<leader>ae", "CodeCompanion", "Editar la selección con IA", "v"),
-    { "<leader>ap", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "Menú de acciones de IA" },
-    instruccion("<leader>ax", "explicar", "IA: explicar la selección"),
-    instruccion("<leader>af", "corregir", "IA: corregir errores de la selección"),
-    instruccion("<leader>aD", "documentar", "IA: documentar la selección"),
-    instruccion("<leader>ar", "revisar", "IA: revisar la selección"),
-    instruccion("<leader>at", "pruebas", "IA: escribir pruebas"),
-    instruccion("<leader>aL", "diagnosticos", "IA: explicar los diagnósticos"),
-    instruccion("<leader>aM", "mensaje", "IA: mensaje de commit", "n"),
-    { "<leader>ah", function() ia.ayuda() end, desc = "IA: guía rápida" },
-    { "<leader>aE", function() ia.estado() end, desc = "IA: estado y errores" },
-    { "<leader>ak", function() ia.guardar_clave() end, desc = "IA: guardar la clave de API" },
+    -- 💬 chat · 🧩 código · 🔬 instrucciones científicas. CodeCompanion cobra por tokens (API de Anthropic):
+    -- para explicar o revisar mucho, Copilot Chat (<leader>k) va incluido en la suscripción.
+    { "<leader>aq", "<cmd>CodeCompanionChat Toggle<cr>", mode = "n", desc = "💬 Chat con IA (mostrar u ocultar)" },
+    { "<leader>aq", seleccion_al_chat, mode = "v", desc = "💬 Enviar la selección al chat de IA" },
+    con_ia("<leader>ae", "CodeCompanion", "🧩 Editar el archivo con IA (cambios revisables)", "n"),
+    con_ia("<leader>ae", "CodeCompanion", "🧩 Editar la selección con IA (cambios revisables)", "v"),
+    { "<leader>ap", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "🔬 Acciones e instrucciones científicas" },
+    { "<leader>ao", menu_opciones_chat, desc = "💬 Opciones del chat: / comandos · # contexto · @ herramientas" },
+    instruccion("<leader>ax", "explicar", "🧩 Explicar la selección"),
+    instruccion("<leader>ax", "explicar", "🧩 Explicar el archivo", "n"),
+    instruccion("<leader>af", "corregir", "🧩 Corregir errores de la selección (cambios revisables)"),
+    instruccion("<leader>aD", "documentar", "🧩 Documentar la selección (cambios revisables)"),
+    instruccion("<leader>ar", "revisar", "🧩 Revisar la selección"),
+    instruccion("<leader>ar", "revisar", "🧩 Revisar el archivo", "n"),
+    instruccion("<leader>at", "pruebas", "🧩 Escribir pruebas de la selección"),
+    instruccion("<leader>aL", "diagnosticos", "🧩 Explicar los diagnósticos de la selección"),
+    instruccion("<leader>aL", "diagnosticos", "🧩 Explicar los diagnósticos del archivo", "n"),
+    instruccion("<leader>aM", "mensaje", "🧩 Redactar el mensaje de commit", "n"),
+    { "<leader>ah", function() ia.ayuda() end, desc = "📖 Guía rápida de la IA" },
+    { "<leader>aE", function() ia.estado() end, desc = "🩺 Estado de la IA y errores" },
+    { "<leader>ak", function() ia.guardar_clave() end, desc = "🔑 Guardar la clave de API" },
   },
   config = function(_, opts)
     require("codecompanion").setup(opts)
@@ -157,6 +280,18 @@ return {
     -- la ayuda se agrega al inicio de las acciones fijas para que salga de primera.
     local ok, fijas = pcall(require, "codecompanion.action_palette.static")
     if ok and type(fijas) == "table" then
+      local items = {}
+      for _, o in ipairs(opciones_del_chat()) do
+        items[#items + 1] = { name = o.texto, description = o.desc, callback = function() usar_opcion(o) end }
+      end
+      table.insert(fijas, 1, {
+        name = "💬 Opciones del chat (/ # @) …",
+        interaction = " ",
+        description = "Comandos, contexto y herramientas del chat, explicados",
+        type = "static",
+        opts = { stop_context_insertion = true },
+        picker = { prompt = "💬 Opciones del chat", columns = { "description" }, items = items },
+      })
       table.insert(fijas, 1, entrada_ayuda)
     end
     ia.ajustar_ui()
@@ -196,6 +331,25 @@ return {
       interactions = {
         chat = {
           adapter = adaptador,
+          opts = {
+            -- Se conserva la instrucción de fábrica (formato de bloques para los cambios) y se agrega el estilo.
+            -- El perfil va en reglas/perfil.md, para no repetirlo.
+            system_prompt = function(ctx)
+              return ctx.default_system_prompt .. "\n\n" .. table.concat({
+                "Additional context:",
+                "All non-code text responses must be written in the " .. ctx.language .. " language.",
+                "The user's current working directory is " .. ctx.cwd .. ".",
+                "The current date is " .. ctx.date .. ".",
+                "The user's Neovim version is " .. ctx.nvim_version .. ".",
+                "The user is working on a " .. ctx.os .. " machine. Please respond with system specific commands if applicable.",
+                "",
+                "Estilo: lenguaje sencillo sin renunciar al rigor científico y técnico. Conserva unidades, supuestos,"
+                  .. " límites del método e incertidumbre, y no presentes correlación como causalidad.",
+                "Separa lo comprobado, lo inferido y lo recomendado cuando aplique. No inventes funciones,"
+                  .. " parámetros, referencias ni resultados; si no estás seguro, dilo.",
+              }, "\n")
+            end,
+          },
           roles = {
             user = "Yo",
             llm = function(adapter) return "IA (" .. (adapter.formatted_name or adapter.name) .. ")" end,
@@ -221,6 +375,19 @@ return {
       },
       prompt_library = {
         markdown = { dirs = { vim.fs.joinpath(vim.fn.stdpath("config"), "prompts") } },
+      },
+      -- Reglas: por defecto CodeCompanion enviaba ~/.claude/CLAUDE.md y el CLAUDE.md del proyecto en cada chat
+      -- (unos 3 000 tokens, con instrucciones para Claude Code que aquí no aplican). Ahora va solo el perfil corto.
+      rules = {
+        perfil = {
+          description = "Tu perfil y forma de trabajo (versión corta, va en cada chat)",
+          files = { vim.fs.joinpath(vim.fn.stdpath("config"), "reglas", "perfil.md") },
+        },
+        proyecto = {
+          description = "CLAUDE.md y AGENTS.md del proyecto (agrégalos con /rules cuando hagan falta)",
+          files = { { path = "CLAUDE.md", parser = "claude" }, { path = "AGENTS.md", parser = "claude" } },
+        },
+        opts = { chat = { autoload = "perfil" }, inline = { autoload = "perfil" } },
       },
       display = {
         action_palette = {
