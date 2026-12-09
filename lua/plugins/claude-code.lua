@@ -38,6 +38,9 @@ return {
   event = "VeryLazy", -- debe estar cargado para que Claude pueda encontrar este Neovim
   opts = {
     terminal = { provider = "none" },
+    -- Los cambios que propone Claude se ven dentro del archivo, en un solo búfer:
+    -- líneas nuevas en verde y borradas en rojo. Se aceptan con :w o <leader>aa.
+    diff_opts = { layout = "unified" },
   },
   keys = {
     { "<leader>ac", ir_a_claude, desc = "Ir a Claude (Herdr)" },
