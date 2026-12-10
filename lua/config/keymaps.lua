@@ -19,6 +19,10 @@ vim.keymap.set("n", "<leader>ol", "<cmd>Obsidian links<CR>", { desc = "Obsidian:
 vim.keymap.set("n", "<leader>on", "<cmd>Obsidian new<CR>", { desc = "Obsidian: Crear nota" })
 vim.keymap.set("n", "<leader>os", "<cmd>Obsidian search<CR>", { desc = "Obsidian: Buscar en la bóveda" })
 vim.keymap.set("n", "<leader>oq", "<cmd>Obsidian quick_switch<CR>", { desc = "Obsidian: Abrir nota rápidamente" })
+vim.keymap.set("n", "<leader>od", "<cmd>Obsidian today<CR>", { desc = "Obsidian: Nota de hoy (diario)" })
+vim.keymap.set("n", "<leader>oy", "<cmd>Obsidian yesterday<CR>", { desc = "Obsidian: Nota de ayer" })
+vim.keymap.set("n", "<leader>og", "<cmd>Obsidian tags<CR>", { desc = "Obsidian: Buscar por etiquetas" })
+vim.keymap.set("n", "<leader>oP", "<cmd>Obsidian properties<CR>", { desc = "Obsidian: Buscar por propiedades (tipo, estado…)" })
 
 -- Alt+j/k desactivados en inserción y normal (LazyVim los usa para mover líneas)
 vim.keymap.set({ "i", "n" }, "<A-j>", "<Nop>", { desc = "Desactivado" })

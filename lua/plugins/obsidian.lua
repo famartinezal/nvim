@@ -47,8 +47,11 @@ return {
       workdays_only = false,
     },
 
+    -- La nota la dibuja render-markdown. obsidian.nvim solo apaga su interfaz si ve
+    -- render-markdown al arrancar, pero este carga después (con FileType), así que se
+    -- dibujaban las dos capas. Comprobado el 2026-12-09: 140 marcas de Obsidian + 101 de render-markdown.
     ui = {
-      enable = true,
+      enable = false,
       ignore_conceal_warn = true,
       update_debounce = 200,
     },
@@ -58,6 +61,15 @@ return {
       separator = string.rep("─", 60),
       hl_group = "Comment",
     },
+
+    -- Índice de la bóveda (%LOCALAPPDATA%\Temp\nvim\obsidian.nvim; se puede borrar y se rehace solo).
+    -- Habilita en <leader>ca las acciones «menciones sin enlazar» (salientes y entrantes) y las
+    -- notas aún no creadas en quick_switch. Sugerencias de enlace en gris: <leader>uh.
+    -- No acelera el completado de [[ (medido el 2026-12-09: igual o un poco más lento).
+    cache = { enabled = true },
+
+    -- quick_switch también muestra las notas enlazadas que aún no existen, para crearlas
+    quick_switch = { show_existing_only = false },
 
     -- El completado de [[wikilinks]] lo da el servidor obsidian-ls
     completion = {
@@ -95,8 +107,7 @@ return {
           vim.keymap.set("n", lhs, rhs, { buffer = buf, desc = desc })
         end
 
-        map("<leader>or", vim.lsp.buf.references, "LSP referencias (Obsidian)")
-        map("<leader>od", vim.lsp.buf.definition, "LSP definición (Obsidian)")
+        -- Referencias y definición ya están en gr y gd; <leader>od abre la nota de hoy (keymaps.lua)
         map("<leader>ot", "<cmd>Obsidian toc<CR>", "Tabla de contenidos (Obsidian)")
       end,
     },
