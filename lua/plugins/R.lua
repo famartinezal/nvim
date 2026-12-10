@@ -109,6 +109,20 @@ return {
           offset_encoding = "utf-8",
           -- Lógica para detectar la raíz de un proyecto de R
           root_markers = { "DESCRIPTION", "NAMESPACE", ".Rbuildignore", ".git" },
+          -- En .qmd/.Rmd, languageserver deja en blanco todo lo que no es R antes de
+          -- pasar lintr; así cada línea después de la última celda de R salía marcada
+          -- con «Remove trailing blank lines.» (también la celda de JavaScript). Ese
+          -- aviso no tiene sentido en documentos; los demás de lintr se conservan.
+          handlers = {
+            ["textDocument/publishDiagnostics"] = function(err, result, ctx)
+              if result and result.diagnostics and (result.uri or ""):lower():match("%.[qr]md$") then
+                result.diagnostics = vim.tbl_filter(function(d)
+                  return d.message ~= "Remove trailing blank lines."
+                end, result.diagnostics)
+              end
+              return vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx)
+            end,
+          },
         },
       },
     },

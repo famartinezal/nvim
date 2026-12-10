@@ -75,16 +75,20 @@ return {
           callback = function()
             limpiar_resaltado()
 
-            -- Citations: [@key], [@key1; @key2]
-            agregar("CitationBracket", "\\[\\|\\]")
-            agregar("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze[\\];]")
-            agregar("CitationKey", "\\[@\\zs[a-zA-Z0-9_-]\\+\\ze\\]")
+            -- matchadd no distingue texto de código: los patrones deben ser propios de las
+            -- citas. Antes pintaba todos los [ ] y cualquier «@algo», y ensuciaba las celdas
+            -- (p. ej. require('d3@7') o data = [ ... ] en JavaScript).
+            -- Citas entre corchetes: [@key], [-@key], [@key1; @key2, p. 4]
+            agregar("CitationBracket", "\\[\\ze-\\?@\\w")
+            agregar("CitationBracket", "\\[-\\?@\\w[^\\]]*\\zs\\]")
+            agregar("CitationKey", "\\%(\\[-\\?\\|;\\s*-\\?\\)\\zs@\\w[[:alnum:]_:.-]*\\w")
 
             -- Cross-references: @fig-, @tbl-, @eq-, @sec-
             agregar("CrossReference", "@\\(fig\\|tbl\\|eq\\|sec\\|lst\\)-[a-zA-Z0-9_-]\\+")
 
-            -- Quarto-specific citations
-            agregar("CitationKey", "@[a-zA-Z0-9_-]\\+\\ze[^a-zA-Z0-9_-]")
+            -- Citas en el texto («según @smith2020»): solo tras una palabra y un espacio, para
+            -- no pintar d3@7, obj@slot de R, correos ni decoradores de Python (@property)
+            agregar("CitationKey", "\\S\\s\\+\\zs@\\w[[:alnum:]_:.-]*\\w")
 
             -- Reference links: [text](#label)
             agregar("ReferenceLabel", "(#[a-zA-Z0-9_-]\\+)")

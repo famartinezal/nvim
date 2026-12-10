@@ -24,6 +24,17 @@ return {
   end,
   config = function(_, opts)
     vim.treesitter.language.register("markdown", { "quarto", "rmd", "rmarkdown" })
+    -- Celdas ```{ojs} (Observable JS) de Quarto: son JavaScript. Sin esto no tenían
+    -- colores de sintaxis ni ícono, y las guías de sangría salían sueltas.
+    vim.treesitter.language.register("javascript", "ojs")
+    -- Y el ícono de JavaScript en el encabezado de la celda (salía el de archivo genérico).
+    -- El MiniIcons activo es el de mini.nvim, así que se agrega a su configuración actual.
+    local ok, iconos = pcall(require, "mini.icons")
+    if ok then
+      local cfg = vim.deepcopy((_G.MiniIcons or {}).config or {})
+      cfg.filetype = vim.tbl_extend("force", cfg.filetype or {}, { ojs = { glyph = "󰌞", hl = "MiniIconsYellow" } })
+      iconos.setup(cfg)
+    end
     require("render-markdown").setup(opts)
   end,
 }
