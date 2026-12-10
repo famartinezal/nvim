@@ -15,6 +15,9 @@ return {
       -- Description: A UI for nvim-dap.
       "rcarriga/nvim-dap-ui",
 
+      -- Adaptador de Python (configurado en lua/plugins/python.lua)
+      "mfussenegger/nvim-dap-python",
+
       -- Plugin: nvim-dap-virtual-text
       -- URL: https://github.com/theHamsta/nvim-dap-virtual-text
       -- Description: Virtual text for the debugger.

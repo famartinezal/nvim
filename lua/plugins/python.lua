@@ -38,7 +38,9 @@ return {
 
   {
     "mfussenegger/nvim-dap-python",
-    ft = "python",
+    -- Se carga junto con nvim-dap (al pulsar una tecla de depuración), no con cada archivo
+    -- de Python: las copias ocultas de otter en un .qmd también son "python" (unos 95 ms).
+    lazy = true,
     build = false,
     config = function()
       require("dap-python").setup(require("config.rutas").python())

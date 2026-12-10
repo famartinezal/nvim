@@ -23,7 +23,25 @@ return {
   {
     "R-nvim/R.nvim",
     lazy = true,
-    ft = { "r", "rmd", "rnoweb", "rhelp", "rdoc" }, -- Solo cargar para archivos de R
+    -- Se carga con archivos de R reales. Las copias ocultas que otter crea dentro de un
+    -- .qmd (nombre.qmd.otter.R) no lo activan: así abrir un Quarto no compila con make,
+    -- no consulta reg.exe ni arranca un segundo servidor de R (medido el 2026-12-09).
+    init = function()
+      local grupo = vim.api.nvim_create_augroup("cargar_rnvim", { clear = true })
+      vim.api.nvim_create_autocmd("FileType", {
+        group = grupo,
+        pattern = { "r", "rmd", "rnoweb", "rhelp", "rdoc" },
+        callback = function(ev)
+          if vim.api.nvim_buf_get_name(ev.buf):find(".otter.", 1, true) then
+            return
+          end
+          vim.api.nvim_del_augroup_by_id(grupo)
+          require("lazy").load({ plugins = { "R.nvim" } })
+          -- Como hace lazy con ft: repetir FileType para que se apliquen los ftplugin de R.nvim
+          vim.api.nvim_exec_autocmds("FileType", { buffer = ev.buf, modeline = false })
+        end,
+      })
+    end,
     opts = {
       -- Este hook reemplaza el del extra: sin los atajos <Enter> y con K sin :Man
       hook = {
