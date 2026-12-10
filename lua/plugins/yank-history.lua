@@ -40,30 +40,51 @@ local function show_yank_history(paste_before)
     return
   end
   
-  -- Use vim.ui.select for maximum compatibility
-  local display_items = {}
-  local lookup = {}
-  
-  for i, entry in ipairs(yank_history) do
-    local preview = entry.content:gsub("\n", " "):gsub("^%s+", ""):gsub("%s+$", "")
-    if #preview > 60 then
-      preview = preview:sub(1, 57) .. "..."
+  -- Cada fila muestra el texto copiado (no un número); el panel de la derecha muestra
+  -- el texto completo, con todas sus líneas, para elegir bien antes de pegar.
+  local function resumen(entry)
+    local lineas = select(2, entry.content:gsub("\n", "")) + (entry.content:sub(-1) == "\n" and 0 or 1)
+    local texto = entry.content:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if vim.fn.strchars(texto) > 70 then
+      texto = vim.fn.strcharpart(texto, 0, 67) .. "…"
     end
-    
-    local display = string.format("%2d: %s", i, preview)
-    table.insert(display_items, display)
-    lookup[display] = entry
+    return lineas > 1 and ("%s  (%d líneas)"):format(texto, lineas) or texto
   end
-  
-  local prompt = paste_before and "📋 Historial de copiado (antes del cursor):" or "📋 Historial de copiado:"
-  vim.ui.select(display_items, {
+
+  local prompt = paste_before and "📋 Historial de copiado · pegar antes del cursor" or "📋 Historial de copiado · pegar"
+  local ok, ia = pcall(require, "config.ia")
+  -- El menú, al cerrarse, sale del modo insertar y corre el cursor un carácter a la
+  -- izquierda: se guarda dónde estaba para pegar ahí.
+  local ventana, cursor = vim.api.nvim_get_current_win(), vim.api.nvim_win_get_cursor(0)
+  vim.ui.select(yank_history, {
     prompt = prompt,
-  }, function(choice)
-    if choice and lookup[choice] then
-      local selected = lookup[choice]
+    format_item = resumen,
+    snacks = ok and ia.select_largo(function(entry)
+      return entry.content
+    end) or nil,
+  }, function(selected)
+    if selected then
+      -- Con clipboard=unnamedplus, «p» pega del portapapeles y no del registro «"»:
+      -- se pegaba lo último copiado y no lo elegido. Se pega directo con nvim_put y
+      -- lo elegido queda también en el portapapeles, para que el siguiente «p» lo repita.
+      local rt = selected.regtype:sub(1, 1)
+      local tipo = (rt == "V" and "l") or (rt == "\22" and "b") or "c"
+      local lineas = vim.split(selected.content, "\n", { plain = true })
+      if tipo == "l" and lineas[#lineas] == "" then
+        table.remove(lineas)
+      end
       vim.fn.setreg('"', selected.content, selected.regtype)
-      local cmd = paste_before and 'P' or 'p'
-      vim.cmd('normal! ' .. cmd)
+      if vim.o.clipboard:find("unnamed") then
+        pcall(vim.fn.setreg, vim.o.clipboard:find("unnamedplus") and "+" or "*", selected.content, selected.regtype)
+      end
+      -- Esperar a que el menú se cierre y vuelva el modo normal antes de pegar.
+      vim.schedule(function()
+        if vim.api.nvim_win_is_valid(ventana) then
+          vim.api.nvim_set_current_win(ventana)
+          pcall(vim.api.nvim_win_set_cursor, ventana, cursor)
+        end
+        vim.api.nvim_put(lineas, tipo, not paste_before, true)
+      end)
       local pos = paste_before and "antes" or "después"
       vim.notify("📋 Pegado " .. pos .. " del cursor", vim.log.levels.INFO)
     end
@@ -110,10 +131,10 @@ vim.api.nvim_create_autocmd("User", {
         vim.notify("📋 Historial de copiado vaciado", vim.log.levels.INFO)
       end, { desc = "📋 Vaciar historial de copiado" })
       
-      -- Show yank count
+      -- Ver el historial y elegir qué pegar (antes solo mostraba cuántos había)
       vim.keymap.set("n", "<leader>yh", function()
-        vim.notify("📋 Elementos en el historial de copiado: " .. #yank_history, vim.log.levels.INFO)
-      end, { desc = "📋 Mostrar cantidad de elementos copiados" })
+        show_yank_history(false)
+      end, { desc = "📋 Ver historial de copiado y pegar" })
   end,
 })
 

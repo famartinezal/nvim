@@ -90,7 +90,7 @@ return {
       { "<leader>P", desc = "📋 Pegar desde el historial (antes)", mode = { "n", "x" } },
       { "<leader>y", group = "📋 Historial de copiado" },
       { "<leader>yc", desc = "📋 Borrar el historial de copiado" },
-      { "<leader>yh", desc = "📋 Ver cuántos elementos hay en el historial de copiado" },
+      { "<leader>yh", desc = "📋 Ver historial de copiado y pegar" },
       
       
       -- Research bookmarks and marks (enhanced descriptions with context awareness)
