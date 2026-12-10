@@ -28,7 +28,12 @@ function M.herdr_async(callback, ...)
         callback(false, nil, r.stderr or r.stdout or "Herdr terminó con error")
         return
       end
-      local leido, datos = pcall(vim.json.decode, r.stdout or "")
+      -- Algunas órdenes (como «pane run») no imprimen nada cuando funcionan
+      if vim.trim(r.stdout or "") == "" then
+        callback(true, {}, nil)
+        return
+      end
+      local leido, datos = pcall(vim.json.decode, r.stdout)
       if not leido or type(datos) ~= "table" then
         callback(false, nil, "Herdr devolvió una respuesta JSON inválida")
         return

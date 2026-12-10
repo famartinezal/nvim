@@ -55,3 +55,57 @@ def nv(nombre):
 
 
 nv.fuentes = {}
+
+
+def _completar_al_escribir():
+    """Menú de autocompletado mientras se escribe, como radian en R.
+
+    IPython activa la búsqueda en el historial con ↑, y prompt_toolkit apaga el
+    autocompletado al escribir cuando esa búsqueda está activa. Aquí se enciende en el
+    búfer de entrada (↑ sigue buscando en el historial) a partir de 2 letras o de un
+    punto, y las sugerencias se calculan en otro hilo para que escribir no se trabe.
+    """
+    import re
+
+    try:
+        from prompt_toolkit.filters import Condition  # pyright: ignore[reportMissingImports]
+
+        app = get_ipython().pt_app  # noqa: F821  # pyright: ignore[reportUndefinedVariable] (solo existe en IPython)
+        buf = app.default_buffer
+    except Exception:
+        return  # consola de Python sin IPython
+
+    patron = re.compile(r"(?:[A-Za-z_]\w+|\.)$")
+    buf.complete_while_typing = Condition(lambda: bool(patron.search(buf.document.text_before_cursor)))
+    app.complete_in_thread = True
+
+    # IPython escribe «<unknown>» junto a lo que no sabe clasificar; se deja vacío
+    try:
+        from prompt_toolkit.completion import Completer, Completion  # pyright: ignore[reportMissingImports]
+
+        class SinDesconocido(Completer):
+            def __init__(self, base):
+                self.base = base
+
+            def get_completions(self, document, complete_event):
+                for c in self.base.get_completions(document, complete_event):
+                    if c.display_meta_text == "<unknown>":
+                        c = Completion(c.text, c.start_position, display=c.display, style=c.style)
+                    yield c
+
+        app.completer = SinDesconocido(app.completer)
+    except Exception:
+        pass
+
+    # Una sola lista vertical, como el menú de radian (IPython usa varias columnas)
+    try:
+        get_ipython().display_completions = "column"  # noqa: F821  # pyright: ignore[reportUndefinedVariable]
+        from prompt_toolkit.shortcuts import CompleteStyle  # pyright: ignore[reportMissingImports]
+
+        app.complete_style = CompleteStyle.COLUMN
+    except Exception:
+        pass
+
+
+_completar_al_escribir()
+del _completar_al_escribir

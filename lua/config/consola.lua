@@ -29,6 +29,9 @@ local function invalidar_paneles()
   cache_paneles.paneles = nil
 end
 
+-- Consolas recién abiertas que todavía no esperan órdenes (se define más abajo)
+local cuando_lista
+
 -- Serializa los envíos de cada panel y mantiene libre el hilo de UI.
 local function enviar_async(panel, orden)
   local cola = colas_envio[panel]
@@ -48,17 +51,26 @@ local function enviar_async(panel, orden)
       return
     end
     cola.activa = true
-    h.herdr_async(function(ok, _, err)
-      if not ok then
+    -- Si la consola se acaba de abrir, el código espera a que esté lista
+    cuando_lista(panel, function(lista)
+      if not lista then
         cola.pendientes = {}
         cola.activa = false
         colas_envio[panel] = nil
-        invalidar_paneles()
-        avisar("Herdr no pudo enviar el código: " .. tostring(err), vim.log.levels.ERROR)
         return
       end
-      siguiente()
-    end, "pane", "run", panel, proxima)
+      h.herdr_async(function(ok, _, err)
+        if not ok then
+          cola.pendientes = {}
+          cola.activa = false
+          colas_envio[panel] = nil
+          invalidar_paneles()
+          avisar("Herdr no pudo enviar el código: " .. tostring(err), vim.log.levels.ERROR)
+          return
+        end
+        siguiente()
+      end, "pane", "run", panel, proxima)
+    end)
   end
   siguiente()
 end
@@ -127,10 +139,10 @@ local consolas = {
   sql = { nombre = "Consola SQL", entrada = { "[=%-][>#]%s*$" } },
 }
 
--- ¿La consola de ese panel espera una orden?
-local function esperando(panel, lang)
+-- ¿El texto visible de una consola termina en su prompt (espera una orden)?
+local function en_prompt(texto, lang)
   local ultima = ""
-  for l in h.leer(panel):gmatch("[^\r\n]+") do
+  for l in (texto or ""):gmatch("[^\r\n]+") do
     if l:find("%S") then
       ultima = l
     end
@@ -141,6 +153,60 @@ local function esperando(panel, lang)
     end
   end
   return false
+end
+
+local function esperando(panel, lang)
+  return en_prompt(h.leer(panel), lang)
+end
+
+-- Una consola tarda en arrancar: PowerShell carga el perfil y luego R o IPython, y con
+-- el equipo ocupado pasaba de 40 s. Antes Neovim se congelaba esperando y, al pasar
+-- ese plazo, descartaba el código. Ahora se vigila en segundo plano y lo que se envíe
+-- mientras tanto queda en cola hasta que aparezca el prompt.
+local por_preparar = {}
+local plazo_arranque = 120000
+
+cuando_lista = function(panel, seguir)
+  local p = por_preparar[panel]
+  if not p then
+    return seguir(true)
+  end
+  table.insert(p.esperan, seguir)
+end
+
+local function vigilar(panel)
+  local p = por_preparar[panel]
+  local function terminar(lista)
+    por_preparar[panel] = nil
+    if lista then
+      if p.despues then
+        p.despues()
+      end
+    else
+      avisar(p.nombre .. " no respondió en 2 minutos. Mira el mensaje en su panel", vim.log.levels.ERROR)
+    end
+    for _, seguir in ipairs(p.esperan) do
+      seguir(lista)
+    end
+  end
+  local function revisar()
+    local ok = pcall(vim.system, { vim.env.HERDR_BIN_PATH or "herdr", "pane", "read", panel, "--source", "visible" },
+      { text = true }, function(r)
+        vim.schedule(function()
+          if r.code == 0 and en_prompt(r.stdout, p.lang) then
+            return terminar(true)
+          end
+          if vim.uv.now() > p.vence then
+            return terminar(false)
+          end
+          vim.defer_fn(revisar, 400)
+        end)
+      end)
+    if not ok then
+      terminar(false)
+    end
+  end
+  revisar()
 end
 
 -- Cada entorno tiene su propia consola: "Consola Python · uv documentos"
@@ -155,26 +221,34 @@ local function paneles_por_nombre()
   if cache_paneles.pane == id_actual and cache_paneles.vence > ahora then
     return cache_paneles.paneles
   end
-  local yo = herdr("pane", "get", id_actual)
+  -- Cada llamada a Herdr tarda 0,4–1,5 s: la lista ya trae la pestaña, el nombre y el
+  -- agente de cada panel, así que no se pide aparte el panel propio ni los vecinos.
   local r = herdr("pane", "list", "--workspace", id_actual:match("^[^:]+"))
-  local encontrados = {}
+  local por_id = {}
   for _, p in ipairs(r and r.panes or {}) do
-    if yo and yo.pane and p.tab_id == yo.pane.tab_id and p.label then
+    por_id[p.pane_id] = p
+  end
+  local yo = por_id[id_actual]
+  local encontrados = {}
+  for _, p in pairs(por_id) do
+    if yo and p.tab_id == yo.tab_id and p.label then
       encontrados[p.label] = p.pane_id
     end
   end
-  cache_paneles = { pane = id_actual, vence = ahora + 1500, paneles = encontrados }
+  cache_paneles = { pane = id_actual, vence = ahora + 1500, paneles = encontrados, por_id = por_id }
   return encontrados
 end
 
 -- Consola abierta a mano: un panel vecino, sin agente, que espere una orden de ese lenguaje
 local function vecina(lang)
+  paneles_por_nombre()
+  local por_id = cache_paneles.por_id or {}
   for _, lado in ipairs({ "right", "down" }) do
     local r = herdr("pane", "neighbor", "--pane", vim.env.HERDR_PANE_ID, "--direction", lado)
     local id = r and r.neighbor and r.neighbor.neighbor_pane_id
-    local p = id and herdr("pane", "get", id)
-    local propia = p and p.pane and (p.pane.label or ""):match("^Consola ")
-    if p and p.pane and not p.pane.agent and not propia and esperando(id, lang) then
+    local p = id and por_id[id]
+    local propia = p and (p.label or ""):match("^Consola ")
+    if p and not p.agent and not propia and esperando(id, lang) then
       return id
     end
   end
@@ -220,19 +294,21 @@ local function abrir(lang, paneles, e)
   end
   local panel = r.pane.pane_id
   local nombre = titulo(lang, e)
-  herdr("pane", "rename", panel, nombre)
+  -- Nombrar el panel y lanzar la consola no necesitan esperar (cada llamada a Herdr tarda ~0,4 s)
+  local function sin_esperar(...)
+    h.herdr_async(function() end, ...)
+  end
+  sin_esperar("pane", "rename", panel, nombre)
   paneles[nombre] = panel
   cache_paneles = {
     pane = vim.env.HERDR_PANE_ID,
     vence = vim.uv.now() + 1500,
     paneles = paneles,
+    por_id = cache_paneles.por_id,
   }
   if e and e.gestor == "Colab" then
-    info("Panel de Colab listo: sesión " .. e.sesion)
     return panel
   end
-  info("Abriendo " .. nombre .. "…")
-  vim.cmd.redraw()
   -- Al cerrar bien la consola, se cierra también el panel
   local comando
   if lang == "r" and usar_radian(e) then
@@ -245,18 +321,19 @@ local function abrir(lang, paneles, e)
     end, entornos.sobran)), ",") .. " -ea 0; "
     comando = quitar .. "Clear-Host; " .. c.orden(e) .. "; if ($?) { exit }"
   end
-  herdr("pane", "run", panel, comando)
-  if not vim.wait(40000, function()
-    return esperando(panel, lang)
-  end, 250) then
-    avisar(nombre .. " no respondió. Mira el mensaje en su panel", vim.log.levels.ERROR)
-    return nil
-  end
-  -- R arranca donde está su .Rprofile (rv, renv) y después pasa a la carpeta del documento
-  if lang == "r" and trabajo ~= inicio then
-    herdr("pane", "run", panel, "nv_ir()")
-  end
-  info(nombre .. " lista")
+  sin_esperar("pane", "run", panel, comando)
+  -- Sin avisos al arrancar: solo se avisa si la consola no responde
+  por_preparar[panel] = {
+    lang = lang,
+    nombre = nombre,
+    vence = vim.uv.now() + plazo_arranque,
+    esperan = {},
+    -- R arranca donde está su .Rprofile (rv, renv) y después pasa a la carpeta del documento
+    despues = (lang == "r" and trabajo ~= inicio) and function()
+      herdr("pane", "run", panel, "nv_ir()")
+    end or nil,
+  }
+  vigilar(panel)
   return panel
 end
 
