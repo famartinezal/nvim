@@ -154,7 +154,11 @@ local function elegir_instruccion()
   end)
   vim.ui.select(lista, {
     prompt = visual and "Instrucción para la selección" or "Instrucción para el archivo completo",
-    format_item = function(e) return e.texto .. "  (/" .. e.nombre .. ")" end,
+    format_item = function(e) return e.texto end,
+    -- La orden equivalente (/Nombre) va en el panel de detalle: en la lista cortaba el texto
+    snacks = require("config.ia").select_largo(function(e)
+      return e.texto .. "\n\nOrden equivalente en el chat: /" .. e.nombre
+    end),
   }, function(e)
     if not e then return end
     if e.nombre == "Commit" then
@@ -167,23 +171,28 @@ local function elegir_instruccion()
   end)
 end
 
--- Helper: pregunta libre con vim.ui.input (usa la selección visual si existe).
+-- Pregunta libre (usa la selección visual si existe).
 local function ask_input()
   if vim.fn.mode():match("^[vV]") then
     vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- adjunta la selección
   else
     require("CopilotChat.select").set(0) -- sin selección: no adjuntar una selección anterior
   end
-  local input = vim.fn.input("Pregunta para Copilot (Enter envía, Esc cancela): ")
-  if input ~= "" then
-    require("CopilotChat").ask(input)
-  end
+  -- Misma caja que <leader>ki (varias líneas, Ctrl+Enter envía); antes era la línea de órdenes
+  require("config.copilot_generate")._caja("Copilot · pregunta", function(texto)
+    require("CopilotChat").ask(texto)
+  end, "enviar")
 end
 
 return {
   {
     "CopilotC-Nvim/CopilotChat.nvim",
     branch = "main",
+    -- Se carga y se autentica en segundo plano la primera vez que dejas de escribir,
+    -- para que el primer uso no espere (antes: ~0,6 s de carga + 1-3 s de red)
+    init = function()
+      require("config.copilot_generate").precalentar()
+    end,
     cmd = {
       "CopilotChat",
       "CopilotChatOpen",
@@ -322,7 +331,8 @@ return {
         complete = { insert = "<Tab>" },
         close = { normal = "q", insert = "<C-c>" },
         reset = { normal = "<C-l>", insert = "<C-l>" },
-        submit_prompt = { normal = "<CR>", insert = "<C-s>" },
+        -- Ctrl+Enter envía, igual que en CodeCompanion; Enter hace nueva línea
+        submit_prompt = { normal = "<C-CR>", insert = "<C-CR>" },
         toggle_sticky = { normal = "grr" },
         clear_stickies = { normal = "grx" },
         accept_diff = { normal = "<C-y>", insert = "<C-y>" },

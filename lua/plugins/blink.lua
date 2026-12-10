@@ -39,8 +39,13 @@ return {
       default = { "lsp", "path", "snippets", "buffer" },
       -- En el chat de CodeCompanion solo sus opciones: / comandos, # contexto, @ herramientas.
       -- Con "path" activo, al escribir "/" aparecían las carpetas de C:\ en vez de los comandos.
+      -- Sin "buffer" en las cajas de IA: el menú de palabras salía al escribir cualquier cosa y
+      -- Enter elegía una palabra en vez de hacer nueva línea. Así el menú sale solo con / # @.
+      -- Copilot Chat tiene su propio completado (chat_autocomplete) y blink se apaga allí.
       per_filetype = {
-        codecompanion = { "codecompanion", "buffer", inherit_defaults = false },
+        codecompanion = { "codecompanion", inherit_defaults = false },
+        codecompanion_input = { "codecompanion", inherit_defaults = false },
+        ["copilot-chat"] = { inherit_defaults = false },
       },
       providers = {
         -- ⚡ FUENTES BÁSICAS

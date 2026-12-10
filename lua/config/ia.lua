@@ -142,6 +142,31 @@ local function ultimos_errores(n)
 end
 
 --- Ventana flotante con texto Markdown; q o <Esc> la cierran.
+--- Opciones de snacks para menús largos de vim.ui.select: casi todo el alto de la pantalla
+--- (antes se veían 9 de 29 opciones) y un panel abajo con la descripción completa de la
+--- opción marcada, partida en líneas (en la lista, las descripciones largas se cortan).
+--- `detalle(item)` devuelve el texto completo de cada opción.
+function M.select_largo(detalle)
+  return {
+    layout = {
+      preset = "select", hidden = {}, layout = { height = 0.9 },
+      -- Alto de la lista en filas enteras: el cálculo de snacks da decimales (13,2) cuando
+      -- se muestra el panel de detalle, y Neovim lo rechaza («Number is not integral»)
+      config = function(l)
+        for _, caja in ipairs(l.layout) do
+          if caja.win == "list" then caja.height = math.max(4, math.floor(vim.o.lines * 0.5)) end
+        end
+      end,
+    },
+    preview = function(ctx)
+      ctx.preview:reset()
+      ctx.preview:set_lines(vim.split(detalle(ctx.item.item or ctx.item) or "", "\n"))
+      ctx.preview:set_title("Detalle")
+    end,
+    win = { preview = { wo = { wrap = true, linebreak = true, number = false, signcolumn = "no" } } },
+  }
+end
+
 function M.flotante(titulo, lineas)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lineas)
@@ -164,6 +189,12 @@ function M.flotante(titulo, lineas)
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
   vim.wo[win].conceallevel = 2
+  -- Con ajuste por palabras hacen falta más filas que la cuenta de arriba: se mide de verdad
+  local reales = math.min(vim.api.nvim_win_text_height(win, {}).all, vim.o.lines - 6)
+  if reales ~= alto then
+    vim.api.nvim_win_set_config(win, { relative = "editor", height = reales,
+      row = math.floor((vim.o.lines - reales) / 2) - 1, col = math.floor((vim.o.columns - ancho) / 2) })
+  end
   for _, k in ipairs({ "q", "<Esc>" }) do
     vim.keymap.set("n", k, "<Cmd>close<CR>", { buffer = buf, nowait = true })
   end
@@ -224,7 +255,7 @@ M.guia = {
   "| `<leader>ap` | **Menú de acciones**: tus instrucciones (también las científicas) y las de fábrica |",
   "| `<leader>ao` | **Opciones del chat**: todos los `/` `#` `@` explicados; eliges y se aplican |",
   "",
-  "En la caja de «Editar con IA»: `Enter` envía, `Esc` cierra, `ga` (modo normal) cambia de",
+  "En la caja de «Editar con IA»: `Ctrl+Enter` envía, `Esc Esc` cierra, `ga` (modo normal) cambia de",
   "modelo. Sin selección, la IA puede cambiar todo el archivo.",
   "",
   "**Seguir el hilo:** si preguntas, responde en una ventana flotante. Pulsa `r` para",
@@ -273,8 +304,8 @@ M.guia = {
   "| `?` | Ver todas las teclas |",
   "",
   "## Dentro del chat",
-  "El chat se abre abajo. `Enter` envía (también en modo insertar); `Ctrl+J` o `Shift+Enter` hace una",
-  "nueva línea. `q` detiene la respuesta.",
+  "El chat se abre abajo. `Ctrl+Enter` envía (en modo normal o insertar); `Enter` hace una nueva",
+  "línea. Es la misma orden en CodeCompanion y en Copilot. `q` detiene la respuesta.",
   "`ga` cambia de modelo; `?` muestra todas las teclas. Al escribir `#`, `/` o `@` aparece",
   "un menú con lo disponible y su explicación. Si no las recuerdas: `<leader>ao`.",
   "",
@@ -347,7 +378,9 @@ function M.avisos()
     end
   end)
   au("CodeCompanionInlineFinished", function()
-    avisar("Revisa los cambios: } siguiente · ga aceptar · gr rechazar · g2 todos · g3 ninguno · ? ayuda",
+    -- También se dispara cuando la IA solo responde con texto: en ese caso show_reply
+    -- (más abajo) cambia este aviso por «Respuesta lista».
+    avisar("Revisa los cambios:\nga aceptar · gr rechazar\n} siguiente · ? ayuda",
       vim.log.levels.INFO, { id = "ia_progreso", timeout = 8000 })
   end)
 end
@@ -356,17 +389,20 @@ end
 --- * Caja «Editar con IA»: centrada, ancha, con las teclas en el pie. Al enviarla vuelve a
 ---   modo normal (si no, el archivo quedaba en modo insertar mientras la IA responde).
 --- * Respuesta flotante: en modo normal, con pie «q cerrar · y copiar».
+--- Pie de ventana que quepa en el ancho: usa la versión larga si cabe y si no la corta.
+--- Antes el pie era más ancho que la caja y se salía del borde.
+local function pie(ancho, largo, corto)
+  return (vim.fn.strdisplaywidth(largo) <= ancho - 2) and largo or corto
+end
+
 --- Alto de la caja «Editar con IA» según lo escrito (con ajuste de línea), entre 2 y 12 filas.
 --- Antes quedaba fija en 2 filas y el texto largo se salía de la vista.
 local function ajustar_alto(win, buf)
   if not vim.api.nvim_win_is_valid(win) then
     return
   end
-  local ancho = math.max(1, vim.api.nvim_win_get_width(win))
-  local filas = 0
-  for _, linea in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-    filas = filas + math.max(1, math.ceil((vim.fn.strdisplaywidth(linea) + 1) / ancho))
-  end
+  -- Filas reales en pantalla (cuenta el ajuste por palabras y el símbolo ↪ de continuación)
+  local filas = vim.api.nvim_win_text_height(win, {}).all
   local alto = math.max(2, math.min(12, filas))
   if vim.api.nvim_win_get_height(win) ~= alto then
     pcall(vim.api.nvim_win_set_config, win, { height = alto })
@@ -377,7 +413,7 @@ function M.ajustar_ui()
   local g = vim.api.nvim_create_augroup("ia_ventanas", { clear = true })
 
   -- Chat: al fondo de la pantalla y a todo lo ancho (CodeCompanion lo abre debajo de la
-  -- ventana actual, que puede ser solo una columna). Shift+Enter: nueva línea.
+  -- ventana actual, que puede ser solo una columna).
   vim.api.nvim_create_autocmd("User", {
     group = g,
     pattern = "CodeCompanionChatOpened",
@@ -392,7 +428,6 @@ function M.ajustar_ui()
         vim.cmd("resize " .. math.floor(vim.o.lines * 0.35))
       end)
       vim.wo[win].winfixheight = true
-      vim.keymap.set("i", "<S-CR>", "<CR>", { buffer = buf, noremap = true, desc = "Nueva línea" })
     end,
   })
 
@@ -413,7 +448,8 @@ function M.ajustar_ui()
         vim.api.nvim_win_set_config(win, {
           relative = "editor", width = ancho, height = cfg.height,
           row = math.floor(vim.o.lines * 0.25), col = math.floor((vim.o.columns - ancho) / 2),
-          footer = " Enter enviar · Esc cerrar · ↑ seguir la conversación · ↓ nueva · ga modelo ",
+          footer = pie(ancho, " Ctrl+Enter enviar · Esc Esc cerrar · ↑ seguir la conversación · ↓ nueva · ga modelo ",
+            " Ctrl+Enter enviar · Esc Esc cerrar · ↑ seguir "),
           footer_pos = "center",
         })
         ajustar_alto(win, buf)
@@ -445,11 +481,29 @@ function M.ajustar_ui()
           return
         end
         vim.cmd.stopinsert()
-        pcall(vim.api.nvim_win_set_config, win, {
-          title = " Respuesta de la IA ", title_pos = "center",
-          footer = " r responder (sigue el hilo) · y copiar · q / Esc cerrar ", footer_pos = "center",
-        })
+        avisar("✓ Respuesta lista", vim.log.levels.INFO, { id = "ia_progreso", timeout = 1200 })
+        -- Ancho para que quepa el pie; alto según las líneas ya partidas (antes la última
+        -- palabra quedaba fuera de la vista)
+        local largo = " r responder (sigue el hilo) · y copiar · q / Esc cerrar "
+        local corto = " r responder · y copiar · q cerrar "
+        local lineas = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        local texto_max = 0
+        for _, l in ipairs(lineas) do texto_max = math.max(texto_max, vim.fn.strdisplaywidth(l)) end
+        local ancho = math.min(vim.o.columns - 4, math.max(vim.api.nvim_win_get_width(win),
+          vim.fn.strdisplaywidth(largo) + 2, math.min(texto_max, 80)))
         vim.wo[win].wrap = true
+        vim.wo[win].linebreak = true
+        pcall(vim.api.nvim_win_set_config, win, { width = ancho })
+        local filas = vim.api.nvim_win_text_height(win, {}).all
+        local alto = math.max(1, math.min(filas, vim.o.lines - 6))
+        local pos = vim.api.nvim_win_get_position(win)
+        pcall(vim.api.nvim_win_set_config, win, {
+          relative = "editor", width = ancho, height = alto,
+          row = math.max(0, math.min(pos[1] - 1, vim.o.lines - alto - 4)),
+          col = math.max(0, math.min(pos[2] - 1, vim.o.columns - ancho - 2)),
+          title = " Respuesta de la IA ", title_pos = "center",
+          footer = pie(ancho, largo, corto), footer_pos = "center",
+        })
         vim.keymap.set("n", "<Esc>", "<Cmd>close<CR>", { buffer = buf, nowait = true, desc = "Cerrar la respuesta" })
         -- r: cerrar y abrir la caja ya en modo «seguir la conversación» (como pulsar ↑)
         vim.keymap.set("n", "r", function()

@@ -197,6 +197,10 @@ return {
           trace = " ",
         },
       },
+      -- Los avisos largos se parten en varias líneas (antes se cortaban con «…»)
+      styles = {
+        notification = { wo = { wrap = true, showbreak = "NONE" } },
+      },
       -- Image support
       image = {
         enabled = true,

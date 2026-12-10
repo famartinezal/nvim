@@ -8,7 +8,9 @@ return {
   "folke/which-key.nvim",
 
   -- LazyVim usa el estilo "helix"; se conserva el clásico de siempre.
-  opts = { preset = "classic" },
+  -- no_overlap = false: con el cursor en la parte baja, which-key encogía el menú para no
+  -- taparlo (en 29 filas quedaban 5 opciones visibles de 19). El menú es pasajero.
+  opts = { preset = "classic", win = { no_overlap = false } },
 
   -- Este debe ser el único `config` de which-key en toda la configuración: lazy.nvim
   -- usa solo el último que encuentra, y si falta wk.setup(opts) se pierden los
@@ -52,9 +54,10 @@ return {
       -- Claude Code, que se ejecuta en un panel de Herdr (claudecode.nvim)
       -- Reparto: Copilot (<leader>k) va incluido en la suscripción → explicar, revisar, preguntar.
       -- CodeCompanion (<leader>a) cobra por tokens a la API → editar con cambios revisables y modo agente.
-      { "<leader>a", group = "🤖 IA · Claude Code y CodeCompanion (API: pago por uso; editar con cambios revisables)" },
+      -- Títulos cortos: se muestran en una sola línea y antes se cortaban en 89 columnas
+      { "<leader>a", group = "🤖 IA · CodeCompanion y Claude Code (API, pago por uso)" },
       { "<leader>C", group = "☁️ Colab" },
-      { "<leader>k", group = "🧑‍✈️ Copilot Chat (incluido en la suscripción) · 💬 chat · 🧩 código · ✍️ texto", mode = { "n", "v" } },
+      { "<leader>k", group = "🧑‍✈️ Copilot (incluido) · 💬 chat · 🧩 código · ✍️ texto", mode = { "n", "v" } },
 
       -- Development tools
       { "<leader>d", group = "🐛 Depuración" },

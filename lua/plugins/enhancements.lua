@@ -342,7 +342,9 @@ return {
         multiline_pattern = "^.",
         multiline_context = 10,
         before = "",
-        keyword = "wide",
+        -- "wide" pinta una columna más allá de la palabra: si la línea termina en ella
+        -- (p. ej. «# TODO») falla con «Invalid 'end_col': out of range» y bloquea Neovim
+        keyword = "bg",
         after = "fg",
         pattern = [[.*<(KEYWORDS)\s*:?]],
         comments_only = true,

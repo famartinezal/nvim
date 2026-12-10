@@ -16,24 +16,26 @@ local ia = require("config.ia")
 
 -- Descripciones en español de atajos, comandos y contextos (se ven en la ayuda `?` del
 -- chat y en el autocompletado). Solo claves que ya existen en codecompanion.
+-- Los atajos van en 28 caracteres o menos: la ayuda alinea las teclas a la descripción más
+-- larga y, con una de 55, cada línea se partía en dos en una pantalla de 89 columnas.
 local descripciones = {
   ["interactions.chat.keymaps"] = {
-    options = "Opciones y atajos", completion = "Abrir el menú de autocompletado",
+    options = "Opciones y atajos", completion = "Menú de autocompletado",
     send = "Enviar el mensaje", regenerate = "Repetir la última respuesta",
     close = "Cerrar el chat", stop = "Detener la respuesta",
-    clear = "Borrar todos los mensajes del chat", codeblock = "Insertar un bloque de código vacío",
-    yank_code = "Copiar el código del último bloque", sync_all = "Sincronizar un contexto en vivo (sí/no)",
-    sync_diff = "Sincronizar solo los cambios de un contexto (sí/no)", next_chat = "Chat siguiente",
-    previous_chat = "Chat anterior", next_header = "Ir al encabezado siguiente",
-    previous_header = "Ir al encabezado anterior", change_adapter = "Cambiar adaptador y modelo",
-    fold_code = "Plegar los bloques de código", debug = "Ver información de depuración del chat",
-    system_prompt = "Activar o desactivar las instrucciones de sistema", rules = "Quitar reglas del chat",
-    clear_approvals = "Olvidar los permisos dados a herramientas",
-    yolo_mode = "Elegir cómo se aprueban las herramientas",
-    goto_file_under_cursor = "Abrir el archivo bajo el cursor",
-    copilot_stats = "Ver el uso de Copilot", tool_call_details = "Ver la herramienta bajo el cursor",
+    clear = "Borrar todo el chat", codeblock = "Insertar bloque de código",
+    yank_code = "Copiar el último código", sync_all = "Contexto en vivo (sí/no)",
+    sync_diff = "Solo cambios del contexto", next_chat = "Chat siguiente",
+    previous_chat = "Chat anterior", next_header = "Encabezado siguiente",
+    previous_header = "Encabezado anterior", change_adapter = "Cambiar adaptador y modelo",
+    fold_code = "Plegar bloques de código", debug = "Depuración del chat",
+    system_prompt = "Instrucciones de sistema", rules = "Quitar reglas del chat",
+    clear_approvals = "Olvidar permisos dados",
+    yolo_mode = "Modo de aprobar herramientas",
+    goto_file_under_cursor = "Abrir archivo bajo cursor",
+    copilot_stats = "Ver el uso de Copilot", tool_call_details = "Ver herramienta bajo cursor",
     scroll_chat_down = "Bajar media página", scroll_chat_up = "Subir media página",
-    scroll_chat_jump = "Ir al final del chat (o al inicio si ya estás al final)",
+    scroll_chat_jump = "Ir al final o al inicio",
     _btw = "Enviar un mensaje mientras responde",
   },
   ["interactions.inline.keymaps"] = { stop = "Detener la petición" },
@@ -249,7 +251,8 @@ end
 local function menu_opciones_chat()
   vim.ui.select(opciones_del_chat(), {
     prompt = "💬 Opciones del chat · / comando · # mostrar algo a la IA · @ dejar que actúe",
-    format_item = function(o) return ("%-18s %s"):format(o.texto, o.desc) end,
+    format_item = function(o) return ("%-15s %s"):format(o.texto, o.desc) end,
+    snacks = ia.select_largo(function(o) return o.texto .. "\n\n" .. o.desc end),
   }, function(o)
     if o then
       usar_opcion(o)
@@ -371,15 +374,15 @@ return {
           },
           -- Ayuda en español dentro del chat (aparece también en el menú `?`)
           keymaps = {
-            -- Enter envía también en modo insertar (antes hacía falta Esc y Enter, o Ctrl+S).
-            -- Nueva línea: Ctrl+J (propio de Vim) o Shift+Enter (config/ia.lua).
-            send = { modes = { n = { "<CR>", "<C-s>" }, i = { "<CR>", "<C-s>" } } },
+            -- Una sola orden para enviar en todos los complementos de IA: Ctrl+Enter
+            -- (en modo normal e insertar). Enter hace una nueva línea, como en cualquier texto.
+            send = { modes = { n = "<C-CR>", i = "<C-CR>" } },
             guia_ia = {
-              modes = { n = "gh" }, description = "📖 Guía rápida de la IA (español)",
+              modes = { n = "gh" }, description = "Guía rápida de la IA",
               callback = function() ia.ayuda() end,
             },
             estado_ia = {
-              modes = { n = "gH" }, description = "🩺 Estado de la IA: clave, conexión y errores",
+              modes = { n = "gH" }, description = "Estado: clave, red, errores",
               callback = function() ia.estado() end,
             },
           },
@@ -413,17 +416,22 @@ return {
           opts = { title = "Acciones de IA" }, -- incluye también las instrucciones de fábrica
         },
         chat = {
-          intro_message = "Enter envía · Ctrl+J o Shift+Enter: nueva línea · ? atajos · :IAAyuda guía",
+          intro_message = "Ctrl+Enter envía · Enter nueva línea · ? atajos · :IAAyuda guía",
           -- Abajo y a lo ancho de la pantalla (config/ia.lua la lleva al fondo con wincmd J)
           window = { layout = "horizontal", position = "bottom", height = 0.35 },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },
+          -- Ventanas flotantes (ayuda «?», depuración): casi todo el ancho; con 0,9 las
+          -- líneas «tecla en los dos modos» se partían en pantallas de 89 columnas
+          floating_window = { width = 0.96 },
         },
-        -- Caja de «Editar con IA»: Enter envía también en modo insertar
+        -- Caja de «Editar con IA»: Ctrl+Enter envía (como en todos los chats); Enter, nueva línea
         input = {
           title = "󰅂 Editar con IA", -- las teclas van en el pie de la caja (config/ia.lua)
           keymaps = {
-            send = { modes = { n = { "<CR>", "<C-s>" }, i = { "<CR>", "<C-s>" } }, description = "Enviar" },
-            close = { modes = { n = { "q", "<Esc>" }, i = "<Esc>" }, description = "Cerrar (lo escrito se guarda)" },
+            send = { modes = { n = "<C-CR>", i = "<C-CR>" }, description = "Enviar" },
+            -- Esc en modo insertar solo pasa a modo normal (como en la caja de Copilot); el
+            -- segundo Esc, o q, cierra
+            close = { modes = { n = { "q", "<Esc>" } }, description = "Cerrar (lo escrito se guarda)" },
             history_up = { description = "Instrucción anterior" },
             history_down = { description = "Instrucción siguiente" },
             change_adapter = { description = "Cambiar adaptador y modelo" },
