@@ -149,7 +149,12 @@ function M.flotante(titulo, lineas)
   vim.bo[buf].modifiable = false
   vim.bo[buf].bufhidden = "wipe"
   local ancho = math.min(90, vim.o.columns - 4)
-  local alto = math.min(#lineas, vim.o.lines - 6)
+  -- Alto con las líneas largas ya partidas (antes contaba líneas y el final quedaba fuera)
+  local filas = 0
+  for _, l in ipairs(lineas) do
+    filas = filas + math.max(1, math.ceil(vim.fn.strdisplaywidth(l) / ancho))
+  end
+  local alto = math.min(filas, vim.o.lines - 6)
   local win = vim.api.nvim_open_win(buf, true, {
     relative = "editor", width = ancho, height = alto,
     row = math.floor((vim.o.lines - alto) / 2) - 1, col = math.floor((vim.o.columns - ancho) / 2),
@@ -157,6 +162,7 @@ function M.flotante(titulo, lineas)
     footer = " q: cerrar ", footer_pos = "right",
   })
   vim.wo[win].wrap = true
+  vim.wo[win].linebreak = true
   vim.wo[win].conceallevel = 2
   for _, k in ipairs({ "q", "<Esc>" }) do
     vim.keymap.set("n", k, "<Cmd>close<CR>", { buffer = buf, nowait = true })
@@ -267,7 +273,8 @@ M.guia = {
   "| `?` | Ver todas las teclas |",
   "",
   "## Dentro del chat",
-  "Escribe y envía con `<CR>` (normal) o `<C-s>` (insertar). `q` detiene la respuesta.",
+  "El chat se abre abajo. `Enter` envía (también en modo insertar); `Ctrl+J` o `Shift+Enter` hace una",
+  "nueva línea. `q` detiene la respuesta.",
   "`ga` cambia de modelo; `?` muestra todas las teclas. Al escribir `#`, `/` o `@` aparece",
   "un menú con lo disponible y su explicación. Si no las recuerdas: `<leader>ao`.",
   "",
@@ -349,8 +356,46 @@ end
 --- * Caja «Editar con IA»: centrada, ancha, con las teclas en el pie. Al enviarla vuelve a
 ---   modo normal (si no, el archivo quedaba en modo insertar mientras la IA responde).
 --- * Respuesta flotante: en modo normal, con pie «q cerrar · y copiar».
+--- Alto de la caja «Editar con IA» según lo escrito (con ajuste de línea), entre 2 y 12 filas.
+--- Antes quedaba fija en 2 filas y el texto largo se salía de la vista.
+local function ajustar_alto(win, buf)
+  if not vim.api.nvim_win_is_valid(win) then
+    return
+  end
+  local ancho = math.max(1, vim.api.nvim_win_get_width(win))
+  local filas = 0
+  for _, linea in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    filas = filas + math.max(1, math.ceil((vim.fn.strdisplaywidth(linea) + 1) / ancho))
+  end
+  local alto = math.max(2, math.min(12, filas))
+  if vim.api.nvim_win_get_height(win) ~= alto then
+    pcall(vim.api.nvim_win_set_config, win, { height = alto })
+  end
+end
+
 function M.ajustar_ui()
   local g = vim.api.nvim_create_augroup("ia_ventanas", { clear = true })
+
+  -- Chat: al fondo de la pantalla y a todo lo ancho (CodeCompanion lo abre debajo de la
+  -- ventana actual, que puede ser solo una columna). Shift+Enter: nueva línea.
+  vim.api.nvim_create_autocmd("User", {
+    group = g,
+    pattern = "CodeCompanionChatOpened",
+    callback = function(ev)
+      local buf = ev.data and ev.data.bufnr
+      local win = buf and vim.fn.bufwinid(buf) or -1
+      if win == -1 or vim.api.nvim_win_get_config(win).relative ~= "" then
+        return
+      end
+      vim.api.nvim_win_call(win, function()
+        vim.cmd("wincmd J")
+        vim.cmd("resize " .. math.floor(vim.o.lines * 0.35))
+      end)
+      vim.wo[win].winfixheight = true
+      vim.keymap.set("i", "<S-CR>", "<CR>", { buffer = buf, noremap = true, desc = "Nueva línea" })
+    end,
+  })
+
   vim.api.nvim_create_autocmd("WinEnter", {
     group = g,
     callback = function()
@@ -371,10 +416,16 @@ function M.ajustar_ui()
           footer = " Enter enviar · Esc cerrar · ↑ seguir la conversación · ↓ nueva · ga modelo ",
           footer_pos = "center",
         })
+        ajustar_alto(win, buf)
         if not vim.b[buf].ia_configurado then
           vim.b[buf].ia_configurado = true
           -- Al salir de la caja (enviar o cerrar), siempre a modo normal
           vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, callback = function() vim.cmd.stopinsert() end })
+          -- La caja crece mientras escribes
+          vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
+            buffer = buf,
+            callback = function() ajustar_alto(vim.fn.bufwinid(buf), buf) end,
+          })
         end
         vim.cmd.startinsert({ bang = true })
       end)

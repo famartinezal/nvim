@@ -98,6 +98,18 @@ local function con_descripciones(opts)
   return opts
 end
 
+-- Selectores con snacks (el mismo del resto de Neovim). Sin esto CodeCompanion elegía
+-- mini.pick porque mini.nvim está instalado, y su menú fallaba en los submenús.
+local function con_snacks(opts)
+  local sc = opts.interactions.chat.slash_commands or {}
+  for _, nombre in ipairs({ "buffer", "fetch", "file", "help", "mcp", "skills", "skills-group", "symbols", "tools" }) do
+    sc[nombre] = vim.tbl_deep_extend("force", sc[nombre] or {}, { opts = { provider = "snacks" } })
+  end
+  opts.interactions.chat.slash_commands = sc
+  opts.display.action_palette.provider = "snacks"
+  return opts
+end
+
 -- Entrada de ayuda para el menú de acciones (<leader>ap). Se pone de primera.
 local entrada_ayuda = {
   name = "📖 Ayuda de la IA (español) …",
@@ -108,11 +120,14 @@ local entrada_ayuda = {
   picker = {
     prompt = "Ayuda de la IA",
     columns = { "description" },
-    items = {
-      { name = "📖 Guía rápida", description = "Atajos, instrucciones, revisar cambios y costos", callback = function() ia.ayuda() end },
-      { name = "🩺 Estado de la IA", description = "Clave, conexión, Claude Code y últimos errores", callback = function() ia.estado() end },
-      { name = "🔑 Guardar la clave de API", description = "Guarda la clave de Anthropic fuera del repositorio", callback = function() ia.guardar_clave() end },
-    },
+    -- Función, no tabla: así lo esperan todos los selectores de CodeCompanion
+    items = function()
+      return {
+        { name = "📖 Guía rápida", description = "Atajos, instrucciones, revisar cambios y costos", callback = function() ia.ayuda() end },
+        { name = "🩺 Estado de la IA", description = "Clave, conexión, Claude Code y últimos errores", callback = function() ia.estado() end },
+        { name = "🔑 Guardar la clave de API", description = "Guarda la clave de Anthropic fuera del repositorio", callback = function() ia.guardar_clave() end },
+      }
+    end,
   },
 }
 
@@ -290,7 +305,7 @@ return {
         description = "Comandos, contexto y herramientas del chat, explicados",
         type = "static",
         opts = { stop_context_insertion = true },
-        picker = { prompt = "💬 Opciones del chat", columns = { "description" }, items = items },
+        picker = { prompt = "💬 Opciones del chat", columns = { "description" }, items = function() return items end },
       })
       table.insert(fijas, 1, entrada_ayuda)
     end
@@ -299,7 +314,7 @@ return {
   end,
   opts = function()
     local adaptador = ia.adaptador_por_defecto()
-    return con_descripciones({
+    return con_snacks(con_descripciones({
       adapters = {
         http = {
           anthropic = function()
@@ -356,6 +371,9 @@ return {
           },
           -- Ayuda en español dentro del chat (aparece también en el menú `?`)
           keymaps = {
+            -- Enter envía también en modo insertar (antes hacía falta Esc y Enter, o Ctrl+S).
+            -- Nueva línea: Ctrl+J (propio de Vim) o Shift+Enter (config/ia.lua).
+            send = { modes = { n = { "<CR>", "<C-s>" }, i = { "<CR>", "<C-s>" } } },
             guia_ia = {
               modes = { n = "gh" }, description = "📖 Guía rápida de la IA (español)",
               callback = function() ia.ayuda() end,
@@ -395,8 +413,9 @@ return {
           opts = { title = "Acciones de IA" }, -- incluye también las instrucciones de fábrica
         },
         chat = {
-          intro_message = "Escribe y envía con <CR> (normal) o <C-s> (insertar) · ? atajos · :IAAyuda guía",
-          window = { width = 0.4 },
+          intro_message = "Enter envía · Ctrl+J o Shift+Enter: nueva línea · ? atajos · :IAAyuda guía",
+          -- Abajo y a lo ancho de la pantalla (config/ia.lua la lleva al fondo con wincmd J)
+          window = { layout = "horizontal", position = "bottom", height = 0.35 },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },
         },
         -- Caja de «Editar con IA»: Enter envía también en modo insertar
@@ -411,6 +430,6 @@ return {
           },
         },
       },
-    })
+    }))
   end,
 }
