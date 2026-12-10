@@ -12,4 +12,6 @@ __pycache__/
 /test_citations.pdf
 *_files/
 !/test_files/
+*_cache/
+/test_files/*.html
 .quarto/
