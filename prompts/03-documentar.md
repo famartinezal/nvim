@@ -1,7 +1,7 @@
 ---
-name: "Documentar"
+name: "Documentar funciones"
 interaction: inline
-description: "Agrega documentación (roxygen2 en R, docstrings en Python…) al código seleccionado"
+description: "Agrega la ficha de cada función seleccionada (roxygen2 en R, docstrings en Python…): qué hace, parámetros y resultado"
 opts:
   alias: documentar
   auto_submit: true

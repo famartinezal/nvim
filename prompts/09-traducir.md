@@ -1,7 +1,7 @@
 ---
-name: "Comentarios en español"
+name: "Traducir comentarios al español"
 interaction: inline
-description: "Traduce al español los comentarios y textos visibles del código seleccionado"
+description: "Pasa al español los comentarios que ya tiene la selección; no agrega comentarios nuevos ni cambia el código"
 opts:
   alias: espanol
   auto_submit: true

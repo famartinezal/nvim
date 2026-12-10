@@ -29,7 +29,7 @@ local system_prompt = table.concat({
 
 -- Custom prompt templates (invocables via :CopilotChat<Name>, /<Name> dentro del chat, o keymaps).
 local prompts = {
-  Explain = "Please explain how the following code works.",
+  Explain = "Please explain the following content. If it is code, explain how it works. If it is text (a note, document or email), briefly summarize its main idea and key points in at most 150 words, without adding anything it does not say.",
   Review = "Please review the following code and provide suggestions for improvement.",
   Tests = "Please explain how the selected code works, then generate unit tests for it with the usual framework of its language (pytest for Python, testthat for R, Test for Julia, cargo test for Rust).",
   Refactor = "Please refactor the following code to improve its clarity and readability.",
@@ -109,7 +109,7 @@ end
 
 -- Nombres en español para el selector de instrucciones (<leader>kp)
 local etiquetas = {
-  Explain = "🧩 Explicar qué hace el código",
+  Explain = "🧩 Explicar el código o resumir el texto",
   Review = "🧩 Revisar el código y sugerir mejoras",
   Tests = "🧩 Generar pruebas unitarias",
   Refactor = "🧩 Reestructurar el código",
@@ -235,7 +235,7 @@ return {
       },
 
       -- Acciones de código (custom prompts)
-      { "<leader>ke", chat_cmd("Explain"), mode = { "n", "v" }, desc = "🧩 Explicar qué hace el código" },
+      { "<leader>ke", chat_cmd("Explain"), mode = { "n", "v" }, desc = "🧩 Explicar el código o resumir el texto (notas)" },
       { "<leader>kr", chat_cmd("Review"), mode = { "n", "v" }, desc = "🧩 Revisar el código y sugerir mejoras" },
       { "<leader>kf", chat_cmd("FixCode"), mode = { "n", "v" }, desc = "🧩 Corregir el código" },
       { "<leader>kF", chat_cmd("FixError"), mode = { "n", "v" }, desc = "🧩 Explicar y resolver un mensaje de error" },
