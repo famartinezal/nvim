@@ -300,14 +300,12 @@ return {
   :QuickerExport  - Exportar Quickfix
 
 ⌨️  Atajos globales:
-  <leader>qq - Mostrar u ocultar Quickfix
-  <leader>qQ - Mostrar u ocultar la lista de ubicaciones
-  <leader>qc - Cerrar Quickfix
-  <leader>qo - Abrir Quickfix
-  <leader>qn/qp - Entrada siguiente/anterior
-  <leader>qf - Primera entrada
-  <leader>qE - Exportar Quickfix
-  <leader>qg - Buscar la palabra bajo el cursor en el proyecto
+  <leader>xq - Mostrar u ocultar Quickfix
+  <leader>xl - Mostrar u ocultar la lista de ubicaciones
+  ]q / [q    - Entrada siguiente/anterior
+  <leader>xE - Exportar Quickfix
+  <leader>xP - Explorar las entradas en un selector
+  <leader>sw - Buscar la palabra bajo el cursor en el proyecto
 
 ⌨️  En la ventana Quickfix:
   > - Ampliar contexto de las entradas
@@ -317,7 +315,7 @@ return {
   gd - Ir a la definición
   yy - Copiar la entrada actual
 
-💡 Abre Quickfix con :copen o <leader>qq y usa > y < para ajustar el contexto.
+💡 Abre Quickfix con :copen o <leader>xq y usa > y < para ajustar el contexto.
       ]]
       
       vim.notify(help_text, vim.log.levels.INFO)
@@ -359,142 +357,19 @@ return {
     })
   end,
 
-  -- Global keymaps for quickfix management (outside of quickfix window)
+  -- Atajos globales de Quickfix: van en <leader>x, junto a los de LazyVim (xq abrir o cerrar,
+  -- xl ubicaciones, ]q y [q siguiente y anterior). Antes se repetían en <leader>q.
   keys = {
-    {
-      "<leader>qq",
-      function()
-        require("quicker").toggle()
-      end,
-      desc = "Mostrar u ocultar Quickfix",
-    },
-    {
-      "<leader>qQ",
-      function()
-        require("quicker").toggle({ loclist = true })
-      end,
-      desc = "Mostrar u ocultar lista de ubicaciones",
-    },
-    {
-      "<leader>qc",
-      function()
-        vim.cmd("cclose")
-        vim.notify("Lista de Quickfix cerrada", vim.log.levels.INFO)
-      end,
-      desc = "Cerrar Quickfix",
-    },
-    {
-      "<leader>qo",
-      function()
-        vim.cmd("copen")
-      end,
-      desc = "Abrir Quickfix",
-    },
-    {
-      "<leader>qn",
-      function()
-        local ok, err = pcall(vim.cmd, "cnext")
-        if not ok then
-          vim.notify("No hay entrada siguiente en Quickfix", vim.log.levels.WARN)
-        end
-      end,
-      desc = "Siguiente entrada de Quickfix",
-    },
-    {
-      "<leader>qp",
-      function()
-        local ok, err = pcall(vim.cmd, "cprev")
-        if not ok then
-          vim.notify("No hay entrada anterior en Quickfix", vim.log.levels.WARN)
-        end
-      end,
-      desc = "Entrada anterior de Quickfix",
-    },
-    {
-      "<leader>qf",
-      function()
-        local ok, err = pcall(vim.cmd, "cfirst")
-        if not ok then
-          vim.notify("No hay primera entrada en Quickfix", vim.log.levels.WARN)
-        end
-      end,
-      desc = "Primera entrada de Quickfix",
-    },
     -- Export functionality with multiple formats
     {
-      "<leader>qE",
+      "<leader>xE",
       function()
         _G.export_quickfix_enhanced()
       end,
       desc = "Exportar Quickfix a varios formatos",
     },
-    -- Enhanced quickfix integration with project-scoped search
     {
-      "<leader>qg",
-      function()
-        local word = vim.fn.expand("<cword>")
-        if word == "" then
-          vim.notify("No hay una palabra bajo el cursor.", vim.log.levels.WARN)
-          return
-        end
-
-        local git_root = vim.fs.root(0, ".git")
-        local search_root = git_root or vim.fn.getcwd()
-
-        local ok, result = pcall(function()
-          local args = { "rg", "--vimgrep", "--smart-case", "--max-count=100", "--", word, search_root }
-          return vim.system(args, { text = true }):wait()
-        end)
-        if not ok then
-          vim.notify("No se pudo iniciar ripgrep: " .. tostring(result), vim.log.levels.ERROR)
-          return
-        end
-        if result.code ~= 0 and result.code ~= 1 then
-          local detalle = vim.trim(result.stderr or "")
-          vim.notify(
-            "La búsqueda falló: " .. (detalle ~= "" and detalle or "error " .. result.code),
-            vim.log.levels.ERROR
-          )
-          return
-        end
-
-        local qf_entries = {}
-        for line in (result.stdout or ""):gmatch("[^\n]+") do
-          local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
-          if file and lnum and col and text then
-            table.insert(qf_entries, {
-              filename = file,
-              lnum = tonumber(lnum),
-              col = tonumber(col),
-              text = text:gsub("^%s+", ""),
-              type = "I",
-            })
-          end
-        end
-
-        if #qf_entries > 0 then
-          vim.fn.setqflist(qf_entries, "r")
-          vim.cmd("copen")
-          local alcance = git_root and "el proyecto" or "la carpeta actual"
-          vim.notify(
-            string.format("%d coincidencias para «%s» en %s.", #qf_entries, word, alcance),
-            vim.log.levels.INFO
-          )
-        else
-          vim.notify("No se encontraron coincidencias para «" .. word .. "».", vim.log.levels.INFO)
-        end
-      end,
-      desc = "Buscar palabra en el proyecto",
-    },
-    {
-      "<leader>qH",
-      function()
-        vim.cmd("QuickerHelp")
-      end,
-      desc = "Mostrar ayuda de Quicker",
-    },
-    {
-      "<leader>qP",
+      "<leader>xP",
       function()
         -- Enhanced quickfix picker with snacks.picker
         local qf_list = vim.fn.getqflist()

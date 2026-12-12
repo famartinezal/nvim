@@ -404,25 +404,39 @@ return {
         vim.opt_local.colorcolumn = ""
         vim.opt_local.signcolumn = "no"
 
-        -- Auto-open preview window when entering an oil buffer.
-        -- Defer so the buffer is fully populated before triggering preview.
-        vim.defer_fn(function()
-          if not vim.api.nvim_buf_is_valid(args.buf) then
+        -- Vista previa automática al abrir oil. Espera a que oil termine de listar la carpeta
+        -- (evento OilEnter): con un plazo fijo de 80 ms, en carpetas lentas (OneDrive) aún no
+        -- había entradas y salía «Could not find entry under cursor». En carpetas vacías no se abre.
+        -- Solo en la ventana donde abriste oil: si la entrada es una carpeta, la vista previa
+        -- es otro búfer oil, y abrirle vista previa a ella encadenaba ventanas sin fin.
+        local function abrir_vista_previa()
+          local buf = args.buf
+          if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].filetype ~= "oil" or vim.b[buf].oil_preview_opened then
             return
           end
-          if vim.bo[args.buf].filetype ~= "oil" then
+          if vim.api.nvim_get_current_buf() ~= buf or vim.wo.previewwindow then
             return
           end
-          if vim.b[args.buf].oil_preview_opened then
+          if not require("oil").get_cursor_entry() then
             return
           end
-          local ok = pcall(function()
-            require("oil.actions").preview.callback()
-          end)
-          if ok then
-            vim.b[args.buf].oil_preview_opened = true
+          if pcall(require("oil.actions").preview.callback) then
+            vim.b[buf].oil_preview_opened = true
           end
-        end, 80)
+        end
+        if vim.b[args.buf].oil_ready then
+          vim.schedule(abrir_vista_previa)
+        else
+          vim.api.nvim_create_autocmd("User", {
+            pattern = "OilEnter",
+            callback = function(ev)
+              if ev.data and ev.data.buf == args.buf then
+                vim.schedule(abrir_vista_previa)
+                return true
+              end
+            end,
+          })
+        end
 
         -- Enhanced auto-save when leaving oil buffer with changes
         vim.api.nvim_create_autocmd("BufLeave", {

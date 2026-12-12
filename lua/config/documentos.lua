@@ -81,7 +81,7 @@ local function mostrar_errores(buf, errores, marcar)
     })
   end
   local donde = e.linea and ("Línea %d: "):format(e.linea) or ""
-  local mas = #errores > 1 and ("\n(y %d más: <leader>qq)"):format(#errores - 1) or ""
+  local mas = #errores > 1 and ("\n(y %d más: <leader>xq)"):format(#errores - 1) or ""
   avisar(donde .. e.texto .. mas, vim.log.levels.ERROR)
 end
 
@@ -387,8 +387,14 @@ local function compilar_quarto(buf, archivo, elegir, temporal)
       end
       limpiar_errores(buf)
       local salida = resultado(texto, archivo)
-      local nota_typst = formato == "typst" and "; PDF sin salto al fuente en Sumatra; F7 abre la vista enlazada" or ""
-      avisar(("%s listo en %s%s"):format(salida and vim.fs.basename(salida) or nombre, segundos(inicio), nota_typst))
+      local nota = ""
+      if formato == "typst" then
+        nota = "; PDF sin salto al fuente en Sumatra; F7 abre la vista enlazada"
+      elseif salida and salida:lower():match("%.html?$") then
+        -- F8 deja el HTML limpio para compartir; el enlace al código solo va en la vista de F7
+        nota = ". Este HTML no lleva al código: para saltar con clic, usa F7"
+      end
+      avisar(("%s listo en %s%s"):format(salida and vim.fs.basename(salida) or nombre, segundos(inicio), nota))
       if salida then
         vim.b[buf].documento_resultado = salida
         abrir(salida)
@@ -626,7 +632,7 @@ function M.setup()
   end, { desc = "Vista previa interactiva: clic vuelve al código (F7)" })
   map({ "n", "i" }, "<F8>", function()
     M.compilar()
-  end, { desc = "Compilar documento o ejecutar cuaderno (F8)" })
+  end, { desc = "Compilar el archivo final, sin clic al código (F8) o ejecutar cuaderno" })
 
   local grupo = vim.api.nvim_create_augroup("documentos", { clear = true })
   vim.api.nvim_create_autocmd("FileType", {
@@ -642,7 +648,7 @@ function M.setup()
       local es_cuaderno = cuadernos.es(ev.buf)
       tecla("<leader>qk", function()
         M.compilar()
-      end, es_cuaderno and "Ejecutar todas las celdas (F8)" or (ev.match == "typst" and "Compilar PDF Typst (F7 abre vista enlazada al fuente)" or "Compilar y abrir (F8); PDF Typst sin salto al fuente"))
+      end, es_cuaderno and "Ejecutar todas las celdas (F8)" or (ev.match == "typst" and "Compilar PDF Typst (F7 abre vista enlazada al fuente)" or "Compilar el archivo final (F8); clic al código: F7"))
       tecla("<leader>qu", M.abrir_resultado, "Abrir el último resultado")
       tecla("<leader>qj", M.registro, "Ver el registro de la compilación")
       if es_cuaderno then

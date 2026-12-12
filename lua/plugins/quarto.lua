@@ -78,34 +78,8 @@ return {
             vim.api.nvim_put(lines, "l", true, true)
           end, { desc = "Insertar sección de referencias", buffer = buf })
 
-          -- Otter keymaps for embedded code highlighting
-          vim.keymap.set("n", "<leader>qa", function()
-            require("otter").activate({
-              "r",
-              "python",
-              "julia",
-              "bash",
-              "html",
-              "css",
-              "javascript",
-              "typescript",
-              "lua",
-            })
-          end, { desc = "Activar Otter", buffer = buf })
-
-          vim.keymap.set("n", "<leader>qd", function()
-            require("otter").deactivate()
-          end, { desc = "Desactivar Otter", buffer = buf })
-
-          vim.keymap.set("n", "<leader>qh", function()
-            require("otter").ask_hover()
-          end, { desc = "Consultar documentación (Otter)", buffer = buf })
-
-          vim.keymap.set("n", "<leader>qD", function()
-            require("otter").ask_definition()
-          end, { desc = "Ir a la definición (Otter)", buffer = buf })
-
-          
+          -- Otter se activa solo (lspFeatures) y K y gd ya consultan otter-ls dentro de los
+          -- bloques: los atajos <leader>qa, qd, qh y qD los repetían y se quitaron.
 
           -- LSP-based formatting via otter.nvim
           -- Visual: try range formatting; fallback to formatting current chunk
@@ -243,11 +217,6 @@ return {
       vim.keymap.set("n", "<leader>ii", ":PasteImage<cr>", { desc = "Insertar imagen desde el portapapeles" })
     end,
   },
-
-  {
-    "jbyuki/nabla.nvim",
-    keys = {
-      { "<leader>qm", ':lua require"nabla".toggle_virt()<cr>', desc = "Mostrar u ocultar ecuaciones" },
-    },
-  },
+  -- nabla.nvim (<leader>qm) se quitó el 2026-12-10: dibujaba las ecuaciones incompletas
+  -- (sin ∑ ni ȳ) y encima del texto. Las ecuaciones se revisan con F7 (vista previa).
 }

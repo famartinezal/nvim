@@ -24,6 +24,10 @@ vim.keymap.set("n", "<leader>oy", "<cmd>Obsidian yesterday<CR>", { desc = "Obsid
 vim.keymap.set("n", "<leader>og", "<cmd>Obsidian tags<CR>", { desc = "Obsidian: Buscar por etiquetas" })
 vim.keymap.set("n", "<leader>oP", "<cmd>Obsidian properties<CR>", { desc = "Obsidian: Buscar por propiedades (tipo, estado…)" })
 
+-- <leader>qq de LazyVim cierra Neovim («Quit All»). Antes ese atajo abría Quickfix (ahora
+-- <leader>xq): se quita para no cerrar el editor por costumbre. Para salir: :qa
+pcall(vim.keymap.del, "n", "<leader>qq")
+
 -- Alt+j/k desactivados en inserción y normal (LazyVim los usa para mover líneas)
 vim.keymap.set({ "i", "n" }, "<A-j>", "<Nop>", { desc = "Desactivado" })
 vim.keymap.set({ "i", "n" }, "<A-k>", "<Nop>", { desc = "Desactivado" })

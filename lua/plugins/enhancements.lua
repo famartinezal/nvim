@@ -51,21 +51,6 @@ return {
         end,
         desc = "No guardar la sesión actual",
       },
-      -- Use <leader>qL for "restore last" to avoid conflict with quickfix <leader>ql
-      {
-        "<leader>qL",
-        function()
-          require("persistence").load({ last = true })
-        end,
-        desc = "Restaurar última sesión",
-      },
-      {
-        "<leader>qX",
-        function()
-          require("persistence").stop()
-        end,
-        desc = "No guardar la sesión actual",
-      },
     },
   },
 

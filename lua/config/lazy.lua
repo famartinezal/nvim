@@ -47,7 +47,7 @@ require("lazy").setup({
     version = false,
   },
   -- Paletas a instalar por si un esquema falla
-  install = { colorscheme = { "kanagawa-wave", "tokyonight", "habamax", "catppuccin" } },
+  install = { colorscheme = { "nord", "kanagawa-wave", "tokyonight", "habamax", "catppuccin" } },
   -- Comprobación de actualizaciones en segundo plano
   checker = { enabled = false },
   -- Ningún plugin necesita luarocks (todos funcionan sin él); así :checkhealth no lo marca

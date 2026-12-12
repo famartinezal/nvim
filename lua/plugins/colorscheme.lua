@@ -1,5 +1,6 @@
 local function setup_theme_selector()
   local themes = {
+    { label = "Nord - azul ártico, oscuro y sobrio", colorscheme = "nord" },
     { label = "Catppuccin Frappé - lectura oscura", colorscheme = "catppuccin-frappe" },
     { label = "Kanagawa Wave - oscuro y cálido", colorscheme = "kanagawa-wave" },
     { label = "Kanagawa Lotus - claro", colorscheme = "kanagawa-lotus" },
@@ -28,6 +29,16 @@ local function setup_theme_selector()
 end
 
 return {
+  -- Tema por defecto desde 2026-12-12 (antes: catppuccin-frappe, sigue en <leader>uT)
+  {
+    "gbprod/nord.nvim",
+    lazy = false,
+    priority = 1000,
+    opts = {
+      terminal_colors = true,
+    },
+  },
+
   {
     "catppuccin/nvim",
     name = "catppuccin",
@@ -89,7 +100,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "catppuccin-frappe",
+      colorscheme = "nord",
     },
     config = function(_, opts)
 

@@ -106,7 +106,7 @@ return {
     keys = {
       { "/", "<cmd>SearchBoxIncSearch<CR>", desc = "Buscar hacia adelante", mode = "n" },
       { "?", "<cmd>SearchBoxIncSearch reverse=true<CR>", desc = "Buscar hacia atrás", mode = "n" },
-      { "<leader>sr", "<cmd>SearchBoxReplace<CR>", desc = "Buscar y reemplazar", mode = { "n", "v" } },
+      -- Reemplazar: <leader>sr con rip-substitute (rip.lua)
     },
     opts = {
       defaults = {

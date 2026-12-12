@@ -41,17 +41,6 @@ return {
   -- Plugin: folke/todo-comments.nvim (configured in enhancements.lua)
 
 
-  -- Plugin: nvim-docs-view
-  {
-    "amrbashir/nvim-docs-view",
-    lazy = true,
-    cmd = "DocsViewToggle",
-    opts = {
-      position = "right",
-      width = 60,
-    },
-  },
-
   -- Plugin: lualine.nvim
   {
     "nvim-lualine/lualine.nvim",
@@ -486,12 +475,8 @@ return {
       local Snacks = require("snacks")
       Snacks.setup(opts)
 
-      -- <leader>t queda reservado para controles de la interfaz.
-      Snacks.toggle.option("number", { name = "Line Numbers", notify = false }):map("<leader>tn")
-      Snacks.toggle.option("relativenumber", { name = "Relative Numbers", notify = false }):map("<leader>tr")
-      Snacks.toggle.option("spell", { name = "Spell Check", notify = false }):map("<leader>ts")
-      Snacks.toggle.option("wrap", { name = "Word Wrap", notify = false }):map("<leader>tw")
-      Snacks.toggle.option("hlsearch", { name = "Highlight Search", notify = false }):map("<leader>th")
+      -- Los controles de la interfaz están en <leader>u (ul, uL, us, uw, uD…); el grupo
+      -- <leader>t los repetía y se quitó.
 
       local image = Snacks.image
       if not (image and image.health) then
@@ -672,6 +657,8 @@ return {
     keys = {
       -- Notifications
       { "<leader>un", function() Snacks.notifier.hide() end, desc = "Descartar todas las notificaciones" },
+      -- <leader>n solo es grupo (nh, nf, nc): como atajo directo repetía nh y hacía esperar al pulsarlo
+      { "<leader>n", false },
       {
         "<leader>nh",
         function()
@@ -729,13 +716,13 @@ return {
       { "[[p", function() Snacks.words.jump(-vim.v.count1) end, desc = "Referencia anterior", mode = { "n", "t" } },
       
       -- Scratch buffer
-      { "<leader>S", function() Snacks.scratch() end, desc = "Búfer temporal" },
+      -- <leader>S es solo grupo: el búfer temporal rápido es <leader>. (LazyVim). Como atajo
+      -- directo hacía esperar al pulsarlo, porque también tiene Ss, Sp, Sc y Sr.
+      { "<leader>S", false },
       { "<leader>Ss", function() Snacks.scratch.select() end, desc = "Elegir búfer temporal" },
       
-      -- Zen mode
-      { "<leader>zz", function() Snacks.zen() end, desc = "Modo Zen" },
-      { "<leader>zZ", function() Snacks.zen.zoom() end, desc = "Zoom Zen" },
-      
+      -- Modo Zen: <leader>uz y <leader>uZ (los <leader>zz y zZ los repetían)
+
       -- Spell checking utility
       { "<leader>cS", function()
         vim.cmd("setlocal spelllang=es,en_us")
@@ -788,8 +775,7 @@ return {
       -- Profiler keybindings removed - profiler disabled due to nvim-ufo conflicts
       
       
-      -- Dimension management for focus
-      { "<leader>td", function() Snacks.dim() end, desc = "🔅 Activar o desactivar la atenuación" },
+      -- Atenuación: <leader>uD (el <leader>td la repetía)
 
       -- Neovim news
       {

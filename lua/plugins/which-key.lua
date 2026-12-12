@@ -40,7 +40,7 @@ return {
       { "<leader>fh", desc = "Help" },
       { "<leader>fG", desc = "Geodata" },
       { "<leader>fd", desc = "Archivos de datos" },
-      { "<leader>fD", desc = "Documents" },
+      { "<leader>fD", desc = "Documentos (se abren con su programa)" },
       { "<leader>fC", desc = "Archivos de código" },
       { "<leader>fX", desc = "Configs" },
       { "<leader>st", desc = "📝 Buscar TODOs de todo el proyecto" },
@@ -63,7 +63,7 @@ return {
       { "<leader>d", group = "🐛 Depuración" },
       { "<leader>py", group = "🐍 Python" },
       { "<leader>o", group = "📓 Obsidian" },
-      { "<leader>q", group = "📄 Documentos y Quickfix · F7 vista previa · F8 compilar documento o ejecutar cuaderno" },
+      { "<leader>q", group = "📄 Documentos y sesiones · F7 vista previa con clic al código · F8 archivo final o ejecutar cuaderno" },
       { "<leader>qx", desc = "Formatear código" },
 
       { "<leader>qv", desc = "Vista previa interactiva (F7)" },
@@ -76,11 +76,7 @@ return {
       { "<leader>cx", group = "▶️ Otras acciones de consola" },
       
       -- Snacks features
-      { "<leader>S", desc = "🗒️ Búfer temporal" },
-      { "<leader>z", group = "🧘 Focus" },
-      { "<leader>zz", desc = "Modo Zen" },
-      { "<leader>zZ", desc = "Zen Zoom" },
-      { "<leader>t", group = "🔧 Toggle" },
+      { "<leader>S", group = "🗒️ Búferes temporales (el rápido: <leader>.)" },
       { "<leader>n", group = "🔔 Notifications" },
       { "<leader>w", group = "💾 Save Operations" },
       { "<leader>nh", desc = "History" },
@@ -108,9 +104,6 @@ return {
       { "<leader>ms", desc = "🎛️  Marca: modo de selección", mode = { "n", "v" } },
       { "<leader>md", desc = "🧹 Marca: borrar las marcas de Vim", mode = { "n", "v" } },
       
-      -- Enhanced file management (profiler disabled due to conflicts)
-      { "<leader>td", desc = "Activar o desactivar la atenuación" },
-
       -- Citations (per filetype)
       { "<leader>qb", desc = "📖 Abrir bibliografía" },
     })

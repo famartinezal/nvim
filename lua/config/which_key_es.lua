@@ -534,7 +534,7 @@ function M.setup()
   if not wk.did_setup then
     wk.setup()
   end
-  wk.add({ { "<leader>q", group = "Documentos y Quickfix · F7 vista previa · F8 compilar documento o ejecutar cuaderno", mode = { "n", "x" } }, { "<leader>c", group = "Código · F5 línea/sel. · F6 bloque/sel. · Ctrl+Enter instrucción · Mayús+Enter bloque y avanza", mode = { "n", "x" } }, { "<leader>i", group = "Insertar en el documento", mode = { "n", "x" } }, { "<leader>cx", group = "Otras acciones de consola", mode = { "n", "x" } } })
+  wk.add({ { "<leader>q", group = "Documentos y sesiones · F7 vista previa con clic al código · F8 archivo final o ejecutar cuaderno", mode = { "n", "x" } }, { "<leader>c", group = "Código · F5 línea/sel. · F6 bloque/sel. · Ctrl+Enter instrucción · Mayús+Enter bloque y avanza", mode = { "n", "x" } }, { "<leader>i", group = "Insertar en el documento", mode = { "n", "x" } }, { "<leader>cx", group = "Otras acciones de consola", mode = { "n", "x" } } })
 
   local function registrar()
     local opciones = require("which-key.config").options

@@ -5,7 +5,7 @@ return {
   "stevearc/conform.nvim",
   event = { "BufReadPre", "BufNewFile" },
   cmd = { "ConformInfo" },
-  -- Nota: <leader>qf se gestiona en quarto.lua
+  -- Nota: <leader>qx (formatear un bloque de Quarto con otter) se gestiona en quarto.lua
   opts = {
     -- LazyVim ya formatea al guardar; aquí solo se fijan el tiempo y el respaldo
     default_format_opts = {

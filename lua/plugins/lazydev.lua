@@ -5,10 +5,9 @@ return {
     opts = {
       library = {
         { path = "luvit-meta/library", words = { "vim%.uv" } },
-        { path = "wezterm-types", mods = { "wezterm" } },
+        -- wezterm-types se quitó: WezTerm no está instalado (se usa Windows Terminal y Herdr)
       },
     },
   },
   { "Bilal2453/luvit-meta", lazy = true },
-  { "justinsgithub/wezterm-types", lazy = true },
 }
