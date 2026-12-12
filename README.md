@@ -34,6 +34,16 @@ Instala tree-sitter con winget, no con npm: npm deja un `tree-sitter.cmd` que Ne
    pwsh -File "$env:LOCALAPPDATA\nvim\scripts\instalar_traduccion_nvim.ps1"
    ```
 
+5. Opcional: Yazi abre el texto y el código con Neovim, y los PDF y documentos de Office con su
+   programa de Windows (por defecto los abriría con VS Code):
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:APPDATA\yazi\config" | Out-Null
+   Copy-Item "$env:LOCALAPPDATA\nvim\externos\yazi\yazi.toml" "$env:APPDATA\yazi\config\yazi.toml"
+   ```
+
+   Si cambias la de `%APPDATA%`, vuelve a copiarla aquí para guardarla en el repositorio.
+
 ## Dónde está cada cosa
 
 - `lua/config/` y `lua/plugins/`: opciones, atajos y plugins.
@@ -41,3 +51,4 @@ Instala tree-sitter con winget, no con npm: npm deja un `tree-sitter.cmd` que Ne
 - `reglas/perfil.md`: perfil que CodeCompanion agrega a cada chat.
 - `spell/`: diccionarios de español para la ortografía.
 - `lang/es/nvim.mo`: traducción de los mensajes de Neovim (la instala el paso 4).
+- `externos/yazi/yazi.toml`: configuración de Yazi (la instala el paso 5).

@@ -1,0 +1,20 @@
+# Configuración propia de Yazi (2026-12-12).
+# En Windows, la de fábrica abre los archivos de texto con VS Code (`code`).
+# Aquí Enter los abre con Neovim; PDF, Office y demás, con su programa de Windows.
+# VS Code queda como segunda opción en «Abrir con» (tecla O).
+
+[opener]
+edit = [
+	{ run = 'nvim %s', block = true, desc = "Neovim", for = "windows" },
+	{ run = 'code %s', orphan = true, desc = "VS Code", for = "windows" },
+]
+
+[open]
+prepend_rules = [
+	# Texto y código: Neovim
+	{ url = "*.{qmd,md,markdown,rmd,ipynb,txt,log,typ,tex,bib}", use = [ "edit", "reveal" ] },
+	{ url = "*.{r,py,lua,sql,sh,ps1,bat,cmd,js,ts,rs,go,c,h,cpp,java,jl,vim}", use = [ "edit", "reveal" ] },
+	{ url = "*.{json,toml,yaml,yml,ini,cfg,conf,xml,csv,tsv,html,css,qgs}", use = [ "edit", "reveal" ] },
+	# Documentos: programa predeterminado de Windows (PDF -> SumatraPDF)
+	{ url = "*.{pdf,docx,doc,xlsx,xls,pptx,ppt,odt,ods,epub,rtf}", use = [ "open", "reveal" ] },
+]
