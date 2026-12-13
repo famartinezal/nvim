@@ -1,5 +1,7 @@
 local function setup_theme_selector()
   local themes = {
+    { label = "Tokyo Night - nocturno (igual que Herdr y la terminal)", colorscheme = "tokyonight-night" },
+    { label = "Tokyo Night Storm - nocturno más claro", colorscheme = "tokyonight-storm" },
     { label = "Nord - azul ártico, oscuro y sobrio", colorscheme = "nord" },
     { label = "Catppuccin Frappé - lectura oscura", colorscheme = "catppuccin-frappe" },
     { label = "Kanagawa Wave - oscuro y cálido", colorscheme = "kanagawa-wave" },
@@ -29,10 +31,18 @@ local function setup_theme_selector()
 end
 
 return {
-  -- Tema por defecto desde 2026-12-12 (antes: catppuccin-frappe, sigue en <leader>uT)
+  -- Tema por defecto desde 2026-12-13: Tokyo Night, variante night, igual que Herdr y
+  -- Windows Terminal (antes: nord; sigue en <leader>uT)
+  {
+    "folke/tokyonight.nvim",
+    lazy = false,
+    priority = 1000,
+    opts = { style = "night" },
+  },
+
   {
     "gbprod/nord.nvim",
-    lazy = false,
+    lazy = true,
     priority = 1000,
     opts = {
       terminal_colors = true,
@@ -100,7 +110,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "nord",
+      colorscheme = "tokyonight-night",
     },
     config = function(_, opts)
 

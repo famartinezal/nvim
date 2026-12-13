@@ -276,7 +276,7 @@ local function ask_input()
     require("CopilotChat.select").set(0) -- sin selección: no adjuntar una selección anterior
   end
   recordar_seleccion(visual_al_entrar)
-  -- Misma caja que <leader>ki (varias líneas, Ctrl+Enter envía); antes era la línea de órdenes
+  -- Misma caja que <leader>ke (varias líneas, Ctrl+Enter envía); antes era la línea de órdenes
   require("config.copilot_generate")._caja("Copilot · pregunta", function(texto)
     require("CopilotChat").ask(texto)
   end, "enviar")
@@ -304,18 +304,21 @@ return {
       "CopilotChatModels",
     },
 
-    -- Keymap suite bajo <leader>k (chat control + acciones de código + utilidades).
+    -- Atajos bajo <leader>k. La misma letra hace lo mismo que en CodeCompanion (<leader>a):
+    -- q chat · e editar · x explicar · r revisar · f corregir · t pruebas · D documentar ·
+    -- L errores · M commit · p instrucciones · m modelo (2026-12-12; antes kk, ki, ke, kd,
+    -- kF, kc). Lo que solo existe aquí usa letras que <leader>a no tiene.
     keys = {
       -- Chat control
-      { "<leader>kk", "<cmd>CopilotChatToggle<cr>", mode = { "n", "v" }, desc = "💬 Abrir o cerrar el chat" },
+      { "<leader>kq", "<cmd>CopilotChatToggle<cr>", mode = { "n", "v" }, desc = "💬 Abrir o cerrar el chat" },
       {
-        "<leader>ki",
+        "<leader>ke",
         function() require("config.copilot_generate").abrir() end,
         mode = { "n", "v" },
-        desc = "🧩 Generar código en el cursor (describe lo que necesitas)",
+        desc = "🧩 Editar o generar código (describe lo que necesitas)",
       },
       {
-        "<leader>kq",
+        "<leader>kQ",
         function()
           ask_input()
         end,
@@ -333,24 +336,24 @@ return {
       },
 
       -- Acciones de código (custom prompts)
-      { "<leader>ke", chat_cmd("Explain"), mode = { "n", "v" }, desc = "🧩 Explicar el código o resumir el texto (notas)" },
+      { "<leader>kx", chat_cmd("Explain"), mode = { "n", "v" }, desc = "🧩 Explicar el código o resumir el texto (notas)" },
       { "<leader>kr", chat_cmd("Review"), mode = { "n", "v" }, desc = "🧩 Revisar el código y sugerir mejoras" },
       { "<leader>kf", chat_cmd("FixCode"), mode = { "n", "v" }, desc = "🧩 Corregir el código" },
-      { "<leader>kF", chat_cmd("FixError"), mode = { "n", "v" }, desc = "🧩 Explicar y resolver un mensaje de error" },
+      { "<leader>kL", chat_cmd("FixError"), mode = { "n", "v" }, desc = "🧩 Explicar y resolver un error o diagnóstico" },
       { "<leader>kt", chat_cmd("Tests"), mode = { "n", "v" }, desc = "🧩 Generar pruebas unitarias" },
       { "<leader>kT", chat_cmd("Refactor"), mode = { "n", "v" }, desc = "🧩 Reestructurar el código (más claro, mismo resultado)" },
       { "<leader>kn", chat_cmd("BetterNamings"), mode = { "n", "v" }, desc = "🧩 Proponer mejores nombres de variables y funciones" },
-      { "<leader>kd", chat_cmd("Documentation"), mode = { "n", "v" }, desc = "🧩 Documentar el código (docstrings)" },
+      { "<leader>kD", chat_cmd("Documentation"), mode = { "n", "v" }, desc = "🧩 Documentar el código (docstrings)" },
 
       -- Built-in prompts del plugin
       {
-        "<leader>ko",
+        "<leader>kv", -- v de «velocidad»: la o es «opciones del chat» en <leader>a
         chat_cmd("Optimize"),
         mode = { "n", "v" },
         desc = "🧩 Optimizar la velocidad o el uso de memoria",
       },
       {
-        "<leader>kc",
+        "<leader>kM",
         "<cmd>CopilotChatCommit<cr>",
         mode = "n",
         desc = "🧩 Redactar el mensaje de commit (cambios preparados en Git)",
@@ -358,9 +361,11 @@ return {
 
       -- Utilidades de texto
       { "<leader>kz", chat_cmd("Summarize"), mode = { "n", "v" }, desc = "✍️ Resumir el texto" },
-      { "<leader>ks", chat_cmd("Spelling"), mode = { "n", "v" }, desc = "✍️ Corregir ortografía y gramática" },
+      -- g de «gramática»: la s es «enviar a Claude» en <leader>a
+      { "<leader>kg", chat_cmd("Spelling"), mode = { "n", "v" }, desc = "✍️ Corregir ortografía y gramática" },
       { "<leader>kW", chat_cmd("Wording"), mode = { "n", "v" }, desc = "✍️ Mejorar la redacción" },
-      { "<leader>kC", chat_cmd("Concise"), mode = { "n", "v" }, desc = "✍️ Hacer el texto más breve" },
+      -- B de «breve»: la C es «comentar» en <leader>a
+      { "<leader>kB", chat_cmd("Concise"), mode = { "n", "v" }, desc = "✍️ Hacer el texto más breve" },
     },
 
     opts = {

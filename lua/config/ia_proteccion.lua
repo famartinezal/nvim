@@ -2,7 +2,7 @@
 -- Si el cambio se pidió con una selección, solo se aplica lo que cae dentro de
 -- ella; lo que la IA haya cambiado fuera se descarta en silencio (con un aviso).
 -- Se usa en:
---   <leader>k : Copilot (Ctrl+Enter en el chat y en <leader>ki)
+--   <leader>k : Copilot (Ctrl+Enter en el chat y en <leader>ke)
 --   <leader>a : CodeCompanion (diff en línea y herramientas que editan archivos
 --               desde un chat abierto con selección) y Claude Code (<leader>as)
 local M = {}
