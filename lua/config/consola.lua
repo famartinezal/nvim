@@ -12,7 +12,15 @@ local scripts = rutas.config .. "/scripts"
 -- Carpeta fija: la consola puede seguir abierta después de cerrar Neovim
 local carpeta = vim.fs.normalize(vim.fn.stdpath("cache") .. "/consola")
 local contador = 0
-local cache_paneles = { vence = 0, pane = nil, paneles = nil }
+-- Cada orden a Herdr tarda ~0,3 s (0,07 s en arrancar herdr.exe y ~0,2 s en responder
+-- el servidor, medido el 2026-12-12). Antes la lista de paneles caducaba a los 1,5 s y
+-- casi cada Ctrl+Enter la pedía de nuevo esperando la respuesta: Neovim se congelaba
+-- más de 1 s por línea. Ahora la lista se guarda y se renueva en segundo plano; si una
+-- consola ya no existe, el envío falla con pane_not_found y se reintenta con la lista nueva.
+local vigencia_paneles = 15000
+local cache_paneles = { vence = 0, pane = nil, paneles = nil, vecinas = {} }
+-- Consolas abiertas por este Neovim: valen aunque Herdr todavía no muestre su nombre
+local abiertas = {}
 local colas_envio = {}
 
 local function avisar(texto, nivel)
@@ -24,22 +32,77 @@ local function info(texto)
 end
 
 local function invalidar_paneles()
-  cache_paneles.vence = 0
-  cache_paneles.pane = nil
-  cache_paneles.paneles = nil
+  cache_paneles = { vence = 0, pane = nil, paneles = nil, vecinas = {} }
+end
+
+-- Guarda la lista de paneles que devolvió Herdr. "pedida" es cuándo se pidió: una
+-- consola abierta después todavía no puede aparecer en ella.
+local function guardar_lista(r, pedida)
+  local id_actual = vim.env.HERDR_PANE_ID
+  local por_id = {}
+  for _, p in ipairs(r and r.panes or {}) do
+    por_id[p.pane_id] = p
+  end
+  local yo = por_id[id_actual]
+  local encontrados = {}
+  for _, p in pairs(por_id) do
+    if yo and p.tab_id == yo.tab_id and p.label then
+      encontrados[p.label] = p.pane_id
+    end
+  end
+  for nombre, a in pairs(abiertas) do
+    if por_id[a.panel] then
+      encontrados[nombre] = encontrados[nombre] or a.panel
+    elseif pedida > a.desde then
+      abiertas[nombre] = nil -- la cerraron
+    else
+      encontrados[nombre] = a.panel
+    end
+  end
+  local vecinas = {}
+  for lang, id in pairs(cache_paneles.vecinas or {}) do
+    if por_id[id] then
+      vecinas[lang] = id
+    end
+  end
+  cache_paneles = {
+    pane = id_actual,
+    vence = vim.uv.now() + vigencia_paneles,
+    paneles = encontrados,
+    por_id = por_id,
+    vecinas = vecinas,
+  }
+  return encontrados
+end
+
+-- Pide la lista de paneles sin esperar la respuesta
+local refrescando = false
+local function refrescar_paneles()
+  if refrescando or not h.dentro() then
+    return
+  end
+  refrescando = true
+  local pedida = vim.uv.now()
+  h.herdr_async(function(ok, r)
+    refrescando = false
+    if ok and r then
+      guardar_lista(r, pedida)
+    end
+  end, "pane", "list", "--workspace", vim.env.HERDR_PANE_ID:match("^[^:]+"))
 end
 
 -- Consolas recién abiertas que todavía no esperan órdenes (se define más abajo)
 local cuando_lista
 
 -- Serializa los envíos de cada panel y mantiene libre el hilo de UI.
-local function enviar_async(panel, orden)
+-- "reintentar" se llama si el panel ya no existe (se cerró la consola).
+local function enviar_async(panel, orden, reintentar)
   local cola = colas_envio[panel]
   if not cola then
     cola = { pendientes = {}, activa = false }
     colas_envio[panel] = cola
   end
-  cola.pendientes[#cola.pendientes + 1] = orden
+  cola.pendientes[#cola.pendientes + 1] = { orden = orden, reintentar = reintentar }
   if cola.activa then
     return
   end
@@ -61,15 +124,26 @@ local function enviar_async(panel, orden)
       end
       h.herdr_async(function(ok, _, err)
         if not ok then
+          local perdidas = { proxima }
+          vim.list_extend(perdidas, cola.pendientes)
           cola.pendientes = {}
           cola.activa = false
           colas_envio[panel] = nil
           invalidar_paneles()
+          if tostring(err):find("pane_not_found", 1, true) and proxima.reintentar then
+            -- La consola se cerró: se busca o se abre otra y se reenvía lo que faltaba
+            for _, p in ipairs(perdidas) do
+              if p.reintentar then
+                p.reintentar()
+              end
+            end
+            return
+          end
           avisar("Herdr no pudo enviar el código: " .. tostring(err), vim.log.levels.ERROR)
           return
         end
         siguiente()
-      end, "pane", "run", panel, proxima)
+      end, "pane", "run", panel, proxima.orden)
     end)
   end
   siguiente()
@@ -215,33 +289,29 @@ local function titulo(lang, e)
 end
 
 -- Paneles de esta pestaña de Herdr, por nombre
+-- La lista ya trae la pestaña, el nombre y el agente de cada panel, así que no se pide
+-- aparte el panel propio ni los vecinos. Solo se espera a Herdr la primera vez (y al
+-- abrir un archivo de código ya se pide en segundo plano); después se usa la guardada.
 local function paneles_por_nombre()
   local id_actual = vim.env.HERDR_PANE_ID
-  local ahora = vim.uv.now()
-  if cache_paneles.pane == id_actual and cache_paneles.vence > ahora then
+  if cache_paneles.pane == id_actual and cache_paneles.paneles then
+    if cache_paneles.vence <= vim.uv.now() then
+      refrescar_paneles()
+    end
     return cache_paneles.paneles
   end
-  -- Cada llamada a Herdr tarda 0,4–1,5 s: la lista ya trae la pestaña, el nombre y el
-  -- agente de cada panel, así que no se pide aparte el panel propio ni los vecinos.
-  local r = herdr("pane", "list", "--workspace", id_actual:match("^[^:]+"))
-  local por_id = {}
-  for _, p in ipairs(r and r.panes or {}) do
-    por_id[p.pane_id] = p
-  end
-  local yo = por_id[id_actual]
-  local encontrados = {}
-  for _, p in pairs(por_id) do
-    if yo and p.tab_id == yo.tab_id and p.label then
-      encontrados[p.label] = p.pane_id
-    end
-  end
-  cache_paneles = { pane = id_actual, vence = ahora + 1500, paneles = encontrados, por_id = por_id }
-  return encontrados
+  local pedida = vim.uv.now()
+  return guardar_lista(herdr("pane", "list", "--workspace", id_actual:match("^[^:]+")), pedida)
 end
 
--- Consola abierta a mano: un panel vecino, sin agente, que espere una orden de ese lenguaje
+-- Consola abierta a mano: un panel vecino, sin agente, que espere una orden de ese
+-- lenguaje. Se busca una vez (dos o cuatro órdenes a Herdr) y se recuerda.
 local function vecina(lang)
   paneles_por_nombre()
+  local conocida = cache_paneles.vecinas[lang]
+  if conocida then
+    return conocida
+  end
   local por_id = cache_paneles.por_id or {}
   for _, lado in ipairs({ "right", "down" }) do
     local r = herdr("pane", "neighbor", "--pane", vim.env.HERDR_PANE_ID, "--direction", lado)
@@ -249,6 +319,7 @@ local function vecina(lang)
     local p = id and por_id[id]
     local propia = p and (p.label or ""):match("^Consola ")
     if p and not p.agent and not propia and esperando(id, lang) then
+      cache_paneles.vecinas[lang] = id
       return id
     end
   end
@@ -300,11 +371,13 @@ local function abrir(lang, paneles, e)
   end
   sin_esperar("pane", "rename", panel, nombre)
   paneles[nombre] = panel
+  abiertas[nombre] = { panel = panel, desde = vim.uv.now() }
   cache_paneles = {
     pane = vim.env.HERDR_PANE_ID,
-    vence = vim.uv.now() + 1500,
+    vence = vim.uv.now() + vigencia_paneles,
     paneles = paneles,
     por_id = cache_paneles.por_id,
+    vecinas = cache_paneles.vecinas or {},
   }
   if e and e.gestor == "Colab" then
     return panel
@@ -429,8 +502,10 @@ local function directa(lineas, lang)
 end
 
 -- Envía líneas a la consola de su lenguaje. origen = { archivo, linea }
-function M.enviar(lineas, lang, origen)
+-- "reintento": ya es el segundo intento, tras cerrarse la consola; no se repite más.
+function M.enviar(lineas, lang, origen, reintento)
   origen = origen or {}
+  local copia, origen_copia = vim.deepcopy(lineas), vim.deepcopy(origen)
   -- Sin líneas vacías ni opciones del bloque (#|) al comienzo, ni vacías al final
   while lineas[1] and (not lineas[1]:find("%S") or lineas[1]:match("^%s*[#%-]+|")) do
     table.remove(lineas, 1)
@@ -475,7 +550,9 @@ function M.enviar(lineas, lang, origen)
       orden = ("exec(open(r'%s/consola.py', encoding='utf-8').read()); nv(r'%s')"):format(scripts, archivo)
     end
   end
-  enviar_async(panel, orden)
+  enviar_async(panel, orden, not reintento and function()
+    M.enviar(copia, lang, origen_copia, true)
+  end or nil)
   return true
 end
 
@@ -670,6 +747,17 @@ local function propia_actual()
   end
 end
 
+-- Cierra una consola y la olvida, para no seguir enviándole código
+local function cerrar_panel(panel)
+  herdr("pane", "close", panel)
+  for nombre, a in pairs(abiertas) do
+    if a.panel == panel then
+      abiertas[nombre] = nil
+    end
+  end
+  invalidar_paneles()
+end
+
 -- Al elegir otro entorno, la consola del anterior deja de usarse
 function M.cambio_de_entorno(lang, anterior)
   local panel = h.dentro() and paneles_por_nombre()[titulo(lang, anterior)]
@@ -680,7 +768,7 @@ function M.cambio_de_entorno(lang, anterior)
     prompt = ("La consola con %s sigue abierta"):format(entornos.titulo(anterior)),
   }, function(r)
     if r == "Cerrarla" then
-      herdr("pane", "close", panel)
+      cerrar_panel(panel)
     end
   end)
 end
@@ -691,7 +779,7 @@ function M.reiniciar()
   if not panel then
     return avisar("No hay una consola abierta por Neovim")
   end
-  herdr("pane", "close", panel)
+  cerrar_panel(panel)
   abrir(lang, paneles_por_nombre(), e)
 end
 
@@ -753,6 +841,10 @@ function M.setup()
       end
       local function tecla(modo, t, f, desc)
         map(modo, t, f, { buffer = ev.buf, desc = desc })
+      end
+      -- Así el primer Ctrl+Enter ya no espera la lista de paneles de Herdr
+      if not cache_paneles.paneles then
+        refrescar_paneles()
       end
       tecla("n", "<C-CR>", function()
         if codigo.zona(0, fila()) then

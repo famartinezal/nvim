@@ -18,6 +18,55 @@ local function ruta_de_r()
   return mejor
 end
 
+-- R.nvim ejecuta "make" para compilar rnvimserver cada vez que arranca, y Neovim espera
+-- a que termine. Aunque no haya nada que compilar, el make de Rtools (MSYS2) tardaba
+-- 11–12 s en arrancar en este equipo (medido el 2026-12-12; la segunda vez seguida,
+-- 0,2 s), y Neovim quedaba congelado al abrir cada archivo de R. Aquí, si el ejecutable
+-- ya es más nuevo que todo su código fuente, se responde lo mismo que make sin llamarlo.
+-- Si cambió algo (al actualizar R.nvim), make se ejecuta como siempre.
+local function rnvimserver_al_dia(carpeta)
+  local exe = vim.uv.fs_stat(carpeta .. "/rnvimserver.exe")
+  if not exe then
+    return false
+  end
+  local fuentes = vim.fn.glob(carpeta .. "/*.[ch]", true, true)
+  vim.list_extend(fuentes, { carpeta .. "/Makefile", carpeta .. "/../nvimcom/src/common.c" })
+  for _, f in ipairs(fuentes) do
+    local s = vim.uv.fs_stat(f)
+    if not s or s.mtime.sec > exe.mtime.sec
+      or (s.mtime.sec == exe.mtime.sec and s.mtime.nsec > exe.mtime.nsec) then
+      return false
+    end
+  end
+  return true
+end
+
+local function omitir_make_innecesario()
+  if vim.fn.has("win32") == 0 or vim.g.r_make_omitido then
+    return
+  end
+  vim.g.r_make_omitido = true
+  local system = vim.system
+  vim.system = function(cmd, opts, on_exit)
+    local cwd = opts and opts.cwd and vim.fs.normalize(opts.cwd) or ""
+    if type(cmd) == "table" and cmd[1] == "make" and #cmd == 1 and cwd:match("/rnvimserver$")
+      and rnvimserver_al_dia(cwd) then
+      local r = { code = 0, signal = 0, stdout = "make: Nothing to be done for 'all'.\n", stderr = "" }
+      if on_exit then
+        vim.schedule(function() on_exit(r) end)
+      end
+      return {
+        pid = 0,
+        wait = function() return r end,
+        kill = function() end,
+        write = function() end,
+        is_closing = function() return true end,
+      }
+    end
+    return system(cmd, opts, on_exit)
+  end
+end
+
 return {
   -- Ajustes sobre el extra lang.r de LazyVim (que ya pone R_args, el analizador y neotest)
   {
@@ -87,6 +136,7 @@ return {
         return avisar(msg, ...)
       end
       opts.R_path = opts.R_path or ruta_de_r()
+      omitir_make_innecesario()
       require("r").setup(opts)
       -- Usa la UI de Neovim para abrir archivos (como PDFs) si no se especifica un visor
       require("r.pdf.generic").open = vim.ui.open

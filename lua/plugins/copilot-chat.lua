@@ -92,6 +92,18 @@ local prompts = {
   },
 }
 
+-- Selección con la que se pidió la última instrucción de <leader>k ({ bufnr, s, e }),
+-- o nil si se pidió sin selección. Ctrl+y no aplica cambios fuera de ella.
+local seleccion_ia
+local function recordar_seleccion(visual)
+  if visual then
+    local s, e = vim.fn.line("'<"), vim.fn.line("'>")
+    seleccion_ia = { bufnr = vim.api.nvim_get_current_buf(), s = math.min(s, e), e = math.max(s, e) }
+  else
+    seleccion_ia = nil
+  end
+end
+
 -- Helper: lanza :CopilotChat con un prompt predefinido (funciona en normal y visual).
 -- Con selección visual se envía solo lo seleccionado; sin selección, el archivo completo.
 -- (Por defecto CopilotChat solo comparte la selección: en modo normal no enviaba nada.)
@@ -99,9 +111,11 @@ local function chat_cmd(name)
   return function()
     if vim.fn.mode():match("^[vV]") then
       vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- fija las marcas '< y '>
+      recordar_seleccion(true)
       vim.cmd("'<,'>CopilotChat" .. name)
     else
       require("CopilotChat.select").set(0) -- olvida una selección anterior
+      recordar_seleccion(false)
       vim.cmd("CopilotChat" .. name .. " #buffer:active")
     end
   end
@@ -132,6 +146,7 @@ local function elegir_instruccion()
   else
     require("CopilotChat.select").set(0) -- sin selección: se enviará el archivo completo
   end
+  recordar_seleccion(visual)
   local lista = {}
   for nombre, p in pairs(require("CopilotChat.config").prompts) do
     local texto = type(p) == "table" and (p.description or etiquetas[nombre]) or etiquetas[nombre]
@@ -171,13 +186,96 @@ local function elegir_instruccion()
   end)
 end
 
+-- Aceptar la respuesta del chat (Ctrl+Enter con el cursor en la respuesta; también Ctrl+y).
+-- El complemento cambia el archivo por el bloque de código y solo respeta las líneas
+-- si la respuesta las indica ("start_line=… end_line=…"); si no, borraba el resto del
+-- archivo (pasó el 2026-12-12). Aquí:
+-- - Con selección: el bloque se aplica solo dentro de ella; lo que cambie fuera, o en
+--   otro archivo, se ignora.
+-- - Sin selección: se aplica si la respuesta indica sus líneas; si no, no se toca nada.
+local function bloque_bajo_cursor(chat)
+  local ROLE = require("CopilotChat.constants").ROLE
+  local mensaje = chat:get_message(nil, true)
+  if not (mensaje and mensaje.role == ROLE.ASSISTANT and mensaje.section and #(mensaje.section.blocks or {}) > 0) then
+    return nil
+  end
+  local fila = vim.api.nvim_win_get_cursor(chat.winnr)[1]
+  local elegido = mensaje.section.blocks[1]
+  for _, b in ipairs(mensaje.section.blocks) do
+    if b.start_line <= fila then
+      elegido = b
+    end
+  end
+  return elegido
+end
+
+local function aceptar_con_cuidado(source)
+  local chat = require("CopilotChat").chat
+  local block = chat and chat:visible() and bloque_bajo_cursor(chat)
+  if not block then
+    return
+  end
+  local proteccion = require("config.ia_proteccion")
+  local h = vim.deepcopy(block.header)
+  block = vim.tbl_extend("force", block, { header = h })
+  local function ignorar(motivo)
+    vim.notify("No se aplicó: " .. motivo .. ".", vim.log.levels.INFO, { title = "Copilot" })
+  end
+
+  local sel = seleccion_ia
+  if sel and not vim.api.nvim_buf_is_valid(sel.bufnr) then
+    sel = nil
+  end
+  local buf = sel and sel.bufnr or source.bufnr
+  if h.filename then
+    local actual = vim.api.nvim_buf_get_name(buf)
+    if not require("CopilotChat.utils.files").filename_same(actual, h.filename) then
+      if sel then
+        return ignorar(("la respuesta es para otro archivo (%s); solo se modifica la selección"):format(vim.fs.basename(h.filename)))
+      end
+      buf = vim.fn.bufadd(h.filename)
+      vim.fn.bufload(buf)
+    end
+  end
+
+  if h.filetype ~= "diff" and not (h.start_line and h.end_line) then
+    if not sel then
+      return ignorar("la respuesta no indica qué líneas cambia. Selecciona el código y vuelve a pedirlo")
+    end
+    -- Sin líneas indicadas: el bloque reemplaza exactamente la selección
+    h.start_line, h.end_line = sel.s, sel.e
+  end
+
+  local antes = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local despues = require("CopilotChat.utils.diff").apply_diff(block, antes)
+  if sel then
+    local n
+    despues, n = proteccion.recortar(antes, despues, sel.s, sel.e)
+    proteccion.avisar_descartados(n, sel.s, sel.e, "Copilot")
+  end
+
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, despues)
+  if source.winnr and vim.api.nvim_win_is_valid(source.winnr) then
+    vim.api.nvim_win_set_buf(source.winnr, buf)
+  end
+  if sel then
+    -- La selección sigue cubriendo el texto ya cambiado, para aceptar otra respuesta
+    sel.e = math.max(sel.s, sel.e + #despues - #antes)
+    local select = require("CopilotChat.select")
+    select.set(buf, source.winnr, sel.s, sel.e)
+    select.highlight(buf)
+  end
+end
+
 -- Pregunta libre (usa la selección visual si existe).
 local function ask_input()
+  local visual_al_entrar = vim.fn.mode():match("^[vV]") ~= nil
   if vim.fn.mode():match("^[vV]") then
     vim.cmd("normal! " .. vim.api.nvim_replace_termcodes("<Esc>", true, false, true)) -- adjunta la selección
   else
     require("CopilotChat.select").set(0) -- sin selección: no adjuntar una selección anterior
   end
+  recordar_seleccion(visual_al_entrar)
   -- Misma caja que <leader>ki (varias líneas, Ctrl+Enter envía); antes era la línea de órdenes
   require("config.copilot_generate")._caja("Copilot · pregunta", function(texto)
     require("CopilotChat").ask(texto)
@@ -303,16 +401,17 @@ return {
 
       -- ── Ventana del chat ───────────────────────────────────────────────────
       window = {
-        layout = "horizontal", -- 'vertical' | 'horizontal' | 'float' | 'replace'
-        width = 0.5, -- % del editor (o cols si layout=float)
-        height = 0.5, -- % del editor (o rows si layout=float)
+        -- Flotante, centrada y con bordes redondeados, como el chat de CodeCompanion
+        layout = "float", -- 'vertical' | 'horizontal' | 'float' | 'replace'
+        width = 0.85, -- % del editor
+        height = 0.85, -- % del editor
         relative = "editor", -- 'editor' | 'win' | 'cursor' | 'mouse'
-        border = "single", -- 'none'|'single'|'double'|'rounded'|'solid'|'shadow'
-        row = nil, -- Posición fila (solo float)
-        col = nil, -- Posición columna (solo float)
+        border = "rounded", -- 'none'|'single'|'double'|'rounded'|'solid'|'shadow'
+        row = nil, -- nil: centrada
+        col = nil, -- nil: centrada
         title = " Copilot Chat ",
         footer = nil,
-        zindex = 1,
+        zindex = 40, -- encima del código, debajo de avisos y menús
         blend = 0, -- Transparencia 0-100
       },
 
@@ -331,11 +430,22 @@ return {
         complete = { insert = "<Tab>" },
         close = { normal = "q", insert = "<C-c>" },
         reset = { normal = "<C-l>", insert = "<C-l>" },
-        -- Ctrl+Enter envía, igual que en CodeCompanion; Enter hace nueva línea
-        submit_prompt = { normal = "<C-CR>", insert = "<C-CR>" },
+        -- Ctrl+Enter: con el cursor en una respuesta con código, la acepta (solo dentro de
+        -- la selección); en tu mensaje, lo envía. Enter hace nueva línea.
+        submit_prompt = {
+          normal = "<C-CR>",
+          insert = "<C-CR>",
+          callback = function(source)
+            local chat = require("CopilotChat").chat
+            if chat and chat:visible() and bloque_bajo_cursor(chat) then
+              return aceptar_con_cuidado(source)
+            end
+            return require("CopilotChat.config.mappings").submit_prompt.callback(source)
+          end,
+        },
         toggle_sticky = { normal = "grr" },
         clear_stickies = { normal = "grx" },
-        accept_diff = { normal = "<C-y>", insert = "<C-y>" },
+        accept_diff = { normal = "<C-y>", insert = "<C-y>", callback = aceptar_con_cuidado },
         jump_to_diff = { normal = "gj" },
         quickfix_answers = { normal = "gqa" },
         quickfix_diffs = { normal = "gqd" },

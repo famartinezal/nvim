@@ -36,6 +36,65 @@ local function open_lazygit(cwd)
   Snacks.lazygit({ cwd = cwd })
 end
 
+-- Copia texto al portapapeles de Windows (y al registro sin nombre, para pegarlo con p).
+-- Si el portapapeles de Neovim falla (win32yank dio «OS error 5»), se usa Set-Clipboard.
+local function copiar(texto, que)
+  vim.fn.setreg('"', texto)
+  local ok = pcall(vim.fn.setreg, "+", texto)
+  if not ok then
+    ok = pcall(vim.system, { "pwsh", "-NoProfile", "-Command", "[Console]::In.ReadToEnd() | Set-Clipboard" },
+      { stdin = texto })
+  end
+  -- history = false: el aviso no entra al historial, así <leader>ny no se copia a sí mismo
+  Snacks.notifier.notify(ok and ("Copiado: " .. que) or ("No se pudo copiar " .. que .. "; quedó en el registro \"."),
+    ok and vim.log.levels.INFO or vim.log.levels.WARN, { title = "Copiar", history = false })
+end
+
+-- Ancho de las notificaciones según la pantalla. Con { min = 40, max = 0.4 } fijo, en un
+-- panel de 43 columnas el máximo (17) ganaba y el título y el texto quedaban cortados
+-- (2026-12-12). Ahora: al menos 40 columnas (o casi todo el ancho si no caben) y hasta el
+-- 40 % en pantallas anchas. Snacks no expone su instancia; se toma del cierre de notify.
+local function ancho_de_avisos()
+  local instancia
+  for i = 1, 30 do
+    local nombre, valor = debug.getupvalue(Snacks.notifier.notify, i)
+    if not nombre then break end
+    if nombre == "notifier" then instancia = valor break end
+  end
+  local ancho = instancia and instancia.opts and instancia.opts.width
+  if type(ancho) ~= "table" then return end
+  local minimo = math.max(10, math.min(40, vim.o.columns - 6)) -- 6: bordes, margen y holgura
+  ancho.min = minimo
+  ancho.max = math.max(minimo, math.floor(vim.o.columns * 0.4))
+end
+
+-- Una notificación como texto: título y mensaje
+local function texto_de(n)
+  return ((n.title and n.title ~= "") and ("[" .. n.title .. "] ") or "") .. (n.msg or "")
+end
+
+-- Opciones del historial de notificaciones: y (o Ctrl+y al escribir) copia la elegida o
+-- las marcadas con Tab
+local function historial(opts)
+  return vim.tbl_deep_extend("force", opts, {
+    actions = {
+      copiar_notificacion = function(picker)
+        local partes = {}
+        for _, item in ipairs(picker:selected({ fallback = true })) do
+          partes[#partes + 1] = texto_de(item.item or {})
+        end
+        if #partes > 0 then
+          copiar(table.concat(partes, "\n\n"), #partes == 1 and "la notificación" or (#partes .. " notificaciones"))
+        end
+      end,
+    },
+    win = {
+      input = { keys = { ["<c-y>"] = { "copiar_notificacion", mode = { "n", "i" } } } },
+      list = { keys = { ["y"] = "copiar_notificacion" } },
+    },
+  })
+end
+
 -- This file contains the configuration for various UI-related plugins in Neovim.
 return {
   -- Plugin: folke/todo-comments.nvim (configured in enhancements.lua)
@@ -97,8 +156,22 @@ return {
           if vim.bo[props.buf].modified then
             filename = "[+] " .. filename
           end
-          local icon, color = require("nvim-web-devicons").get_icon_color(filename)
-          return { { icon, guifg = color }, { " " }, { filename } }
+          -- Antes: nvim-web-devicons.get_icon_color, que mini.icons simula pidiendo el color
+          -- del grupo MiniIcons*. En sesiones solo con archivos de R, require("mini.icons")
+          -- toma la copia de mini.nvim sin configurar, esos grupos no existen y cada
+          -- repintado avisaba «Invalid highlight name: 'MiniIconsBlue'» (2026-12-12).
+          -- Ahora se configura si hace falta y se usa el grupo directamente.
+          if not _G.MiniIcons then
+            local ok, iconos = pcall(require, "mini.icons")
+            if ok then
+              iconos.setup(LazyVim and LazyVim.opts("mini.icons") or {})
+            end
+          end
+          local icon, grupo = "", nil
+          if _G.MiniIcons then
+            icon, grupo = MiniIcons.get("file", filename)
+          end
+          return { { icon, group = grupo }, { " " }, { filename } }
         end,
       })
     end,
@@ -188,7 +261,9 @@ return {
       },
       -- Los avisos largos se parten en varias líneas (antes se cortaban con «…»)
       styles = {
-        notification = { wo = { wrap = true, showbreak = "NONE" } },
+        -- signcolumn = "no": heredaban la columna de signos (2 celdas) que snacks no cuenta
+        -- al medir, y la última palabra pasaba a una fila que no se veía (2026-12-12)
+        notification = { wo = { wrap = true, showbreak = "NONE", signcolumn = "no" } },
       },
       -- Image support
       image = {
@@ -474,6 +549,11 @@ return {
     config = function(_, opts)
       local Snacks = require("snacks")
       Snacks.setup(opts)
+      ancho_de_avisos()
+      vim.api.nvim_create_autocmd({ "VimEnter", "UIEnter", "VimResized" }, {
+        group = vim.api.nvim_create_augroup("ancho_de_avisos", { clear = true }),
+        callback = ancho_de_avisos,
+      })
 
       -- Los controles de la interfaz están en <leader>u (ul, uL, us, uw, uD…); el grupo
       -- <leader>t los repetía y se quitó.
@@ -662,9 +742,32 @@ return {
       {
         "<leader>nh",
         function()
-          Snacks.picker.notifications({ title = "Historial de notificaciones" })
+          Snacks.picker.notifications(historial({ title = "Historial de notificaciones · y copia" }))
         end,
-        desc = "Notification History",
+        desc = "Historial de notificaciones (y copia)",
+      },
+      {
+        "<leader>ny",
+        function()
+          local h = Snacks.notifier.get_history({ reverse = true })
+          if not h[1] then
+            return Snacks.notifier.notify("No hay notificaciones", vim.log.levels.INFO, { title = "Copiar", history = false })
+          end
+          copiar(texto_de(h[1]), "la última notificación")
+        end,
+        desc = "Copiar la última notificación",
+      },
+      {
+        "<leader>nm",
+        function()
+          -- Los errores que Neovim escribe abajo (como los de Incline) quedan aquí, no en el historial
+          local m = vim.trim(vim.api.nvim_exec2("messages", { output = true }).output)
+          if m == "" then
+            return Snacks.notifier.notify("No hay mensajes", vim.log.levels.INFO, { title = "Copiar", history = false })
+          end
+          copiar(m, "los mensajes de Neovim (:messages)")
+        end,
+        desc = "Copiar los mensajes de Neovim (:messages)",
       },
       
       -- Buffer management
@@ -734,7 +837,7 @@ return {
       {
         "<leader>nf",
         function()
-          Snacks.picker.notifications({ title = "Errores de Neovim", filter = "error" })
+          Snacks.picker.notifications(historial({ title = "Errores de Neovim · y copia", filter = "error" }))
         end,
         desc = "Ver solo errores",
       },

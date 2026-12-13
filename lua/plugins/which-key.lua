@@ -77,9 +77,9 @@ return {
       
       -- Snacks features
       { "<leader>S", group = "🗒️ Búferes temporales (el rápido: <leader>.)" },
-      { "<leader>n", group = "🔔 Notifications" },
+      { "<leader>n", group = "🔔 Notificaciones" },
       { "<leader>w", group = "💾 Save Operations" },
-      { "<leader>nh", desc = "History" },
+      { "<leader>nh", desc = "Historial (y copia)" },
       
       -- Yank/Paste operations
       { "<leader>p", desc = "📋 Pegar desde el historial (después)", mode = { "n", "x" } },

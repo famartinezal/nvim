@@ -16,8 +16,8 @@ local function caja(titulo, al_enviar, verbo)
   local ancho = math.min(vim.o.columns - 4, math.max(60, math.min(100, math.floor(vim.o.columns * 0.6))))
   -- El pie debe caber en el borde: si no cabe el largo, va el corto
   local verbo_txt = verbo or "generar"
-  local pie = " Ctrl+Enter " .. verbo_txt .. " · Enter nueva línea · Esc Esc cancelar "
-  if vim.fn.strdisplaywidth(pie) > ancho - 2 then pie = " Ctrl+Enter " .. verbo_txt .. " · Esc Esc cancelar " end
+  local pie = " Ctrl+Enter " .. verbo_txt .. " · Enter nueva línea · Esc q cerrar "
+  if vim.fn.strdisplaywidth(pie) > ancho - 2 then pie = " Ctrl+Enter " .. verbo_txt .. " · Esc q cerrar " end
   local win = vim.api.nvim_open_win(buf, true, {
     relative = "editor", width = ancho, height = 2,
     row = math.floor(vim.o.lines * 0.25), col = math.floor((vim.o.columns - ancho) / 2),
@@ -47,9 +47,8 @@ local function caja(titulo, al_enviar, verbo)
   end
   local o = { buffer = buf, nowait = true }
   vim.keymap.set({ "i", "n" }, "<C-CR>", enviar, o)
-  vim.keymap.set("n", "<Esc>", cerrar, o)
   vim.keymap.set("n", "q", cerrar, o)
-  -- Esc en modo insertar solo pasa a modo normal (no se pierde lo escrito); el segundo Esc cancela
+  -- Cerrar, igual en todos los chats: Esc (pasa a modo normal, no se pierde lo escrito) y q
   vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = vim.schedule_wrap(cerrar) })
   vim.cmd.startinsert()
   return buf, win
@@ -291,7 +290,7 @@ local function mostrar_propuesta(buf, winnr, cambio, esperado, reemplazo, lengua
     border = "rounded",
     title = ft == "diff" and " Copilot · cambios propuestos " or " Copilot · código propuesto ",
     title_pos = "center",
-    footer = " a / Enter aplicar · q / Esc descartar ", footer_pos = "center",
+    footer = " Ctrl+Enter aplicar · q / Esc descartar ", footer_pos = "center",
   })
   vim.wo[ventana].wrap = true
   vim.wo[ventana].linebreak = true
@@ -322,7 +321,7 @@ local function mostrar_propuesta(buf, winnr, cambio, esperado, reemplazo, lengua
     cerrar()
     avisar("Código aplicado. Revisa y guarda el documento.")
   end
-  for _, tecla in ipairs({ "a", "<CR>" }) do
+  for _, tecla in ipairs({ "<C-CR>", "a", "<CR>" }) do
     vim.keymap.set("n", tecla, aceptar, { buffer = vista, nowait = true, desc = "Aplicar código generado" })
   end
   for _, tecla in ipairs({ "q", "<Esc>" }) do

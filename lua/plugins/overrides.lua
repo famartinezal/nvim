@@ -315,6 +315,28 @@ return {
         nerd_font = "auto",
         on_first_symbols = nil,
       })
+
+      -- La vista flotante (<leader>sO) tiene tres columnas. En ventanas angostas (p. ej. 43
+      -- columnas en Herdr) la del centro ocupaba el 90 % y a las laterales les quedaba ancho
+      -- 0: «Invalid 'width': expected positive Integer» (2026-12-12). Al abrir, el centro
+      -- deja al menos 6 columnas a cada lado; si no caben, se abre la lista normal.
+      local nav = require("aerial.nav_view")
+      local abrir = nav.open
+      nav.open = function(...)
+        -- Se lee al abrir: aerial rehace su configuración la primera vez que se usa
+        local cfg = require("aerial.config").nav
+        cfg._max_original = cfg._max_original or cfg.max_width
+        cfg._min_original = cfg._min_original or cfg.min_width
+        local max_original, min_original = cfg._max_original, cfg._min_original
+        local total = vim.o.columns
+        local cabe = total - 2 * (6 + 2) -- 6 columnas y 2 de borde por lado
+        if cabe < 10 then
+          return require("aerial").toggle({ focus = true })
+        end
+        cfg.max_width = math.min(max_original, cabe / total)
+        cfg.min_width = math.min(min_original, cfg.max_width)
+        return abrir(...)
+      end
     end,
   },
   {

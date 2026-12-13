@@ -13,16 +13,72 @@ local M = {}
 
 M.archivo_clave = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion", "anthropic_key")
 M.modelo = "claude-sonnet-5-5"
+-- El modelo elegido con <leader>am se recuerda entre sesiones
+M.archivo_modelo = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion", "modelo")
+do
+  local f = io.open(M.archivo_modelo, "r")
+  if f then
+    local guardado = vim.trim(f:read("*a") or "")
+    f:close()
+    if guardado:match("^claude%-") then
+      M.modelo = guardado
+    end
+  end
+end
 -- Modelos que se muestran mientras llega la lista completa de Anthropic
 M.modelos_basicos = {
   ["claude-sonnet-5-5"] = { formatted_name = "Claude Sonnet 5.5" },
   ["claude-opus-5-5"] = { formatted_name = "Claude Opus 5.5" },
   ["claude-haiku-5-5"] = { formatted_name = "Claude Haiku 5.5" },
+  -- El más capaz, pero 4 veces el precio de Sonnet (8 / 40 US$ por millón de tokens)
+  ["claude-fable-5-2"] = { formatted_name = "Claude Fable 5.2" },
 }
 M.registro = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion.log")
 
 local function avisar(msg, nivel, extra)
   vim.notify(msg, nivel or vim.log.levels.INFO, vim.tbl_extend("force", { title = "IA" }, extra or {}))
+end
+
+-- <leader>am: elegir el modelo de CodeCompanion. Vale para los chats abiertos, la edición
+-- en línea (<leader>ae) y las instrucciones (<leader>ax, af…), y queda guardado.
+function M.elegir_modelo()
+  local modelos = M.modelos_basicos
+  local ok, adaptador = pcall(function() return require("codecompanion.adapters").resolve("anthropic") end)
+  local opciones = ok and adaptador and adaptador.schema.model.choices
+  if type(opciones) == "function" then
+    local bien, lista = pcall(opciones, adaptador)
+    if bien and type(lista) == "table" and next(lista) then modelos = lista end
+  elseif type(opciones) == "table" and next(opciones) then
+    modelos = opciones
+  end
+  local items = {}
+  for clave, datos in pairs(modelos) do
+    local id = type(clave) == "number" and datos or clave
+    local nombre = type(datos) == "table" and datos.formatted_name or id
+    items[#items + 1] = { id = id, nombre = nombre }
+  end
+  table.sort(items, function(a, b) return a.id < b.id end)
+  vim.ui.select(items, {
+    prompt = "Modelo de IA (ahora: " .. M.modelo .. ")",
+    format_item = function(it)
+      return (it.id == M.modelo and "✓ " or "  ") .. it.nombre .. (it.nombre ~= it.id and ("  · " .. it.id) or "")
+    end,
+  }, function(it)
+    if not it then return end
+    M.modelo = it.id
+    vim.fn.mkdir(vim.fs.dirname(M.archivo_modelo), "p")
+    local f = io.open(M.archivo_modelo, "w")
+    if f then f:write(it.id) f:close() end
+    local cambiados = 0
+    local bien, chats = pcall(function() return require("codecompanion").buf_get_chat() end)
+    for _, entrada in ipairs(bien and chats or {}) do
+      local chat = entrada.chat
+      if chat and chat.adapter and chat.adapter.name == "anthropic" and pcall(chat.change_model, chat, { model = it.id }) then
+        cambiados = cambiados + 1
+      end
+    end
+    avisar(("Modelo: %s%s"):format(it.nombre, cambiados > 0 and (" (también en " .. cambiados .. " chat abierto)") or ""))
+  end)
 end
 
 function M.hay_clave()
@@ -254,11 +310,12 @@ M.guia = {
   "| `<leader>ae` | **Editar en línea**: describe el cambio y la IA modifica el archivo |",
   "| `<leader>ap` | **Menú de acciones**: tus instrucciones (también las científicas) y las de fábrica |",
   "| `<leader>ao` | **Opciones del chat**: todos los `/` `#` `@` explicados; eliges y se aplican |",
+  "| `<leader>am` | **Cambiar el modelo** (Sonnet, Opus, Haiku…): vale para todo y se recuerda |",
   "",
-  "En la caja de «Editar con IA»: `Ctrl+Enter` envía, `Esc Esc` cierra, `ga` (modo normal) cambia de",
+  "En la caja de «Editar con IA»: `Ctrl+Enter` envía, `Esc` y luego `q` cierra, `ga` (modo normal) cambia de",
   "modelo. Sin selección, la IA puede cambiar todo el archivo.",
   "",
-  "**Seguir el hilo:** si preguntas, responde en una ventana flotante. Pulsa `r` para",
+  "**Seguir el hilo:** si preguntas, responde en una ventana flotante. Pulsa `i` (o `r`, `a`, `o`, `Enter`) para",
   "responderle: se abre la caja en «Seguir la conversación». También puedes abrir la caja",
   "(`<leader>ae`) y pulsar `↑`. `↓` vuelve a una conversación nueva. Para conversaciones",
   "largas, mejor el chat (`<leader>aq`).",
@@ -299,10 +356,14 @@ M.guia = {
   "| Tecla | Acción |",
   "|---|---|",
   "| `}` / `{` | Cambio siguiente / anterior |",
-  "| `ga` / `gr` | Aceptar / rechazar el cambio del cursor |",
-  "| `g2` / `g3` | Aceptar / rechazar todos los que quedan |",
+  "| `Ctrl+Enter` / `Esc` | Aceptar / rechazar los cambios (con selección, solo dentro de ella) |",
   "| `u` | Deshacer la última decisión |",
   "| `?` | Ver todas las teclas |",
+  "",
+  "`Ctrl+Enter` acepta y `Esc` descarta en todos los casos: CodeCompanion, Copilot",
+  "(`<leader>ki`; en el chat, `Ctrl+Enter` con el cursor sobre la respuesta) y Claude Code.",
+  "Si pediste el cambio con una selección,",
+  "solo se aplica lo que cae dentro de ella; lo que la IA cambie fuera se ignora.",
   "",
   "## Dentro del chat",
   "El chat se abre abajo. `Ctrl+Enter` envía (en modo normal o insertar); `Enter` hace una nueva",
@@ -449,8 +510,8 @@ function M.ajustar_ui()
         vim.api.nvim_win_set_config(win, {
           relative = "editor", width = ancho, height = cfg.height,
           row = math.floor(vim.o.lines * 0.25), col = math.floor((vim.o.columns - ancho) / 2),
-          footer = pie(ancho, " Ctrl+Enter enviar · Esc Esc cerrar · ↑ seguir la conversación · ↓ nueva · ga modelo ",
-            " Ctrl+Enter enviar · Esc Esc cerrar · ↑ seguir "),
+          footer = pie(ancho, " Ctrl+Enter enviar · Esc q cerrar · ↑ seguir la conversación · ↓ nueva · ga modelo ",
+            " Ctrl+Enter enviar · Esc q cerrar · ↑ seguir "),
           footer_pos = "center",
         })
         ajustar_alto(win, buf)
@@ -485,8 +546,8 @@ function M.ajustar_ui()
         avisar("✓ Respuesta lista", vim.log.levels.INFO, { id = "ia_progreso", timeout = 1200 })
         -- Ancho para que quepa el pie; alto según las líneas ya partidas (antes la última
         -- palabra quedaba fuera de la vista)
-        local largo = " r responder (sigue el hilo) · y copiar · q / Esc cerrar "
-        local corto = " r responder · y copiar · q cerrar "
+        local largo = " i o r responder (sigue el hilo) · y copiar · Esc q cerrar "
+        local corto = " i responder · y copiar · Esc q cerrar "
         local lineas = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
         local texto_max = 0
         for _, l in ipairs(lineas) do texto_max = math.max(texto_max, vim.fn.strdisplaywidth(l)) end
@@ -505,9 +566,12 @@ function M.ajustar_ui()
           title = " Respuesta de la IA ", title_pos = "center",
           footer = pie(ancho, largo, corto), footer_pos = "center",
         })
-        vim.keymap.set("n", "<Esc>", "<Cmd>close<CR>", { buffer = buf, nowait = true, desc = "Cerrar la respuesta" })
+        -- q cierra (como en todos los chats). Esc no hace nada aquí: si cerrara, el q
+        -- siguiente caería en el código y empezaría a grabar una macro.
+        vim.keymap.set("n", "q", "<Cmd>close<CR>", { buffer = buf, nowait = true, desc = "Cerrar la respuesta" })
+        vim.keymap.set("n", "<Esc>", "<Nop>", { buffer = buf, nowait = true })
         -- r: cerrar y abrir la caja ya en modo «seguir la conversación» (como pulsar ↑)
-        vim.keymap.set("n", "r", function()
+        local function responder()
           vim.cmd("close")
           vim.cmd("CodeCompanion")
           vim.defer_fn(function()
@@ -515,7 +579,12 @@ function M.ajustar_ui()
               vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Up>", true, false, true), "m", false)
             end
           end, 80)
-        end, { buffer = buf, nowait = true, desc = "Responder (seguir la conversación)" })
+        end
+        -- La respuesta es de solo lectura: cualquier tecla de escribir (i, a, o, Enter…)
+        -- abre la caja para responder, en vez de dar «E21: 'modifiable' is off» (2026-12-12)
+        for _, tecla in ipairs({ "r", "i", "a", "o", "I", "A", "O", "<CR>" }) do
+          vim.keymap.set("n", tecla, responder, { buffer = buf, nowait = true, desc = "Responder (seguir la conversación)" })
+        end
         vim.keymap.set("n", "y", function()
           vim.fn.setreg("+", table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
           avisar("Respuesta copiada al portapapeles.")

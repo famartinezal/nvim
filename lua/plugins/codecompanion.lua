@@ -292,9 +292,12 @@ return {
     { "<leader>ah", function() ia.ayuda() end, desc = "📖 Guía rápida de la IA" },
     { "<leader>aE", function() ia.estado() end, desc = "🩺 Estado de la IA y errores" },
     { "<leader>ak", function() ia.guardar_clave() end, desc = "🔑 Guardar la clave de API" },
+    { "<leader>am", function() ia.elegir_modelo() end, desc = "🧠 Cambiar el modelo de IA (Sonnet, Opus, Haiku, Fable)" },
   },
   config = function(_, opts)
     require("codecompanion").setup(opts)
+    -- Con selección, solo se aplica lo que cambia dentro de ella
+    require("config.ia_proteccion").codecompanion()
     -- El menú de acciones muestra las entradas en orden de llegada, sin ordenar:
     -- la ayuda se agrega al inicio de las acciones fijas para que salga de primera.
     local ok, fijas = pcall(require, "codecompanion.action_palette.static")
@@ -378,6 +381,10 @@ return {
             -- Una sola orden para enviar en todos los complementos de IA: Ctrl+Enter
             -- (en modo normal e insertar). Enter hace una nueva línea, como en cualquier texto.
             send = { modes = { n = "<C-CR>", i = "<C-CR>" } },
+            -- Cerrar, igual en todos los chats: Esc (sale de escribir) y luego q.
+            -- Detener la respuesta pasa de q a Ctrl+c.
+            close = { modes = { n = "q", i = "<C-c>" } },
+            stop = { modes = { n = "<C-c>" } },
             guia_ia = {
               modes = { n = "gh" }, description = "Guía rápida de la IA",
               callback = function() ia.ayuda() end,
@@ -389,6 +396,18 @@ return {
           },
         },
         inline = { adapter = adaptador },
+        -- Ctrl+Enter acepta todos los cambios propuestos (antes g2) y Esc los rechaza (antes
+        -- g3), igual que en Copilot y Claude Code. Sin esto, Esc dejaba el cambio en línea
+        -- escrito en el archivo, como si se hubiera aceptado. También responden la
+        -- aprobación de herramientas del chat.
+        shared = {
+          keymaps = {
+            accept_change = { modes = { n = "<C-CR>" } },
+            reject_change = { modes = { n = "<Esc>" } },
+          },
+        },
+        -- Revisión de cambios (code review): aceptar también es Ctrl+Enter, no ga
+        code_review = { keymaps = { accept = { modes = { n = "<C-CR>" } } } },
         -- Fecha en números: en Windows, «miércoles» sale en Latin-1 y Anthropic rechaza
         -- la petición con «invalid unicode code point» (error 400).
         opts = { date_format = "%Y-%m-%d" },
@@ -418,21 +437,20 @@ return {
         },
         chat = {
           intro_message = "Ctrl+Enter envía · Enter nueva línea · ? atajos · :IAAyuda guía",
-          -- Abajo y a lo ancho de la pantalla (config/ia.lua la lleva al fondo con wincmd J)
-          window = { layout = "horizontal", position = "bottom", height = 0.35 },
+          -- Flotante, centrada y con bordes redondeados (antes, dividida abajo)
+          window = { layout = "float", width = 0.85, height = 0.85, border = "rounded" },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },
           -- Ventanas flotantes (ayuda «?», depuración): casi todo el ancho; con 0,9 las
           -- líneas «tecla en los dos modos» se partían en pantallas de 89 columnas
-          floating_window = { width = 0.96 },
+          floating_window = { width = 0.96, border = "rounded" },
         },
         -- Caja de «Editar con IA»: Ctrl+Enter envía (como en todos los chats); Enter, nueva línea
         input = {
           title = "󰅂 Editar con IA", -- las teclas van en el pie de la caja (config/ia.lua)
           keymaps = {
             send = { modes = { n = "<C-CR>", i = "<C-CR>" }, description = "Enviar" },
-            -- Esc en modo insertar solo pasa a modo normal (como en la caja de Copilot); el
-            -- segundo Esc, o q, cierra
-            close = { modes = { n = { "q", "<Esc>" } }, description = "Cerrar (lo escrito se guarda)" },
+            -- Esc solo pasa a modo normal (no se pierde lo escrito); q cierra, como en los chats
+            close = { modes = { n = "q" }, description = "Cerrar (lo escrito se guarda)" },
             history_up = { description = "Instrucción anterior" },
             history_down = { description = "Instrucción siguiente" },
             change_adapter = { description = "Cambiar adaptador y modelo" },

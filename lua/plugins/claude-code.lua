@@ -69,11 +69,47 @@ return {
     -- líneas nuevas en verde y borradas en rojo. Se aceptan con :w o <leader>aa.
     diff_opts = { layout = "unified" },
   },
+  config = function(_, opts)
+    require("claudecode").setup(opts)
+    -- Con selección enviada (<leader>as), solo se aplica lo que cambia dentro de ella
+    require("config.ia_proteccion").claudecode()
+    -- Ctrl+Enter acepta el cambio de Claude y Esc lo rechaza, como en Copilot y CodeCompanion
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "ClaudeCodeDiffOpened",
+      group = vim.api.nvim_create_augroup("claude_ctrl_enter", { clear = true }),
+      callback = function(ev)
+        local win = ev.data and ev.data.diff_window
+        if win and vim.api.nvim_win_is_valid(win) then
+          local buf = vim.api.nvim_win_get_buf(win)
+          vim.keymap.set("n", "<C-CR>", function() resolver_cambio("ClaudeCodeDiffAccept") end,
+            { buffer = buf, desc = "Aceptar cambio de Claude" })
+          vim.keymap.set("n", "<Esc>", function() resolver_cambio("ClaudeCodeDiffDeny") end,
+            { buffer = buf, desc = "Rechazar cambio de Claude" })
+        end
+      end,
+    })
+  end,
   keys = {
     { "<leader>ac", ir_a_claude, desc = "Ir a Claude (Herdr)" },
     { "<leader>ai", "<cmd>ClaudeCodeStatus<cr>", desc = "Ver conexión con Claude" },
-    { "<leader>ab", "<cmd>ClaudeCodeAdd %<cr>", desc = "Enviar este archivo a Claude" },
-    { "<leader>as", "<cmd>ClaudeCodeSend<cr>", mode = "v", desc = "Enviar selección a Claude" },
+    {
+      "<leader>ab",
+      function()
+        require("config.ia_proteccion").claude_seleccion = nil -- el archivo completo: sin límite de selección
+        vim.cmd("ClaudeCodeAdd %")
+      end,
+      desc = "Enviar este archivo a Claude",
+    },
+    {
+      "<leader>as",
+      function()
+        -- Se recuerda la selección: de los cambios de Claude en ese archivo, solo se aplican los de dentro
+        require("config.ia_proteccion").recordar_seleccion_claude()
+        vim.cmd("ClaudeCodeSend")
+      end,
+      mode = "v",
+      desc = "Enviar selección a Claude",
+    },
     {
       "<leader>as",
       "<cmd>ClaudeCodeTreeAdd<cr>",
