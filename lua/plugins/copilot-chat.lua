@@ -192,7 +192,38 @@ end
 -- archivo (pasó el 2026-12-12). Aquí:
 -- - Con selección: el bloque se aplica solo dentro de ella; lo que cambie fuera, o en
 --   otro archivo, se ignora.
--- - Sin selección: se aplica si la respuesta indica sus líneas; si no, no se toca nada.
+-- - Sin selección: se aplica si la respuesta indica sus líneas; si no (código nuevo), se
+--   inserta debajo de la línea donde estaba el cursor en el archivo (2026-12-13).
+-- En modo visual dentro del chat, Ctrl+y inserta lo seleccionado de la misma forma.
+
+-- Inserta líneas debajo del cursor de la ventana de origen del chat. Si no hay un archivo
+-- donde escribir (el tablero de inicio, una ventana especial), las copia al registro.
+local function insertar_en_origen(lineas, source)
+  while #lineas > 0 and not lineas[#lineas]:find("%S") do
+    table.remove(lineas)
+  end
+  if #lineas == 0 then
+    return
+  end
+  local win, buf = source and source.winnr, source and source.bufnr
+  local valido = win and vim.api.nvim_win_is_valid(win) and buf and vim.api.nvim_buf_is_valid(buf)
+  if not (valido and vim.bo[buf].buftype == "" and vim.bo[buf].modifiable) then
+    vim.fn.setreg('"', table.concat(lineas, "\n"), "l")
+    vim.notify("No hay un archivo donde insertar: el código quedó copiado; pégalo con p.", vim.log.levels.WARN, { title = "Copilot" })
+    return
+  end
+  local fila = vim.api.nvim_win_get_cursor(win)[1]
+  vim.api.nvim_buf_set_lines(buf, fila, fila, false, lineas)
+  -- El cursor queda en la última línea insertada: otro Ctrl+y agrega el código a continuación
+  vim.api.nvim_win_set_cursor(win, { fila + #lineas, 0 })
+  local nombre = vim.fs.basename(vim.api.nvim_buf_get_name(buf))
+  vim.notify(
+    ("Insertadas %d líneas en %s, debajo de la línea %d (para deshacer: u en el archivo)."):format(#lineas, nombre ~= "" and nombre or "el archivo", fila),
+    vim.log.levels.INFO,
+    { title = "Copilot" }
+  )
+end
+
 local function bloque_bajo_cursor(chat)
   local ROLE = require("CopilotChat.constants").ROLE
   local mensaje = chat:get_message(nil, true)
@@ -240,7 +271,12 @@ local function aceptar_con_cuidado(source)
 
   if h.filetype ~= "diff" and not (h.start_line and h.end_line) then
     if not sel then
-      return ignorar("la respuesta no indica qué líneas cambia. Selecciona el código y vuelve a pedirlo")
+      -- Código nuevo, sin líneas indicadas: se inserta debajo del cursor del archivo
+      if buf ~= source.bufnr then
+        return ignorar(("la respuesta es para otro archivo (%s)"):format(vim.fs.basename(h.filename)))
+      end
+      local texto = type(block.content) == "table" and table.concat(block.content, "\n") or tostring(block.content or "")
+      return insertar_en_origen(vim.split(texto, "\n", { plain = true }), source)
     end
     -- Sin líneas indicadas: el bloque reemplaza exactamente la selección
     h.start_line, h.end_line = sel.s, sel.e
@@ -310,7 +346,24 @@ return {
     -- kF, kc). Lo que solo existe aquí usa letras que <leader>a no tiene.
     keys = {
       -- Chat control
-      { "<leader>kq", "<cmd>CopilotChatToggle<cr>", mode = { "n", "v" }, desc = "💬 Abrir o cerrar el chat" },
+      {
+        "<leader>kq",
+        function()
+          -- Al abrir, recuerda si hay selección: Ctrl+y solo cambiará esas líneas; sin
+          -- selección, insertará el código nuevo debajo del cursor.
+          if not require("CopilotChat").chat:visible() then
+            if vim.fn.mode():match("^[vV\22]") then
+              local s, e = vim.fn.line("v"), vim.fn.line(".")
+              seleccion_ia = { bufnr = vim.api.nvim_get_current_buf(), s = math.min(s, e), e = math.max(s, e) }
+            else
+              seleccion_ia = nil
+            end
+          end
+          vim.cmd("CopilotChatToggle")
+        end,
+        mode = { "n", "v" },
+        desc = "💬 Abrir o cerrar el chat",
+      },
       {
         "<leader>ke",
         function() require("config.copilot_generate").abrir() end,
@@ -470,6 +523,18 @@ return {
         callback = function()
           vim.opt_local.relativenumber = true
           vim.opt_local.number = false
+        end,
+      })
+
+      -- Ctrl+y con texto seleccionado en el chat: lo inserta en el archivo, debajo del cursor
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "copilot-chat",
+        callback = function(ev)
+          vim.keymap.set("x", "<C-y>", function()
+            local lineas = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+            vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+            insertar_en_origen(lineas, require("CopilotChat").chat:get_source())
+          end, { buffer = ev.buf, desc = "Insertar lo seleccionado en el archivo, debajo del cursor" })
         end,
       })
 
