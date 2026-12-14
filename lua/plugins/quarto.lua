@@ -210,6 +210,19 @@ return {
             download_images = false,
           },
         },
+        -- Chat de IA (<leader>aq): sin esto img-clip escribía solo la ruta como texto y Claude
+        -- decía «no puedo ver la imagen, solo su ruta». CodeCompanion adjunta como imagen los
+        -- enlaces de Markdown al enviar. Ruta absoluta con «/» (en Windows, «\» estorba en
+        -- Markdown) y entre <> por si tiene espacios. Las capturas van a la caché local, no a
+        -- una carpeta del proyecto ni a OneDrive, y con la fecha y hora como nombre.
+        codecompanion = {
+          dir_path = vim.fs.joinpath(vim.fn.stdpath("cache"), "imagenes_chat"),
+          use_absolute_path = true,
+          prompt_for_file_name = false,
+          template = function(contexto)
+            return "[Imagen](<" .. contexto.file_path:gsub("\\", "/") .. ">)"
+          end,
+        },
       },
     },
     config = function(_, opts)

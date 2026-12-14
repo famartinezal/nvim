@@ -189,8 +189,10 @@ local function opciones_del_chat()
   local cfg = require("codecompanion.config")
   local l = {}
   local sc = cfg.interactions.chat.slash_commands
+  -- Sin servidores MCP configurados, /mcp y /mcp-prompts solo avisan «No servers found»
+  local sin_mcp = vim.tbl_isempty((cfg.mcp or {}).servers or {})
   for _, n in ipairs(orden_comandos) do
-    if sc[n] then
+    if sc[n] and not (sin_mcp and n:find("^mcp")) then
       l[#l + 1] = { texto = "/" .. n, desc = sc[n].description or "", accion = function(chat)
         require("codecompanion.interactions.chat.slash_commands").run(
           { label = "/" .. n, config = sc[n], type = "slash_command" }, chat)
@@ -238,6 +240,8 @@ local function seleccion_al_chat()
   local buf = vim.api.nvim_get_current_buf()
   local codigo = table.concat(vim.api.nvim_buf_get_lines(buf, desde - 1, hasta, false), "\n")
   local nombre = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":.")
+  -- Con gp, el código de la respuesta reemplaza justo estas líneas
+  require("config.ia_aplicar").recordar_seleccion(buf, desde, hasta)
   local chat = abrir_chat()
   if not chat then
     return
@@ -268,6 +272,7 @@ return {
   init = function()
     ia.comandos() -- :IAClave, :IAEstado, :IAAyuda, disponibles desde el arranque
     ia.avisos() -- «La IA está trabajando…» y qué teclas usar al revisar cambios
+    require("config.ia_aplicar").setup() -- gp / gP en el chat y <leader>ay: código al archivo
   end,
   keys = {
     -- 💬 chat · 🧩 código · 🔬 instrucciones científicas. CodeCompanion cobra por tokens (API de Anthropic):
@@ -436,7 +441,7 @@ return {
           opts = { title = "Acciones de IA" }, -- incluye también las instrucciones de fábrica
         },
         chat = {
-          intro_message = "Ctrl+Enter envía · Enter nueva línea · ? atajos · :IAAyuda guía",
+          intro_message = "Ctrl+Enter envía · Enter nueva línea · gp pasa el código al archivo · ? atajos · :IAAyuda guía",
           -- Flotante, centrada y con bordes redondeados (antes, dividida abajo)
           window = { layout = "float", width = 0.85, height = 0.85, border = "rounded" },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },
