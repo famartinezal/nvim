@@ -1,29 +1,60 @@
+-- Estela animada del cursor (smear-cursor.nvim). Ajustada el 2026-12-13:
+-- - Color Tokyo Night (azul de acento, el mismo de Herdr), antes naranja de otro tema.
+-- - Animación «rápida» que recomienda el autor: la estela tapa menos tiempo el texto
+--   (Neovim no puede dibujarla encima de las letras y deja una sombra mientras se mueve).
+-- - No se dibuja sobre el destino: el carácter bajo el cursor se lee siempre.
+-- - Apagada en el tablero, los buscadores y las ventanas de Lazy y Mason.
+-- - <leader>uE la enciende o apaga (también :SmearCursorToggle).
+-- Tu fuente (JetBrainsMono Nerd Font) no trae los «Symbols for Legacy Computing», por eso
+-- legacy_computing_symbols_support queda en false.
 return {
   "sphamba/smear-cursor.nvim",
   event = "VeryLazy",
   opts = {
+    cursor_color = "#7aa2f7", -- Tokyo Night: azul de acento
+
+    -- Animación rápida (valores del README del autor, sección «Faster smear")
     stiffness = 0.8,
-    trailing_stiffness = 0.2,
-    trailing_exponent = 1.2,
-    cursor_color = "#ffaa33",
+    trailing_stiffness = 0.6,
+    stiffness_insert_mode = 0.7,
+    trailing_stiffness_insert_mode = 0.7,
+    damping = 0.95,
+    damping_insert_mode = 0.95,
+    distance_stop_animating = 0.5,
+
+    -- El cursor real se oculta durante la animación y la estela no tapa el destino
     hide_target_hack = true,
-    gamma = 0.9,
-    -- Smear cursor when switching buffers or windows.
+    never_draw_over_target = true,
+
+    -- Sin estela al cambiar de ventana o búfer (en Herdr cambias mucho de panel)
     smear_between_buffers = false,
-
-    -- Smear cursor when moving within line or to neighbor lines.
-    -- Use `min_horizontal_distance_smear` and `min_vertical_distance_smear` for finer control
     smear_between_neighbor_lines = true,
-
-    -- Draw the smear in buffer space instead of screen space when scrolling
     scroll_buffer_space = true,
+    smear_insert_mode = true,
 
-    -- Set to `true` if your font supports legacy computing symbols (block unicode symbols).
-    -- Smears will blend better on all backgrounds.
     legacy_computing_symbols_support = false,
 
-    -- Smear cursor in insert mode.
-    -- See also `vertical_bar_cursor_insert_mode` and `distance_stop_animating_vertical_bar`.
-    smear_insert_mode = true,
+    filetypes_disabled = {
+      "snacks_dashboard",
+      "snacks_picker_input",
+      "snacks_picker_list",
+      "lazy",
+      "mason",
+    },
   },
+  config = function(_, opts)
+    local smear = require("smear_cursor")
+    smear.setup(opts)
+    if Snacks and Snacks.toggle then
+      Snacks.toggle({
+        name = "estela del cursor",
+        get = function()
+          return smear.enabled
+        end,
+        set = function(estado)
+          smear.enabled = estado
+        end,
+      }):map("<leader>uE")
+    end
+  end,
 }
