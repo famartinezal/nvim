@@ -611,7 +611,7 @@ function M.saltar(salto)
     end
   else
     for i, l in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
-      if l:match("^%s*#%s*%%%%") then
+      if codigo.es_marca(l) then
         inicios[#inicios + 1] = { i, i + 1 }
       end
     end
@@ -630,10 +630,25 @@ function M.saltar(salto)
   end
 end
 
+-- Mayús+Enter y Ctrl+Mayús+Enter: ejecuta el código donde está el cursor y pasa al siguiente.
+--   Quarto y cuadernos (.ipynb): el bloque; en el texto no ejecuta nada, solo salta.
+--   Script con celdas "# %%":    la celda.
+--   Script sin celdas:           el párrafo (líneas seguidas sin espacio en blanco), no el
+--                                archivo entero, y el cursor pasa al párrafo siguiente.
 function M.celda_y_seguir()
-  -- En el texto de un documento no hay nada que ejecutar: pasa al bloque que sigue
-  if (codigo.tiene_bloques(0) and not codigo.zona(0, fila())) or M.celda() then
-    M.saltar(1)
+  if codigo.tiene_bloques(0) then
+    if not codigo.zona(0, fila()) or M.celda() then
+      M.saltar(1)
+    end
+  elseif codigo.tiene_celdas(0) then
+    if M.celda() then
+      M.saltar(1)
+    end
+  else
+    local p = codigo.parrafo(0, fila())
+    if enviar_zona(p) then
+      ir(codigo.siguiente_con_texto(0, p.fin + 1) or p.fin)
+    end
   end
 end
 
@@ -801,7 +816,7 @@ function M.setup()
   -- Accesos frecuentes directamente bajo <leader>c; <leader>cx guarda solo lo que no está arriba.
   map("n", "<leader>cc", M.celda, { desc = "Ejecutar bloque o celda actual (F6)" })
   map("n", "<leader>cp", M.parrafo, { desc = "Ejecutar párrafo de código" })
-  map("n", "<leader>cn", M.celda_y_seguir, { desc = "Ejecutar celda y avanzar; en texto, ir a la siguiente (Mayús+Enter)" })
+  map("n", "<leader>cn", M.celda_y_seguir, { desc = "Ejecutar bloque, celda o párrafo y avanzar (Mayús+Enter)" })
   map("n", "<leader>ct", M.todo, { desc = "Ejecutar todo el código del documento" })
   map("n", "<leader>cA", M.hasta_aqui, { desc = "Ejecutar desde el inicio hasta el bloque actual" })
   map("x", "<leader>cs", M.seleccion, { desc = "Ejecutar selección" })
@@ -854,7 +869,9 @@ function M.setup()
         end
       end, "Ejecutar instrucción completa bajo el cursor y avanzar (Ctrl+Enter)")
       tecla("x", "<C-CR>", M.seleccion, "Ejecutar selección")
-      tecla("n", "<S-CR>", M.celda_y_seguir, "Ejecutar bloque o celda y avanzar")
+      -- Mayús+Enter y Ctrl+Mayús+Enter hacen lo mismo: ejecutar y pasar al código siguiente
+      tecla("n", "<S-CR>", M.celda_y_seguir, "Ejecutar bloque, celda o párrafo y avanzar (Mayús+Enter)")
+      tecla({ "n", "i" }, "<C-S-CR>", M.celda_y_seguir, "Ejecutar bloque, celda o párrafo y avanzar (Ctrl+Mayús+Enter)")
       tecla("n", "]x", function()
         M.saltar(1)
       end, "Bloque de código siguiente")

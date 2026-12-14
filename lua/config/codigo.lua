@@ -66,6 +66,27 @@ end
 local function marca(l)
   return l:match("^%s*#%s*%%%%") ~= nil
 end
+M.es_marca = marca
+
+-- ¿El script está dividido en celdas "# %%"?
+function M.tiene_celdas(buf)
+  for _, l in ipairs(vim.api.nvim_buf_get_lines(buf or 0, 0, -1, false)) do
+    if marca(l) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Primera fila con texto desde `desde`, o nil si ya no queda ninguna
+function M.siguiente_con_texto(buf, desde)
+  local total = vim.api.nvim_buf_line_count(buf or 0)
+  for i = desde, total do
+    if not vacia(lineas_de(buf, i, i)[1]) then
+      return i
+    end
+  end
+end
 
 -- Celda: el bloque de Quarto, o lo que hay entre dos marcas "# %%" en un script.
 -- La marca pertenece a la celda que abre.

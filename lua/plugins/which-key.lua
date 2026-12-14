@@ -70,7 +70,7 @@ return {
       { "<leader>qj", desc = "Registro / errores de compilación" },
       { "<leader>ic", desc = "Insertar cita" },
       -- Ejecutar código en una consola de Herdr (herdr.lua)
-      { "<leader>c", group = "💻 Código · F5 línea/sel. · F6 bloque/sel. · Ctrl+Enter instrucción · Mayús+Enter bloque y avanza" },
+      { "<leader>c", group = "💻 Código · F5 línea/sel. · F6 bloque/sel. · Ctrl+Enter instrucción · Mayús+Enter o Ctrl+Mayús+Enter bloque y avanza" },
       { "<leader>i", group = "✍️ Insertar en el documento" },
       
       { "<leader>cx", group = "▶️ Otras acciones de consola" },
