@@ -316,6 +316,18 @@ return {
         on_first_symbols = nil,
       })
 
+      -- otter-ls (Quarto y .ipynb) responde bien los símbolos, pero su request() devuelve nil
+      -- en vez de true, y aerial lo toma como fallo: «Error requesting document symbols»
+      -- (2026-12-13, otter 0c8ee9b). Aerial no usa otter; los títulos salen de treesitter.
+      local lsp_util = require("aerial.backends.lsp.util")
+      local soporta = lsp_util.client_supports_symbols
+      lsp_util.client_supports_symbols = function(client)
+        if client.name:match("^otter%-ls") then
+          return false
+        end
+        return soporta(client)
+      end
+
       -- La vista flotante (<leader>sO) tiene tres columnas. En ventanas angostas (p. ej. 43
       -- columnas en Herdr) la del centro ocupaba el 90 % y a las laterales les quedaba ancho
       -- 0: «Invalid 'width': expected positive Integer» (2026-12-12). Al abrir, el centro
