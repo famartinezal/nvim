@@ -290,6 +290,19 @@ function M.setup()
     end,
   })
 
+  -- La caja «Editar con IA» (<leader>ae) solo manda texto: CodeCompanion no adjunta imágenes
+  -- en la edición en línea. Sin esto, <leader>ii (img-clip) escribía una ruta que la IA no
+  -- puede abrir. Mejor decir cómo hacerlo en el chat.
+  vim.api.nvim_create_autocmd("FileType", {
+    group = g, pattern = "codecompanion_input",
+    callback = function(ev)
+      vim.keymap.set("n", "<leader>ii", function()
+        avisar("«Editar con IA» no admite imágenes.\nUsa el chat: selecciona el código, <leader>aq y luego <leader>ii.\n"
+          .. "Cuando responda, gp pasa el código al archivo.", vim.log.levels.WARN, { timeout = 8000 })
+      end, { buffer = ev.buf, desc = "Imágenes: no se admiten aquí (usa el chat <leader>aq)" })
+    end,
+  })
+
   -- Pie con las teclas, en cada ventana flotante de chat. Se pone al abrir la ventana, al
   -- reconocer el tipo de archivo y al abrir el chat (según el orden, alguno llega tarde).
   local function poner_pie(buf)
