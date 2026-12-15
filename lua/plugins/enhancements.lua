@@ -298,22 +298,41 @@ return {
     lazy = true,
     cmd = { "TodoQuickFix", "TodoLocList", "TodoTrouble", "TodoTelescope" },
     event = "VeryLazy",
+    -- Reemplazan las de LazyVim: descripciones en español y el filtro de <leader>xT con
+    -- los nombres nuevos (TODO y FIXME ahora se agrupan como PENDIENTE y ARREGLAR)
+    keys = {
+      { "]t", function() require("todo-comments").jump_next() end, desc = "Marca siguiente (PENDIENTE, ARREGLAR…)" },
+      { "[t", function() require("todo-comments").jump_prev() end, desc = "Marca anterior (PENDIENTE, ARREGLAR…)" },
+      { "<leader>xt", "<cmd>Trouble todo toggle<cr>", desc = "Marcas del proyecto en una lista (Trouble)" },
+      {
+        "<leader>xT",
+        "<cmd>Trouble todo toggle filter = {tag = {PENDIENTE,ARREGLAR}}<cr>",
+        desc = "Solo PENDIENTE y ARREGLAR (Trouble)",
+      },
+    },
     opts = {
+      -- Palabras clave en español (2026-12-14). Las inglesas siguen como sinónimos para
+      -- que se resalten los TODO, FIXME… que ya hay en el código. Sin tildes: así
+      -- coinciden siempre en el resaltado y en la búsqueda del proyecto (rg).
+      -- Se escriben en MAYÚSCULAS dentro de un comentario: «# PENDIENTE: …».
+      -- Sin mezclar con las de fábrica: si no, TODO y FIX siguen como marcas propias,
+      -- con su ícono inglés, en vez de ser sinónimos de PENDIENTE y ARREGLAR
+      merge_keywords = false,
       keywords = {
-        FIX = { icon = "🔧", color = "error", alt = { "FIXME", "BUG", "FIXIT", "ISSUE" } },
-        TODO = { icon = "📝", color = "info" },
-        HACK = { icon = "⚡", color = "warning" },
-        WARN = { icon = "⚠️", color = "warning", alt = { "WARNING", "XXX" } },
-        PERF = { icon = "🚀", alt = { "OPTIM", "PERFORMANCE", "OPTIMIZE" } },
-        NOTE = { icon = "📖", color = "hint", alt = { "INFO" } },
-        TEST = { icon = "🧪", color = "test", alt = { "TESTING", "PASSED", "FAILED" } },
-        -- Research-specific keywords
-        RESEARCH = { icon = "🔬", color = "hint", alt = { "STUDY", "ANALYSIS", "INVESTIGATE" } },
-        DATA = { icon = "📊", color = "info", alt = { "DATASET", "RESULTS" } },
-        METHOD = { icon = "🧮", color = "info", alt = { "METHODOLOGY", "APPROACH" } },
-        CITATION = { icon = "📚", color = "hint", alt = { "REF", "REFERENCE", "CITE" } },
-        REVIEW = { icon = "👁️", color = "warning", alt = { "CHECK", "VERIFY" } },
-        DRAFT = { icon = "✏️", color = "warning", alt = { "WIP", "WORK_IN_PROGRESS" } },
+        PENDIENTE = { icon = "📝", color = "info", alt = { "TODO", "POR_HACER" } },
+        ARREGLAR = { icon = "🔧", color = "error", alt = { "FIX", "FIXME", "BUG", "FIXIT", "ISSUE", "FALLO" } },
+        OJO = { icon = "⚠️", color = "warning", alt = { "WARN", "WARNING", "XXX", "CUIDADO", "ATENCION" } },
+        TRUCO = { icon = "⚡", color = "warning", alt = { "HACK", "PARCHE" } },
+        RENDIMIENTO = { icon = "🚀", alt = { "PERF", "OPTIM", "PERFORMANCE", "OPTIMIZE", "LENTO" } },
+        NOTA = { icon = "📖", color = "hint", alt = { "NOTE", "INFO" } },
+        PRUEBA = { icon = "🧪", color = "test", alt = { "TEST", "TESTING", "PASSED", "FAILED" } },
+        -- De investigación
+        INVESTIGAR = { icon = "🔬", color = "hint", alt = { "RESEARCH", "STUDY", "ANALYSIS", "INVESTIGATE", "ANALISIS" } },
+        DATOS = { icon = "📊", color = "info", alt = { "DATA", "DATASET", "RESULTS", "RESULTADOS" } },
+        METODO = { icon = "🧮", color = "info", alt = { "METHOD", "METHODOLOGY", "APPROACH", "METODOLOGIA" } },
+        CITA = { icon = "📚", color = "hint", alt = { "CITATION", "REF", "REFERENCE", "CITE", "REFERENCIA" } },
+        REVISAR = { icon = "👁️", color = "warning", alt = { "REVIEW", "CHECK", "VERIFY", "VERIFICAR" } },
+        BORRADOR = { icon = "✏️", color = "warning", alt = { "DRAFT", "WIP", "WORK_IN_PROGRESS" } },
       },
       -- Make search robust (case-insensitive) and tolerant of different styles
       search = {
@@ -345,19 +364,24 @@ return {
         return vim.fs.root(0, ".git") or vim.fn.getcwd()
       end
 
-      -- Palabras clave BASE únicamente (sin sinónimos)
+      -- Palabras clave principales (en español), en el orden del menú
       local BASE_KEYWORDS = {
-        "TODO", "FIX", "HACK", "NOTE", "WARN", "PERF", "TEST",
-        "RESEARCH", "DATA", "METHOD", "CITATION", "REVIEW", "DRAFT",
+        "PENDIENTE", "ARREGLAR", "OJO", "TRUCO", "RENDIMIENTO", "NOTA", "PRUEBA",
+        "INVESTIGAR", "DATOS", "METODO", "CITA", "REVISAR", "BORRADOR",
       }
 
       local function all_keywords()
         return vim.deepcopy(BASE_KEYWORDS)
       end
 
+      -- Cada palabra principal busca también sus sinónimos: PENDIENTE encuentra TODO
       local function build_pattern(keywords)
-        local pattern = table.concat(keywords, "|")
-        return [[\b(]] .. pattern .. [[)\b:?]]
+        local todas = {}
+        for _, k in ipairs(keywords) do
+          table.insert(todas, k)
+          vim.list_extend(todas, (opts.keywords[k] or {}).alt or {})
+        end
+        return [[\b(]] .. table.concat(todas, "|") .. [[)\b:?]]
       end
 
       local function make_qf_from_rg(lines)
@@ -372,7 +396,7 @@ return {
       end
 
       local function open_qf(qf, title)
-        vim.fn.setqflist({}, ' ', { title = title or 'TODO Search', items = qf or {} })
+        vim.fn.setqflist({}, ' ', { title = title or 'Marcas', items = qf or {} })
         vim.cmd("copen")
         if not qf or #qf == 0 then
           vim.notify("Sin resultados", vim.log.levels.INFO)
@@ -401,33 +425,40 @@ return {
       end
 
       local function open_todos_all()
-        -- Buscar solo por palabras clave base
         local pattern = build_pattern(all_keywords())
         run_rg_async(pattern, function(lines)
-          open_qf(make_qf_from_rg(lines), "Project TODOs (All)")
+          open_qf(make_qf_from_rg(lines), "Marcas del proyecto (todas)")
         end)
       end
 
       local function open_todos_by_keyword()
-        vim.ui.select(vim.list_extend({ "ALL" }, all_keywords()), {
-          prompt = "Elegir la palabra clave TODO",
+        local opciones = vim.list_extend({ "TODAS" }, all_keywords())
+        vim.ui.select(opciones, {
+          prompt = "Buscar en el proyecto la marca",
+          format_item = function(k)
+            if k == "TODAS" then
+              return "TODAS las marcas"
+            end
+            local kw = opts.keywords[k] or {}
+            return string.format("%s %s  (también %s)", kw.icon or "", k, table.concat(kw.alt or {}, ", "))
+          end,
         }, function(choice)
           if not choice then return end
-          if choice == "ALL" then
+          if choice == "TODAS" then
             open_todos_all(); return
           end
           local pattern = build_pattern({ choice })
           run_rg_async(pattern, function(lines)
-            open_qf(make_qf_from_rg(lines), "TODOs: " .. choice)
+            open_qf(make_qf_from_rg(lines), "Marcas: " .. choice)
           end)
         end)
       end
 
       -- Expose globals (optional reuse)
       -- Exponer también como comandos para máxima compatibilidad
-      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Todas las palabras clave TODO" })
-      vim.api.nvim_create_user_command("TodoPickKeyword", function() open_todos_by_keyword() end, { desc = "Pick a TODO keyword" })
-      -- Búsqueda directa por palabra clave base: :TodoSearch TODO
+      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Todas las marcas del proyecto" })
+      vim.api.nvim_create_user_command("TodoPickKeyword", function() open_todos_by_keyword() end, { desc = "Elegir una marca y buscarla" })
+      -- Búsqueda directa por palabra clave: :TodoSearch PENDIENTE
       vim.api.nvim_create_user_command("TodoSearch", function(opts)
         local kw = (opts and opts.args or ""):upper():gsub("%s+", "")
         if kw == "" then
@@ -442,7 +473,7 @@ return {
         end
         local pattern = build_pattern({ kw })
         run_rg_async(pattern, function(lines)
-          open_qf(make_qf_from_rg(lines), "TODOs: " .. kw)
+          open_qf(make_qf_from_rg(lines), "Marcas: " .. kw)
         end)
       end, {
         nargs = 1,
@@ -453,8 +484,8 @@ return {
       })
 
       -- Keymaps directos (siempre disponibles)
-      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 TODO (todos)", silent = true })
-      vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 TODOs by Keyword", silent = true })
+      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 Marcas del proyecto (todas)", silent = true })
+      vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 Buscar una marca (PENDIENTE, ARREGLAR…)", silent = true })
 
       -- Quickfix UX: abrir entrada y cerrar lista para volver al documento
       vim.api.nvim_create_autocmd("FileType", {
