@@ -89,21 +89,11 @@ return {
       { "<leader>yh", desc = "📋 Ver historial de copiado y pegar" },
       
       
-      -- Research bookmarks and marks (enhanced descriptions with context awareness)
-      { "<leader>m", group = "🔖 Research Marks & Bookmarks", mode = { "n", "v" } },
-      { "<leader>mr", desc = "📍 Marca: crear marcador", mode = { "n", "v" } },
-      { "<leader>mb", desc = "◀️  Marca: volver a la anterior", mode = { "n", "v" } },
-      { "<leader>mj", desc = "⬇️  Marca: ir a la siguiente", mode = { "n", "v" } },
-      { "<leader>mk", desc = "⬆️  Marca: ir a la anterior", mode = { "n", "v" } },
-      { "<leader>ml", desc = "📋 Marca: ver marcadores", mode = { "n", "v" } },
-      { "<leader>mf", desc = "📁 Marca: ver archivos con marcadores", mode = { "n", "v" } },
-      { "<leader>mn", desc = "🎯 Marca: ir a la más cercana", mode = { "n", "v" } },
-      { "<leader>mD", desc = "🗑️  Marca: borrar TODOS los marcadores", mode = { "n", "v" } },
-      { "<leader>mp", desc = "📄 Marca: pegar en la última ubicación", mode = { "n", "v" } },
-      { "<leader>mP", desc = "📚 Marca: pegar en todas las ubicaciones", mode = { "n", "v" } },
-      { "<leader>ms", desc = "🎛️  Marca: modo de selección", mode = { "n", "v" } },
-      { "<leader>md", desc = "🧹 Marca: borrar las marcas de Vim", mode = { "n", "v" } },
-      
+      -- Marcadores (trailblazer): las descripciones están junto a cada atajo, en
+      -- enhancements.lua, y <leader>md en keymaps.lua. Antes se repetían aquí con otras
+      -- palabras y mostraban teclas que no existían.
+      { "<leader>m", group = "🔖 Marcadores" },
+
       -- Citations (per filetype)
       { "<leader>qb", desc = "📖 Abrir bibliografía" },
     })

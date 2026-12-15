@@ -64,16 +64,13 @@ return {
       lang = "en",
       auto_save_trailblazer_state_on_exit = false,
       auto_load_trailblazer_state_on_enter = true,
-      -- Remove duplicate mappings - keymaps are defined in keys section below
-      mappings = {
-        nv = {
-          motions = {},
-          actions = {},
-        },
-      },
+      -- Sin los atajos de fábrica (Alt+l, Alt+b, Alt+n, Alt+p…): todo va en <leader>m.
+      -- «mappings = { nv = {} }» no los quitaba (se mezcla con los de fábrica);
+      -- force_mappings los reemplaza por esta tabla vacía.
+      force_mappings = { nv = { motions = {}, actions = {} } },
       quickmenu = {
-        title = " Research Bookmarks ",
-        header = " Navigate your research trail ",
+        title = " Marcadores ",
+        header = " Recorre tus marcadores ",
         border = "rounded",
         max_height = 20,
         highlighting = {
@@ -158,6 +155,36 @@ return {
           require("config.marcadores").archivos()
         end,
         desc = "📁 Archivos con marcadores",
+      },
+      -- Antes solo existían en Alt y which-key los mostraba aquí sin que hicieran nada
+      {
+        "<leader>mn",
+        function() require("trailblazer").move_to_nearest() end,
+        desc = "🎯 Ir al marcador más cercano",
+      },
+      {
+        "<leader>mp",
+        function() require("trailblazer").paste_at_last_trail_mark() end,
+        desc = "📄 Pegar en el último marcador",
+      },
+      {
+        "<leader>mP",
+        function() require("trailblazer").paste_at_all_trail_marks() end,
+        desc = "📚 Pegar en todos los marcadores",
+      },
+      {
+        "<leader>ms",
+        function() require("trailblazer").set_trail_mark_select_mode() end,
+        desc = "🎛️  Cambiar el orden de recorrido",
+      },
+      {
+        "<leader>mD",
+        function()
+          if vim.fn.confirm("¿Borrar todos los marcadores?", "&Sí\n&No", 2) == 1 then
+            require("trailblazer").delete_all_trail_marks()
+          end
+        end,
+        desc = "🗑️  Borrar todos los marcadores",
       },
     },
   },
@@ -301,9 +328,9 @@ return {
     -- Reemplazan las de LazyVim: descripciones en español y el filtro de <leader>xT con
     -- los nombres nuevos (TODO y FIXME ahora se agrupan como PENDIENTE y ARREGLAR)
     keys = {
-      { "]t", function() require("todo-comments").jump_next() end, desc = "Marca siguiente (PENDIENTE, ARREGLAR…)" },
-      { "[t", function() require("todo-comments").jump_prev() end, desc = "Marca anterior (PENDIENTE, ARREGLAR…)" },
-      { "<leader>xt", "<cmd>Trouble todo toggle<cr>", desc = "Marcas del proyecto en una lista (Trouble)" },
+      { "]t", function() require("todo-comments").jump_next() end, desc = "Etiqueta siguiente (PENDIENTE, ARREGLAR…)" },
+      { "[t", function() require("todo-comments").jump_prev() end, desc = "Etiqueta anterior (PENDIENTE, ARREGLAR…)" },
+      { "<leader>xt", "<cmd>Trouble todo toggle<cr>", desc = "Etiquetas del proyecto en una lista (Trouble)" },
       {
         "<leader>xT",
         "<cmd>Trouble todo toggle filter = {tag = {PENDIENTE,ARREGLAR}}<cr>",
@@ -396,7 +423,7 @@ return {
       end
 
       local function open_qf(qf, title)
-        vim.fn.setqflist({}, ' ', { title = title or 'Marcas', items = qf or {} })
+        vim.fn.setqflist({}, ' ', { title = title or 'Etiquetas', items = qf or {} })
         vim.cmd("copen")
         if not qf or #qf == 0 then
           vim.notify("Sin resultados", vim.log.levels.INFO)
@@ -427,17 +454,17 @@ return {
       local function open_todos_all()
         local pattern = build_pattern(all_keywords())
         run_rg_async(pattern, function(lines)
-          open_qf(make_qf_from_rg(lines), "Marcas del proyecto (todas)")
+          open_qf(make_qf_from_rg(lines), "Etiquetas del proyecto (todas)")
         end)
       end
 
       local function open_todos_by_keyword()
         local opciones = vim.list_extend({ "TODAS" }, all_keywords())
         vim.ui.select(opciones, {
-          prompt = "Buscar en el proyecto la marca",
+          prompt = "Buscar en el proyecto la etiqueta",
           format_item = function(k)
             if k == "TODAS" then
-              return "TODAS las marcas"
+              return "TODAS las etiquetas"
             end
             local kw = opts.keywords[k] or {}
             return string.format("%s %s  (también %s)", kw.icon or "", k, table.concat(kw.alt or {}, ", "))
@@ -449,15 +476,15 @@ return {
           end
           local pattern = build_pattern({ choice })
           run_rg_async(pattern, function(lines)
-            open_qf(make_qf_from_rg(lines), "Marcas: " .. choice)
+            open_qf(make_qf_from_rg(lines), "Etiquetas: " .. choice)
           end)
         end)
       end
 
       -- Expose globals (optional reuse)
       -- Exponer también como comandos para máxima compatibilidad
-      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Todas las marcas del proyecto" })
-      vim.api.nvim_create_user_command("TodoPickKeyword", function() open_todos_by_keyword() end, { desc = "Elegir una marca y buscarla" })
+      vim.api.nvim_create_user_command("TodoPickAll", function() open_todos_all() end, { desc = "Todas las etiquetas del proyecto" })
+      vim.api.nvim_create_user_command("TodoPickKeyword", function() open_todos_by_keyword() end, { desc = "Elegir una etiqueta y buscarla" })
       -- Búsqueda directa por palabra clave: :TodoSearch PENDIENTE
       vim.api.nvim_create_user_command("TodoSearch", function(opts)
         local kw = (opts and opts.args or ""):upper():gsub("%s+", "")
@@ -473,7 +500,7 @@ return {
         end
         local pattern = build_pattern({ kw })
         run_rg_async(pattern, function(lines)
-          open_qf(make_qf_from_rg(lines), "Marcas: " .. kw)
+          open_qf(make_qf_from_rg(lines), "Etiquetas: " .. kw)
         end)
       end, {
         nargs = 1,
@@ -484,10 +511,10 @@ return {
       })
 
       -- Keymaps directos (siempre disponibles)
-      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 Marcas del proyecto (todas)", silent = true })
-      vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 Buscar una marca (PENDIENTE, ARREGLAR…)", silent = true })
+      vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 Etiquetas del proyecto (todas)", silent = true })
+      vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 Buscar una etiqueta (PENDIENTE, ARREGLAR…)", silent = true })
 
-      -- Insertar una marca: elige en el menú y queda «# PENDIENTE: |» encima de la línea
+      -- Insertar una etiqueta: elige en el menú y queda «# PENDIENTE: |» encima de la línea
       -- (o en ella, si está vacía), listo para escribir. El comentario lo pone
       -- vim._comment según el lenguaje donde está el cursor: # en un bloque de R de un
       -- .qmd, <!-- --> en su texto, -- en Lua.
@@ -498,10 +525,10 @@ return {
         DATOS = "origen o forma de los datos", METODO = "decisión metodológica",
         CITA = "referencia por citar", REVISAR = "verificar después", BORRADOR = "sin terminar",
       }
-      local function insertar_marca()
+      local function insertar_etiqueta()
         local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
         vim.ui.select(all_keywords(), {
-          prompt = "Insertar la marca",
+          prompt = "Insertar la etiqueta",
           format_item = function(k)
             return string.format("%s %-12s %s", (opts.keywords[k] or {}).icon or "", k, PARA_QUE[k] or "")
           end,
@@ -535,7 +562,7 @@ return {
           if col >= #nueva then vim.cmd("startinsert!") else vim.cmd("startinsert") end
         end)
       end
-      vim.keymap.set("n", "<leader>it", insertar_marca, { desc = "📝 Insertar marca (PENDIENTE, ARREGLAR, OJO…)", silent = true })
+      vim.keymap.set("n", "<leader>it", insertar_etiqueta, { desc = "📝 Insertar etiqueta (PENDIENTE, ARREGLAR, OJO…)", silent = true })
 
       -- Quickfix UX: abrir entrada y cerrar lista para volver al documento
       vim.api.nvim_create_autocmd("FileType", {

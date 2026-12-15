@@ -124,8 +124,8 @@ end, { desc = "Grep Selected Text (Root Dir)" })
 vim.keymap.set("n", "<leader>md", function()
   vim.cmd("delmarks!")
   vim.cmd("delmarks A-Z0-9")
-  vim.notify("🗑️  Marcas de Vim eliminadas")
-end, { desc = "🗑️  Eliminar marcas de Vim (a-z, A-Z, 0-9)" })
+  vim.notify("🧹 Marcas de Vim borradas")
+end, { desc = "🧹 Borrar las marcas de Vim (a-z, A-Z, 0-9)" })
 
 --------------------------------------------------------------------------------
 -- Code Chunk Insertions Functions
