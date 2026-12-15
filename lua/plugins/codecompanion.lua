@@ -42,8 +42,8 @@ local descripciones = {
   ["interactions.shared.keymaps"] = {
     view_diff = "Ver el cambio propuesto o la herramienta", always_accept = "Aceptar siempre en este archivo",
     accept_change = "Aceptar todos los cambios", reject_change = "Rechazar todos los cambios",
-    cancel = "Cancelar las herramientas pendientes", accept_hunk = "Aceptar el cambio del cursor",
-    reject_hunk = "Rechazar el cambio del cursor", undo_hunk = "Deshacer la última decisión",
+    cancel = "Cancelar las herramientas pendientes", accept_hunk = "Aceptar el bloque del cursor",
+    reject_hunk = "Rechazar el bloque del cursor", undo_hunk = "Deshacer la última decisión de bloque",
     next_hunk = "Cambio siguiente", previous_hunk = "Cambio anterior", show_keymaps = "Ver estas teclas",
   },
   ["interactions.chat.slash_commands"] = {

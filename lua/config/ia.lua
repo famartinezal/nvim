@@ -377,14 +377,19 @@ M.guia = {
   "| Tecla | Acción |",
   "|---|---|",
   "| `}` / `{` | Cambio siguiente / anterior |",
-  "| `Ctrl+Enter` / `Esc` | Aceptar / rechazar los cambios (con selección, solo dentro de ella) |",
-  "| `u` | Deshacer la última decisión |",
+  "| `Ctrl+y` / `Ctrl+x` | Aceptar / rechazar **solo el bloque del cursor** (revisar uno por uno) |",
+  "| `Ctrl+Enter` / `Esc` | Aceptar / rechazar **todos** los cambios (con selección, solo dentro de ella) |",
+  "| `u` | Deshacer la última decisión de bloque |",
   "| `?` | Ver todas las teclas |",
   "",
   "`Ctrl+Enter` acepta y `Esc` descarta en todos los casos: CodeCompanion, Copilot",
   "(`<leader>ke`; en el chat, `Ctrl+Enter` con el cursor sobre la respuesta) y Claude Code.",
   "Si pediste el cambio con una selección,",
   "solo se aplica lo que cae dentro de ella; lo que la IA cambie fuera se ignora.",
+  "",
+  "**Revisar uno por uno:** `}` lleva al bloque siguiente; en cada uno, `Ctrl+y` lo acepta o",
+  "`Ctrl+x` lo descarta. Al decidir el último, la revisión se cierra sola. La unidad es el",
+  "bloque (líneas seguidas que cambian juntas), no la línea suelta.",
   "",
   "## Dentro del chat",
   "El chat se abre abajo. `Ctrl+Enter` envía (en modo normal o insertar); `Enter` hace una nueva",
@@ -463,7 +468,8 @@ function M.avisos()
   au("CodeCompanionInlineFinished", function()
     -- También se dispara cuando la IA solo responde con texto: en ese caso show_reply
     -- (más abajo) cambia este aviso por «Respuesta lista».
-    avisar("Revisa los cambios:\nga aceptar · gr rechazar\n} siguiente · ? ayuda",
+    -- ga / gr no existen aquí (ia_proteccion.lua): con LSP, ga abría el menú de gai/gao
+    avisar("Revisa los cambios:\nCtrl+y aceptar bloque · Ctrl+x rechazar bloque · } siguiente\nCtrl+Enter aceptar todo · Esc rechazar todo · u deshacer · ? ayuda",
       vim.log.levels.INFO, { id = "ia_progreso", timeout = 8000 })
   end)
 end

@@ -95,12 +95,32 @@ function M.codecompanion()
   local origen = "CodeCompanion"
   M._permiso_en_espanol()
 
-  -- Aceptar es solo Ctrl+Enter (y rechazar, Esc): se quitan ga / gr («aceptar o rechazar
-  -- el cambio del cursor»). Se vacían aquí porque en la configuración una tabla vacía se
-  -- mezcla con la de fábrica y no la borra.
+  -- Ctrl+Enter acepta todo y Esc rechaza todo. Bloque por bloque (2026-12-14): Ctrl+y
+  -- acepta y Ctrl+x rechaza el bloque del cursor; } y { van al siguiente y al anterior,
+  -- y u deshace la última decisión. Los de fábrica, ga / gr, no sirven: con LSP, which-key
+  -- abre el menú de gai/gao o de grr/gra en vez de ejecutarlos. Se cambian aquí porque en
+  -- la configuración la tabla se mezcla con la de fábrica y ga / gr seguirían activos.
   local compartidas = require("codecompanion.config").interactions.shared.keymaps
-  compartidas.accept_hunk.modes = {}
-  compartidas.reject_hunk.modes = {}
+  compartidas.accept_hunk.modes = { n = "<C-y>" }
+  compartidas.reject_hunk.modes = { n = "<C-x>" }
+
+  -- Sugerencias junto al cambio: la línea gris sobre cada bloque decía solo «? for
+  -- keymaps». Ahora muestra las teclas, en la versión que quepa en la ventana. El
+  -- «[Hunk: 1/3]» del principio lo pone el complemento y no se puede cambiar.
+  local inline_ui = require("codecompanion.interactions.inline.ui")
+  inline_ui.build_diff_banner = function()
+    local ancho = vim.api.nvim_win_get_width(0) - 16 -- descuenta «[Hunk: 1/3] · » y la columna de signos
+    for _, texto in ipairs({
+      "Ctrl+y aceptar bloque · Ctrl+x rechazar bloque · } { mover · Ctrl+Enter aceptar todo · Esc rechazar todo · ? más",
+      "Ctrl+y acepta · Ctrl+x rechaza · } sigue · Ctrl+Enter todo · Esc nada",
+      "Ctrl+y acepta · Ctrl+x rechaza · } sigue · ? más",
+    }) do
+      if vim.fn.strdisplaywidth(texto) <= ancho then
+        return texto
+      end
+    end
+    return "Ctrl+y sí · Ctrl+x no · ? más"
+  end
 
   -- Edición en línea con selección: el complemento ya limita el cambio a ella; se
   -- recorta igual por si algo quedara fuera
