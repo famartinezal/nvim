@@ -585,11 +585,32 @@ function M.linea()
   enviar_zona(z and { lang = z.lang, ini = fila(), fin = fila() })
 end
 
--- Instrucción completa, y el cursor pasa a la siguiente
+-- Primera instrucción desde la fila f: salta las opciones «#|» y los comentarios
+local function primera_instruccion(f)
+  local n = codigo.instruccion(0, f)
+  return n and n.ini >= f and n.ini or f
+end
+
+-- Instrucción completa, y el cursor pasa a la siguiente. Si era la última del bloque de
+-- Quarto o de la celda «# %%», pasa a la primera del siguiente, como en RStudio. Antes
+-- se quedaba en la última línea de la que acababa de enviar (2026-12-14).
 function M.instruccion()
   local n = codigo.instruccion(0, fila())
-  if enviar_zona(n) then
-    ir(n.siguiente or n.fin)
+  if not enviar_zona(n) then
+    return
+  end
+  if n.siguiente then
+    return ir(n.siguiente)
+  end
+  ir(n.fin)
+  if codigo.tiene_bloques(0) or codigo.tiene_celdas(0) then
+    local antes = fila()
+    M.saltar(1)
+    if fila() ~= antes then
+      ir(primera_instruccion(fila()))
+    end
+  else
+    ir(codigo.siguiente_con_texto(0, n.fin + 1) or n.fin)
   end
 end
 
@@ -857,9 +878,14 @@ function M.setup()
       local function tecla(modo, t, f, desc)
         map(modo, t, f, { buffer = ev.buf, desc = desc })
       end
-      -- Así el primer Ctrl+Enter ya no espera la lista de paneles de Herdr
+      -- Así el primer Ctrl+Enter ya no espera la lista de paneles de Herdr. Se pide un
+      -- momento después: lanzar herdr tarda unos 30 ms y alargaba la apertura del archivo.
       if not cache_paneles.paneles then
-        refrescar_paneles()
+        vim.defer_fn(function()
+          if not cache_paneles.paneles then
+            refrescar_paneles()
+          end
+        end, 300)
       end
       tecla("n", "<C-CR>", function()
         if codigo.zona(0, fila()) then
