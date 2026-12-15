@@ -77,8 +77,11 @@ end
 -- las marcadas con Tab. v (o Ctrl+v al escribir) pasa a la vista previa, que tiene el
 -- mensaje tal cual, y empieza a seleccionar: se amplía con w, e, $, j… e y copia solo eso.
 -- Antes v seleccionaba dentro de la línea de búsqueda y solo salía el menú de which-key.
+-- Abre con el cursor en la lista, no en la búsqueda: antes la búsqueda estaba en modo de
+-- inserción y la y se escribía ahí sin copiar (comprobado 2026-12-15). / o i vuelven a buscar.
 local function historial(opts)
   return vim.tbl_deep_extend("force", opts, {
+    focus = "list",
     actions = {
       copiar_notificacion = function(picker)
         local partes = {}
@@ -120,6 +123,7 @@ local function historial(opts)
           ["<c-y>"] = { "copiar_notificacion", mode = { "n", "i" } },
           ["<c-v>"] = { "seleccionar_texto", mode = { "n", "i" } },
           ["v"] = { "seleccionar_texto", mode = "n" },
+          ["y"] = { "copiar_notificacion", mode = "n" },
         },
       },
       list = { keys = { ["y"] = "copiar_notificacion", ["v"] = "seleccionar_texto" } },
@@ -800,7 +804,7 @@ return {
       {
         "<leader>nh",
         function()
-          Snacks.picker.notifications(historial({ title = "Historial de notificaciones · y copia · v selecciona texto" }))
+          Snacks.picker.notifications(historial({ title = "Notificaciones · y copia · v selecciona" }))
         end,
         desc = "Historial de notificaciones (y copia, v selecciona)",
       },
@@ -895,7 +899,7 @@ return {
       {
         "<leader>nf",
         function()
-          Snacks.picker.notifications(historial({ title = "Errores de Neovim · y copia · v selecciona texto", filter = "error" }))
+          Snacks.picker.notifications(historial({ title = "Errores · y copia · v selecciona", filter = "error" }))
         end,
         desc = "Ver solo errores",
       },
