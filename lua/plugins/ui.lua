@@ -74,7 +74,9 @@ local function texto_de(n)
 end
 
 -- Opciones del historial de notificaciones: y (o Ctrl+y al escribir) copia la elegida o
--- las marcadas con Tab
+-- las marcadas con Tab. v (o Ctrl+v al escribir) pasa a la vista previa, que tiene el
+-- mensaje tal cual, y empieza a seleccionar: se amplía con w, e, $, j… e y copia solo eso.
+-- Antes v seleccionaba dentro de la línea de búsqueda y solo salía el menú de which-key.
 local function historial(opts)
   return vim.tbl_deep_extend("force", opts, {
     actions = {
@@ -87,10 +89,46 @@ local function historial(opts)
           copiar(table.concat(partes, "\n\n"), #partes == 1 and "la notificación" or (#partes .. " notificaciones"))
         end
       end,
+      seleccionar_texto = function(picker)
+        if not picker:current() then return end
+        picker:focus("preview", { show = true })
+        vim.schedule(function()
+          local win = picker.preview and picker.preview.win and picker.preview.win.win
+          if not (win and vim.api.nvim_win_is_valid(win)) then return end
+          vim.api.nvim_set_current_win(win)
+          vim.cmd.stopinsert()
+          vim.api.nvim_win_set_cursor(win, { 1, 0 })
+          vim.api.nvim_feedkeys("v", "n", false)
+          Snacks.notifier.notify("Amplía con w e $ j · y copia la selección · Y copia la línea · i vuelve a la lista",
+            vim.log.levels.INFO, { title = "Seleccionar texto", history = false, timeout = 4000 })
+        end)
+      end,
+      copiar_seleccion = function()
+        local modo = vim.fn.mode()
+        if not modo:match("^[vV\22]") then return end
+        local lineas = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = modo })
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "n", false)
+        copiar(table.concat(lineas, "\n"), "la selección")
+      end,
+      copiar_linea = function()
+        copiar(vim.api.nvim_get_current_line(), "la línea")
+      end,
     },
     win = {
-      input = { keys = { ["<c-y>"] = { "copiar_notificacion", mode = { "n", "i" } } } },
-      list = { keys = { ["y"] = "copiar_notificacion" } },
+      input = {
+        keys = {
+          ["<c-y>"] = { "copiar_notificacion", mode = { "n", "i" } },
+          ["<c-v>"] = { "seleccionar_texto", mode = { "n", "i" } },
+          ["v"] = { "seleccionar_texto", mode = "n" },
+        },
+      },
+      list = { keys = { ["y"] = "copiar_notificacion", ["v"] = "seleccionar_texto" } },
+      preview = {
+        keys = {
+          ["y"] = { "copiar_seleccion", mode = "x" },
+          ["Y"] = { "copiar_linea", mode = "n" },
+        },
+      },
     },
   })
 end
@@ -304,7 +342,27 @@ return {
           { section = "header" },
           { icon = " ", title = "Atajos de teclado", section = "keys", indent = 2, padding = 1 },
           { icon = " ", title = "Archivos recientes", section = "recent_files", indent = 2, padding = 1 },
-          { icon = " ", title = "Proyectos", section = "projects", indent = 2, padding = 1 },
+          {
+            icon = " ",
+            title = "Proyectos",
+            section = "projects",
+            indent = 2,
+            padding = 1,
+            -- Snacks cierra el dashboard (es flotante), cambia de carpeta y luego intenta
+            -- restaurar la sesión con esa ventana ya cerrada: falla con «Invalid 'win'» y no
+            -- se ve nada. Aquí se hace directo: se entra a la carpeta y se restaura su sesión
+            -- si existe; si no, se abre el buscador de archivos.
+            action = function(dir)
+              vim.fn.chdir(dir)
+              local ok, persistence = pcall(require, "persistence")
+              if ok and (vim.fn.filereadable(persistence.current()) == 1
+                  or vim.fn.filereadable(persistence.current({ branch = false })) == 1) then
+                persistence.load()
+              else
+                Snacks.picker.files({ cwd = dir })
+              end
+            end,
+          },
           { section = "startup" },
         },
       },
@@ -742,9 +800,9 @@ return {
       {
         "<leader>nh",
         function()
-          Snacks.picker.notifications(historial({ title = "Historial de notificaciones · y copia" }))
+          Snacks.picker.notifications(historial({ title = "Historial de notificaciones · y copia · v selecciona texto" }))
         end,
-        desc = "Historial de notificaciones (y copia)",
+        desc = "Historial de notificaciones (y copia, v selecciona)",
       },
       {
         "<leader>ny",
@@ -837,7 +895,7 @@ return {
       {
         "<leader>nf",
         function()
-          Snacks.picker.notifications(historial({ title = "Errores de Neovim · y copia", filter = "error" }))
+          Snacks.picker.notifications(historial({ title = "Errores de Neovim · y copia · v selecciona texto", filter = "error" }))
         end,
         desc = "Ver solo errores",
       },
