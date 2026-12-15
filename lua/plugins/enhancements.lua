@@ -487,6 +487,56 @@ return {
       vim.keymap.set("n", "<leader>st", open_todos_all, { desc = "📝 Marcas del proyecto (todas)", silent = true })
       vim.keymap.set("n", "<leader>sT", open_todos_by_keyword, { desc = "📝 Buscar una marca (PENDIENTE, ARREGLAR…)", silent = true })
 
+      -- Insertar una marca: elige en el menú y queda «# PENDIENTE: |» encima de la línea
+      -- (o en ella, si está vacía), listo para escribir. El comentario lo pone
+      -- vim._comment según el lenguaje donde está el cursor: # en un bloque de R de un
+      -- .qmd, <!-- --> en su texto, -- en Lua.
+      local PARA_QUE = {
+        PENDIENTE = "algo por hacer", ARREGLAR = "un error conocido", OJO = "cuidado con esto",
+        TRUCO = "solución provisional", RENDIMIENTO = "código lento por mejorar",
+        NOTA = "explicación importante", PRUEBA = "pruebas", INVESTIGAR = "algo por estudiar",
+        DATOS = "origen o forma de los datos", METODO = "decisión metodológica",
+        CITA = "referencia por citar", REVISAR = "verificar después", BORRADOR = "sin terminar",
+      }
+      local function insertar_marca()
+        local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+        vim.ui.select(all_keywords(), {
+          prompt = "Insertar la marca",
+          format_item = function(k)
+            return string.format("%s %-12s %s", (opts.keywords[k] or {}).icon or "", k, PARA_QUE[k] or "")
+          end,
+        }, function(k)
+          if not k or not vim.api.nvim_win_is_valid(win) then return end
+          vim.api.nvim_set_current_win(win)
+          local fila = vim.api.nvim_win_get_cursor(win)[1]
+          local linea = vim.api.nvim_buf_get_lines(buf, fila - 1, fila, false)[1] or ""
+          local sangria = linea:match("^%s*")
+          local texto = sangria .. k .. ": "
+          if linea:match("^%s*$") then
+            vim.api.nvim_buf_set_lines(buf, fila - 1, fila, false, { texto })
+          else
+            vim.api.nvim_buf_set_lines(buf, fila - 1, fila - 1, false, { texto })
+          end
+          -- En el texto de un .qmd o .Rmd el ftplugin de rmd deja «# %s» para todo el archivo,
+          -- y en Markdown «# …» es un título: ahí se usa el comentario de HTML
+          local ok_ts, lang = pcall(function()
+            return vim.treesitter.get_parser(buf):language_for_range({ fila - 1, #sangria, fila - 1, #sangria }):lang()
+          end)
+          if ok_ts and (lang == "markdown" or lang == "markdown_inline") then
+            vim.api.nvim_buf_set_lines(buf, fila - 1, fila, false, { sangria .. "<!-- " .. k .. ":  -->" })
+          else
+            pcall(function() require("vim._comment").toggle_lines(fila, fila, { fila, #sangria }) end)
+          end
+          local nueva = vim.api.nvim_buf_get_lines(buf, fila - 1, fila, false)[1]
+          -- En comentarios con cierre (<!-- PENDIENTE:  -->) el cursor va antes del cierre
+          local fin = nueva:find(k .. ":", 1, true)
+          local col = fin and (fin + #k + 1) or #nueva
+          vim.api.nvim_win_set_cursor(win, { fila, col })
+          if col >= #nueva then vim.cmd("startinsert!") else vim.cmd("startinsert") end
+        end)
+      end
+      vim.keymap.set("n", "<leader>it", insertar_marca, { desc = "📝 Insertar marca (PENDIENTE, ARREGLAR, OJO…)", silent = true })
+
       -- Quickfix UX: abrir entrada y cerrar lista para volver al documento
       vim.api.nvim_create_autocmd("FileType", {
         pattern = "qf",
