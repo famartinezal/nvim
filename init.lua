@@ -35,6 +35,8 @@ require("config.documentos").setup()
 require("config.sumatra_sync").setup()
 -- Load UI fixes (cmdline popup, window sizing)
 require("config.ui-fixes")
+-- Pantalla de inicio: cargar los complementos de archivo mientras está a la vista
+require("config.precarga").setup()
 
 -- Estilos CopilotChat
 vim.api.nvim_set_hl(0, "CopilotChatHeader", { fg = "#7C3AED", bold = true })

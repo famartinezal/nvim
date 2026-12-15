@@ -86,8 +86,11 @@ return {
           end
           vim.api.nvim_del_augroup_by_id(grupo)
           require("lazy").load({ plugins = { "R.nvim" } })
-          -- Como hace lazy con ft: repetir FileType para que se apliquen los ftplugin de R.nvim
-          vim.api.nvim_exec_autocmds("FileType", { buffer = ev.buf, modeline = false })
+          -- Repetir FileType solo para cargar los ftplugin de R.nvim (r_rnvim.lua…), que es
+          -- todo lo que trae. Antes se repetía para todos (treesitter, LSP, consola…) y
+          -- costaba unos 70 ms más al abrir cada primer archivo de R (medido el 2026-12-14).
+          -- R.nvim solo pone teclas con <localleader>: no tapa las de consola.lua.
+          vim.api.nvim_exec_autocmds("FileType", { group = "filetypeplugin", buffer = ev.buf, modeline = false })
         end,
       })
     end,
