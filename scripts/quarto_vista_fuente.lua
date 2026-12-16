@@ -1,6 +1,11 @@
 -- Enriquecimiento local de la vista HTML de Quarto con posiciones de origen para Neovim.
-local archivo = os.getenv("NVIM_SOURCE_PREVIEW_FILE")
-local ruta_js = os.getenv("NVIM_SOURCE_PREVIEW_JS")
+-- Neovim manda las rutas con %XX en lo que no es ASCII (ver documentos.lua): os.getenv en
+-- Windows no devuelve UTF-8 y el io.open de Quarto fallaba con carpetas con tilde.
+local function decodificar(ruta)
+  return ruta and (ruta:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+local archivo = decodificar(os.getenv("NVIM_SOURCE_PREVIEW_FILE"))
+local ruta_js = decodificar(os.getenv("NVIM_SOURCE_PREVIEW_JS"))
 local puerto = os.getenv("NVIM_SOURCE_PREVIEW_PORT")
 local token = os.getenv("NVIM_SOURCE_PREVIEW_TOKEN")
 

@@ -438,10 +438,16 @@ local function previa_quarto(buf, archivo, elegir)
       return avisar("No se pudo iniciar el salto a Neovim: " .. tostring(err), vim.log.levels.ERROR)
     end
     env = env or {}
-    env.NVIM_SOURCE_PREVIEW_FILE = archivo
+    -- Las rutas van con %XX en lo que no es ASCII: en Windows el filtro de Pandoc lee las
+    -- variables en la página de códigos ANSI y una tilde (AMTEC_segmentación) llegaba
+    -- rota: «cannot encode character '\65533'» (2026-12-16). El filtro las decodifica.
+    local function solo_ascii(ruta)
+      return (ruta:gsub("[%%\128-\255]", function(c) return ("%%%02X"):format(c:byte()) end))
+    end
+    env.NVIM_SOURCE_PREVIEW_FILE = solo_ascii(archivo)
     env.NVIM_SOURCE_PREVIEW_PORT = tostring(puerto)
     env.NVIM_SOURCE_PREVIEW_TOKEN = token
-    env.NVIM_SOURCE_PREVIEW_JS = rutas.config .. "/scripts/vista_fuente.js"
+    env.NVIM_SOURCE_PREVIEW_JS = solo_ascii(rutas.config .. "/scripts/vista_fuente.js")
     local args = {
       "preview",
       archivo,
