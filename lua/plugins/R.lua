@@ -160,8 +160,22 @@ return {
           mason = false,
           cmd = { "R", "--no-echo", "-e", "languageserver::run()" },
           offset_encoding = "utf-8",
-          -- Lógica para detectar la raíz de un proyecto de R
-          root_markers = { "DESCRIPTION", "NAMESPACE", ".Rbuildignore", ".git" },
+          -- Raíz del proyecto: primero las marcas de un proyecto de R o Quarto, luego .git y,
+          -- si no hay ninguna, la carpeta del archivo. lspconfig usaba .git o la carpeta de
+          -- usuario entera (root_dir gana a root_markers): con un .qmd de AMTEC la raíz era
+          -- ambientes (143 479 archivos) o C:\Users\70sissoporte (comprobado 2026-12-16).
+          root_dir = function(bufnr, on_dir)
+            -- Una sola función: vim.fs.root no admite funciones dentro de una lista de marcas
+            local function de_proyecto(nombre)
+              return nombre == "DESCRIPTION" or nombre == "renv.lock" or nombre == "_quarto.yml"
+                or nombre:match("%.Rproj$") ~= nil
+            end
+            on_dir(vim.fs.root(bufnr, de_proyecto) or vim.fs.root(bufnr, ".git")
+              or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
+          end,
+          -- Sin vigilar los cambios de archivos de toda la raíz: con la carpeta de usuario,
+          -- Neovim gastaba 2,8 s de CPU cada 10 s en reposo; sin la vigilancia, 0,16 s.
+          capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = false } } },
           -- En .qmd/.Rmd, languageserver deja en blanco todo lo que no es R antes de
           -- pasar lintr; así cada línea después de la última celda de R salía marcada
           -- con «Remove trailing blank lines.» (también la celda de JavaScript). Ese
