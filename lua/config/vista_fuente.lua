@@ -40,6 +40,11 @@ local function posicionar(sesion, linea)
     vim.api.nvim_win_set_cursor(ventana, { linea, 0 })
     pcall(vim.cmd, "normal! zv")
     pcall(vim.cmd, "normal! zz")
+    -- Al volver del navegador se espera estar en modo normal, no escribiendo en la línea
+    if vim.api.nvim_get_mode().mode:match("^[iR]") then
+      vim.cmd.stopinsert()
+    end
+    require("config.traer_al_frente").todo()
   end)
 end
 
