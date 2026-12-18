@@ -34,9 +34,12 @@ vim.opt.autowrite = true -- Auto-save when switching buffers
 -- Add vertical line at column 80
 vim.opt.colorcolumn = "80"
 
--- Cursor vertical fino en todos los modos
--- (requiere soporte DECSCUSR del terminal)
-vim.opt.guicursor = "a:ver10"
+-- Cursor: bloque en normal y visual, barra al escribir, subrayado al reemplazar (2026-12-18;
+-- antes "a:ver10", barra fina en todo). En la terminal el grosor no se puede elegir: la
+-- secuencia DECSCUSR solo pide forma (bloque, barra o subrayado) y el número se ignora.
+-- El bloque además es la forma que smear-cursor espera en modo normal
+-- (vertical_bar_cursor = false), así la estela termina en un cursor de su mismo tamaño.
+vim.opt.guicursor = "n-v-c-sm:block,i-ci-ve:ver25,r-cr-o:hor20"
 
 -- Folding defaults: do NOT create folds automatically on open
 vim.o.foldmethod = "manual"
