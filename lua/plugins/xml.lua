@@ -71,13 +71,8 @@ return {
           vim.opt_local.expandtab = true
           vim.opt_local.autoindent = true
           vim.opt_local.smartindent = true
-
-          -- XML-specific options
-          vim.opt_local.foldmethod = "syntax"
-          vim.opt_local.foldlevelstart = 1
-
-          -- Enable syntax highlighting for embedded content
-          vim.g.xml_syntax_folding = 1
+          -- El plegado lo hace treesitter (foldexpr de LazyVim). Antes era "syntax", que no
+          -- plegaba nada: con treesitter activo el búfer no tiene 'syntax' (2026-12-18).
 
           -- Atajos XML solo en este búfer (antes eran un `config` de which-key que
           -- reemplazaba la configuración de which-key de LazyVim).
@@ -121,10 +116,11 @@ return {
     end,
   },
 
-  -- Custom XML commands and utilities
+  -- Comandos propios de XML. Antes colgaban de "vim-scripts/xml.vim", que se quitó
+  -- (2026-12-18): ponía más de 30 atajos con <LocalLeader> (\) y convertía «;;» en una
+  -- etiqueta mientras se escribía; cerrar etiquetas ya lo hace nvim-ts-autotag de LazyVim.
   {
-    "vim-scripts/xml.vim",
-    ft = { "xml", "xsd", "xsl", "xslt", "wsdl" },
+    "amadeus/vim-xml",
     init = function()
       -- Create custom XML commands
       vim.api.nvim_create_user_command("XMLTidy", function()
