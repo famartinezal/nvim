@@ -134,7 +134,12 @@ function Pandoc(documento)
 end
 
 function Header(elemento)
-  return marcar(elemento, buscar_texto(pandoc.utils.stringify(elemento.content)))
+  -- Con number-sections, Quarto ya metió el número («4 Conceptos…») cuando corre este
+  -- filtro, y ese número no está en el .qmd: con él ningún título numerado se encontraba.
+  local sin_numero = elemento.content:filter(function(e)
+    return not (e.t == "Span" and e.classes:includes("header-section-number"))
+  end)
+  return marcar(elemento, buscar_texto(pandoc.utils.stringify(sin_numero)))
 end
 
 function CodeBlock(elemento)
