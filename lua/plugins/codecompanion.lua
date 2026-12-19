@@ -125,6 +125,13 @@ local entrada_ayuda = {
     -- Función, no tabla: así lo esperan todos los selectores de CodeCompanion
     items = function()
       return {
+        { name = "❓ Preguntarle a la IA cómo se usa", description = "Abre el chat con /ayuda: escribe tu duda y Ctrl+Enter",
+          callback = function()
+            if ia.listo() then
+              vim.cmd("CodeCompanion /ayuda")
+              require("config.ia_ayuda").listo_para_preguntar(require("codecompanion").last_chat())
+            end
+          end },
         { name = "📖 Guía rápida", description = "Atajos, instrucciones, revisar cambios y costos", callback = function() ia.ayuda() end },
         { name = "🩺 Estado de la IA", description = "Clave, conexión, Claude Code y últimos errores", callback = function() ia.estado() end },
         { name = "🔑 Guardar la clave de API", description = "Guarda la clave de Anthropic fuera del repositorio", callback = function() ia.guardar_clave() end },
@@ -252,6 +259,42 @@ local function seleccion_al_chat()
   })
 end
 
+-- Entrada «Opciones del chat» para el menú de acciones (<leader>ap). Va después de la ayuda.
+local function entrada_opciones()
+  local items = {}
+  for _, o in ipairs(opciones_del_chat()) do
+    items[#items + 1] = { name = o.texto, description = o.desc, callback = function() usar_opcion(o) end }
+  end
+  return {
+    name = "💬 Opciones del chat (/ # @) …",
+    interaction = " ",
+    description = "Comandos, contexto y herramientas del chat, explicados",
+    type = "static",
+    opts = { stop_context_insertion = true },
+    picker = { prompt = "💬 Opciones del chat", columns = { "description" }, items = function() return items end },
+  }
+end
+
+-- 📝 Resumir y explicar en sencillo (<leader>az). Con texto seleccionado dentro del chat,
+-- se pide en ese mismo chat; en cualquier otro búfer, con /resumir (prompts/22-resumir.md).
+local function resumir(modo)
+  local en_archivo = instruccion("<leader>az", "resumir", "", modo)[2]
+  return {
+    "<leader>az",
+    function()
+      if modo == "v" and vim.bo.filetype == "codecompanion" then
+        local buf, lineas = vim.api.nvim_get_current_buf(), require("config.ia_resumir").seleccion()
+        vim.schedule(function() require("config.ia_resumir").en_chat_codecompanion(buf, lineas) end)
+        return "<Esc>"
+      end
+      return en_archivo()
+    end,
+    mode = modo, expr = true,
+    desc = modo == "v" and "📝 Resumir y explicar en sencillo lo seleccionado (también en el chat)"
+      or "📝 Resumir y explicar en sencillo el archivo o la nota",
+  }
+end
+
 local function menu_opciones_chat()
   vim.ui.select(opciones_del_chat(), {
     prompt = "💬 Opciones del chat · / comando · # mostrar algo a la IA · @ dejar que actúe",
@@ -271,6 +314,7 @@ return {
   cmd = { "CodeCompanion", "CodeCompanionChat", "CodeCompanionActions" },
   init = function()
     ia.comandos() -- :IAClave, :IAEstado, :IAAyuda, disponibles desde el arranque
+    require("config.ia_gasto").comandos() -- :IASaldo: lo gastado y lo que queda
     ia.avisos() -- «La IA está trabajando…» y qué teclas usar al revisar cambios
     require("config.ia_aplicar").setup() -- gp / gP en el chat y <leader>ay: código al archivo
   end,
@@ -285,6 +329,8 @@ return {
     { "<leader>ao", menu_opciones_chat, desc = "💬 Opciones del chat: / comandos · # contexto · @ herramientas" },
     instruccion("<leader>ax", "explicar", "🧩 Explicar la selección (código o texto)"),
     instruccion("<leader>ax", "explicar", "🧩 Explicar el archivo o la nota (resumen breve)", "n"),
+    resumir("v"),
+    resumir("n"),
     instruccion("<leader>af", "corregir", "🧩 Corregir errores de la selección (cambios revisables)"),
     instruccion("<leader>aC", "comentar", "🧩 Comentar la selección: explica el porqué (revisable)"),
     instruccion("<leader>aD", "documentar", "🧩 Documentar funciones: roxygen2, docstrings (revisable)"),
@@ -298,29 +344,16 @@ return {
     { "<leader>aE", function() ia.estado() end, desc = "🩺 Estado de la IA y errores" },
     { "<leader>ak", function() ia.guardar_clave() end, desc = "🔑 Guardar la clave de API" },
     { "<leader>am", function() ia.elegir_modelo() end, desc = "🧠 Cambiar el modelo de IA (Sonnet, Opus, Haiku, Fable)" },
+    { "<leader>a$", function() require("config.ia_gasto").detalle() end, desc = "💵 Gasto de la IA y saldo que queda" },
   },
   config = function(_, opts)
     require("codecompanion").setup(opts)
     -- Con selección, solo se aplica lo que cambia dentro de ella
     require("config.ia_proteccion").codecompanion()
-    -- El menú de acciones muestra las entradas en orden de llegada, sin ordenar:
-    -- la ayuda se agrega al inicio de las acciones fijas para que salga de primera.
-    local ok, fijas = pcall(require, "codecompanion.action_palette.static")
-    if ok and type(fijas) == "table" then
-      local items = {}
-      for _, o in ipairs(opciones_del_chat()) do
-        items[#items + 1] = { name = o.texto, description = o.desc, callback = function() usar_opcion(o) end }
-      end
-      table.insert(fijas, 1, {
-        name = "💬 Opciones del chat (/ # @) …",
-        interaction = " ",
-        description = "Comandos, contexto y herramientas del chat, explicados",
-        type = "static",
-        opts = { stop_context_insertion = true },
-        picker = { prompt = "💬 Opciones del chat", columns = { "description" }, items = function() return items end },
-      })
-      table.insert(fijas, 1, entrada_ayuda)
-    end
+    -- /ayuda en el chat: se ve al elegirlo y funciona también escrito completo
+    require("config.ia_ayuda").setup()
+    -- Menú de acciones (<leader>ap) en español, con la ayuda y las opciones del chat de primeras
+    require("config.ia_paleta").preparar({ entrada_ayuda, entrada_opciones() })
     ia.ajustar_ui()
     ia.traducir_titulos()
   end,
@@ -331,7 +364,8 @@ return {
         http = {
           anthropic = function()
             local lista_modelos = require("codecompanion.adapters.http.anthropic").schema.model.choices
-            return require("codecompanion.adapters").extend("anthropic", {
+            -- ia_gasto lee el consumo de cada respuesta para mostrar lo gastado y lo que queda
+            return require("config.ia_gasto").vigilar(require("codecompanion.adapters").extend("anthropic", {
               env = { api_key = function() return ia.leer_clave() end },
               schema = {
                 model = {
@@ -350,7 +384,7 @@ return {
                   end,
                 },
               },
-            })
+            }))
           end,
         },
       },
@@ -441,7 +475,9 @@ return {
           opts = { title = "Acciones de IA" }, -- incluye también las instrucciones de fábrica
         },
         chat = {
-          intro_message = "Ctrl+Enter envía · Enter nueva línea · gp pasa el código al archivo · ? atajos · :IAAyuda guía",
+          -- Al final de cada respuesta: tokens, su costo, lo gastado en el mes y lo que queda
+          token_count = function(tokens, adapter) return require("config.ia_gasto").texto_tokens(tokens, adapter) end,
+          intro_message = "Ctrl+Enter envía · gp lleva el código al archivo · ? atajos · ¿Dudas? /ayuda y tu pregunta",
           -- Flotante, centrada y con bordes redondeados (antes, dividida abajo)
           window = { layout = "float", width = 0.85, height = 0.85, border = "rounded" },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },

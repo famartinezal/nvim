@@ -2,11 +2,13 @@
 -- portapapeles. Antes eran 5 pasos (Esc, cursor en el bloque, gy, volver, "+p).
 --
 -- Dentro del chat (CodeCompanion), con el cursor en un bloque de código:
---   gp  pasa el bloque al archivo: si enviaste una selección al chat, la REEMPLAZA;
---       si no, lo inserta debajo del cursor. Cierra el chat y deja el resultado resaltado.
+--   gp  pasa el bloque al archivo: si enviaste una selección al chat, abre la REVISIÓN
+--       parte por parte de esas líneas (Ctrl+y acepta un bloque, Ctrl+Enter todo, Esc
+--       nada; config/ia_revision.lua) y no toca nada fuera de ellas. Sin selección, lo
+--       inserta debajo del cursor. Cierra el chat.
 --   gP  lo inserta siempre debajo del cursor (ignora la selección enviada).
 -- Desde el archivo, sin abrir el chat:
---   <leader>ay  pega aquí el último bloque del chat (en visual, reemplaza lo seleccionado).
+--   <leader>ay  pega aquí el último bloque del chat (en visual, revisa el reemplazo de lo seleccionado).
 --
 -- Ayudas visuales: el bloque bajo el cursor muestra a la derecha qué hará gp, el pie del
 -- chat lista las teclas, y al terminar el texto nuevo se resalta y un aviso dice qué cambió.
@@ -118,7 +120,7 @@ local function destino(forzar_insertar)
       return {
         buf = buf, modo = "reemplazar", s = s, e = e,
         win = origen and origen.buf == buf and origen.win or nil,
-        texto = ("reemplaza las líneas %d–%d de %s"):format(s, e, nombre_de(buf)),
+        texto = ("revisar parte por parte las líneas %d–%d de %s"):format(s, e, nombre_de(buf)),
       }
     end
   end
@@ -157,20 +159,35 @@ local function ocultar_chat(chat_buf)
   end
 end
 
+--- Reemplazar la selección: se revisa parte por parte en el archivo (config/ia_revision.lua)
+--- y solo cambia lo que apruebes, dentro de las líneas seleccionadas.
+local function revisar_reemplazo(d, lineas)
+  local total_antes = vim.api.nvim_buf_line_count(d.buf)
+  require("config.ia_revision").reemplazar({
+    buf = d.buf, win = d.win, s = d.s, e = d.e, lineas = lineas, origen = "CodeCompanion",
+    al_terminar = function(final)
+      -- La selección pasa a cubrir el texto que quedó, para aplicar otra respuesta encima.
+      -- Solo cambió lo de adentro, así que su final se corre lo mismo que el archivo.
+      local fin = d.e + #final - total_antes
+      if fin >= d.s then
+        M.recordar_seleccion(d.buf, d.s, fin)
+      else
+        M.olvidar_seleccion()
+      end
+    end,
+  })
+end
+
 --- Escribe las líneas en el destino, deja el cursor ahí y resalta lo nuevo un par de segundos.
 local function escribir(d, lineas, ir_al_archivo)
   if not vim.bo[d.buf].modifiable then
     return avisar(("%s no se puede modificar."):format(nombre_de(d.buf)), vim.log.levels.ERROR)
   end
-  local ini, fin
   if d.modo == "reemplazar" then
-    vim.api.nvim_buf_set_lines(d.buf, d.s - 1, d.e, false, lineas)
-    ini, fin = d.s, d.s + math.max(#lineas, 1) - 1
-    M.recordar_seleccion(d.buf, ini, fin) -- la selección ahora cubre el texto nuevo
-  else
-    vim.api.nvim_buf_set_lines(d.buf, d.fila, d.fila, false, lineas)
-    ini, fin = d.fila + 1, d.fila + math.max(#lineas, 1)
+    return revisar_reemplazo(d, lineas)
   end
+  vim.api.nvim_buf_set_lines(d.buf, d.fila, d.fila, false, lineas)
+  local ini, fin = d.fila + 1, d.fila + math.max(#lineas, 1)
 
   local win = d.win
   if ir_al_archivo then
@@ -259,7 +276,7 @@ local function pista(buf)
   })
 end
 
-local PIE = " gp pegar en el archivo · gP insertar debajo · gy copiar · ? atajos "
+local PIE = " gp revisar en el archivo · gP insertar debajo · gy copiar · ? atajos "
 
 --- Registra todo. Se llama una vez desde el arranque (init de CodeCompanion).
 function M.setup()
@@ -282,7 +299,7 @@ function M.setup()
         vim.keymap.set("n", lhs, function() M.aplicar(forzar) end,
           { buffer = ev.buf, silent = true, nowait = true, desc = desc })
       end
-      mapa("gp", false, "📋 Pasar el código al archivo (reemplaza la selección o inserta debajo)")
+      mapa("gp", false, "📋 Llevar el código al archivo (con selección: revisar parte por parte)")
       mapa("gP", true, "📋 Insertar el código debajo del cursor del archivo")
       vim.api.nvim_create_autocmd({ "CursorMoved", "BufEnter" }, {
         group = g, buffer = ev.buf, callback = function() pista(ev.buf) end,
@@ -335,7 +352,7 @@ function M.setup()
   vim.keymap.set("n", "<leader>ay", function() M.pegar_ultimo(false) end,
     { desc = "📋 Pegar aquí el último código del chat (debajo del cursor)" })
   vim.keymap.set("x", "<leader>ay", function() M.pegar_ultimo(true) end,
-    { desc = "📋 Reemplazar lo seleccionado con el último código del chat" })
+    { desc = "📋 Reemplazar lo seleccionado con el último código del chat (revisar parte por parte)" })
 end
 
 return M

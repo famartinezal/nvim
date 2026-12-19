@@ -4,6 +4,7 @@
 --   :IAClave   guarda la clave de API de Anthropic (se escribe oculta)
 --   :IAEstado  revisa clave, conexión y últimos errores
 --   :IAAyuda   guía rápida: cómo usar el chat, la edición en línea y el diff
+--   :IASaldo   lo gastado y lo que queda (está en config/ia_gasto.lua)
 --
 -- La clave se guarda en un archivo fuera del repositorio. Nunca se escribe en el código
 -- ni en ANTHROPIC_API_KEY: esa variable haría que Claude Code cobre por la API en vez de
@@ -267,6 +268,10 @@ function M.estado()
   fila(not vim.env.ANTHROPIC_API_KEY, "Variable ANTHROPIC_API_KEY: " .. (vim.env.ANTHROPIC_API_KEY
     and "**definida**: Claude Code cobrará por la API. Bórrala." or "no definida (bien)"))
   fila(true, ("Adaptador por defecto: `%s`, modelo `%s`"):format(M.adaptador_por_defecto(), M.modelo))
+  local bien, gasto = pcall(function() return require("config.ia_gasto").resumen() end)
+  if bien then
+    fila(true, gasto)
+  end
   l[#l + 1] = ""
   l[#l + 1] = "## Últimos errores del registro"
   local errs = ultimos_errores(4)
@@ -301,6 +306,7 @@ M.guia = {
   "- Menú `<leader>a` (which-key): `<leader>ah` guía, `<leader>aE` estado, `<leader>ak` clave.",
   "- Menú de acciones `<leader>ap`: primera opción «📖 Ayuda de la IA (español)».",
   "- Dentro del chat: `gh` guía, `gH` estado, `?` todos los atajos.",
+  "- **Pregúntale a la IA:** en el chat, `/ayuda` y tu duda (en Copilot, `/Ayuda`).",
   "- En un diff de la IA: `?` muestra las teclas.",
   "",
   "## Las tres formas de usarla",
@@ -325,12 +331,13 @@ M.guia = {
   "Verás a la derecha del bloque qué va a pasar.",
   "| Tecla | Qué hace |",
   "|---|---|",
-  "| `gp` (en el chat) | Pasa el bloque al archivo: **reemplaza la selección** que enviaste con `<leader>aq`, o lo inserta debajo del cursor. Cierra el chat y resalta lo nuevo |",
+  "| `gp` (en el chat) | Lleva el bloque al archivo. Si enviaste una selección con `<leader>aq`, abre la **revisión parte por parte** de esas líneas (`Ctrl+y` un bloque, `Ctrl+Enter` todo, `Esc` nada) y no toca nada fuera de ellas. Sin selección, lo inserta debajo del cursor |",
   "| `gP` (en el chat) | Lo inserta siempre debajo del cursor del archivo, sin tocar la selección |",
   "| `gy` (en el chat) | Solo copia el bloque al portapapeles |",
   "| `<leader>ay` (en el archivo) | Pega el último código del chat debajo del cursor, sin abrir el chat |",
-  "| `<leader>ay` (en visual) | Reemplaza lo seleccionado con el último código del chat |",
+  "| `<leader>ay` (en visual) | Revisa parte por parte el reemplazo de lo seleccionado por el último código del chat |",
   "El archivo queda modificado, no guardado: `u` deshace, `:w` guarda.",
+  "En el chat de Copilot (`<leader>kq`) es igual: `Ctrl+y` o `Ctrl+Enter` sobre la respuesta abre la revisión.",
   "",
   "## Enviar una imagen al chat",
   "- Captura de pantalla (`Win+Shift+S`): en el chat, `<leader>ii`. Escribe un enlace `[Imagen](<ruta>)` y,",
@@ -342,6 +349,7 @@ M.guia = {
   "| Atajo | Acción |",
   "|---|---|",
   "| `<leader>ax` | Explicar código paso a paso, o resumir una nota o texto (selección o archivo) |",
+  "| `<leader>az` | **Resumir y explicar en sencillo**, breve (selección o archivo). Seleccionando texto **dentro del chat** (p. ej. una respuesta larga), lo pide en ese mismo chat. En el chat también: `/resumir` |",
   "| `<leader>af` | Corregir errores (solo selección; te muestra el diff) |",
   "| `<leader>aC` | Comentar: agrega comentarios breves que explican el porqué (solo selección) |",
   "| `<leader>aD` | Documentar funciones con docstrings NumPy, roxygen2… (solo selección) |",
@@ -352,7 +360,8 @@ M.guia = {
   "",
   "**Copilot usa las mismas letras con `<leader>k`** (incluido en la suscripción, sin pago",
   "por uso): `kq` chat, `ke` editar o generar, `kx` explicar, `kr` revisar, `kf` corregir,",
-  "`kt` pruebas, `kD` documentar, `kL` errores, `kM` commit, `kp` instrucciones, `km` modelo.",
+  "`kt` pruebas, `kD` documentar, `kL` errores, `kM` commit, `kp` instrucciones, `km` modelo,",
+  "`kz` resumir y explicar en sencillo (también con texto seleccionado en su chat, o `/Resumir`).",
   "",
   "En el menú de acciones también están «Optimizar» y «Traducir comentarios al español».",
   "",
@@ -382,8 +391,9 @@ M.guia = {
   "| `u` | Deshacer la última decisión de bloque |",
   "| `?` | Ver todas las teclas |",
   "",
-  "`Ctrl+Enter` acepta y `Esc` descarta en todos los casos: CodeCompanion, Copilot",
-  "(`<leader>ke`; en el chat, `Ctrl+Enter` con el cursor sobre la respuesta) y Claude Code.",
+  "Esta misma revisión se abre en «Editar con IA» (`<leader>ae`) y al llevar al archivo el código de",
+  "los dos chats: `gp` en CodeCompanion y `Ctrl+y` o `Ctrl+Enter` sobre la respuesta en Copilot.",
+  "`Ctrl+Enter` acepta y `Esc` descarta también en `<leader>ke` (Copilot) y en Claude Code.",
   "Si pediste el cambio con una selección,",
   "solo se aplica lo que cae dentro de ella; lo que la IA cambie fuera se ignora.",
   "",
@@ -392,8 +402,9 @@ M.guia = {
   "bloque (líneas seguidas que cambian juntas), no la línea suelta.",
   "",
   "## Dentro del chat",
-  "El chat se abre abajo. `Ctrl+Enter` envía (en modo normal o insertar); `Enter` hace una nueva",
-  "línea. Es la misma orden en CodeCompanion y en Copilot. `q` detiene la respuesta.",
+  "El chat se abre en una ventana flotante. `Ctrl+Enter` envía (en modo normal o insertar); `Enter` hace una nueva",
+  "línea. Es la misma orden en CodeCompanion y en Copilot. En modo normal (`Esc` si estás escribiendo),",
+  "`Ctrl+c` detiene la respuesta y `q` cierra el chat.",
   "`ga` cambia de modelo; `?` muestra todas las teclas. Al escribir `#`, `/` o `@` aparece",
   "un menú con lo disponible y su explicación. Si no las recuerdas: `<leader>ao`.",
   "",
@@ -427,13 +438,43 @@ M.guia = {
   "- `@{files}`: lee y edita archivos por ti (verás los cambios para aceptarlos).",
   "- `@{agent}`: además ejecuta comandos (pide permiso antes de cada uno).",
   "",
+  "## Chat de Copilot (`<leader>kq`)",
+  "Incluido en la suscripción de Copilot (sin pago por uso). Se maneja casi igual que el de CodeCompanion:",
+  "| Tecla | Qué hace |",
+  "|---|---|",
+  "| `Ctrl+Enter` | Envía tu mensaje. Con el cursor sobre una respuesta con código, la lleva al archivo para revisarla |",
+  "| `Ctrl+y` (sobre una respuesta) | Lleva el código al archivo y abre la **revisión parte por parte** (con selección, solo esas líneas) |",
+  "| `Ctrl+y` (en visual, en el chat) | Inserta lo seleccionado debajo del cursor del archivo |",
+  "| `gy` / `gd` | Copia el código de la respuesta / muestra el cambio |",
+  "| `gh` | Todas las teclas del chat de Copilot |",
+  "| `q` / `Ctrl+l` | Cierra el chat / empieza uno nuevo |",
+  "| `<leader>kS` / `<leader>km` | Detiene la respuesta / cambia el modelo |",
+  "| `/Nombre` | Instrucciones: `/Explain`, `/Resumir`, `/GeoReview`, `/SAR`, `/Fenologia`… (lista: `<leader>kp`) |",
+  "",
+  "## Preguntar cómo se usa",
+  "En cualquiera de los dos chats escribe `/ayuda` (CodeCompanion) o `/Ayuda` (Copilot) y tu pregunta;",
+  "responde con base en esta guía. Ej.: `/ayuda ¿cómo acepto solo una parte del cambio?` y `Ctrl+Enter`.",
+  "En CodeCompanion, al escribir `/ayu` sale el menú: `Enter` (o `Ctrl+y`) lo elige y queda «❓ Mi duda:»",
+  "para que escribas; `Tab` solo pasa a la opción siguiente. Escribirlo completo también funciona.",
+  "También en los menús: «❓ Preguntar cómo usar la IA» en `<leader>ap` y en `<leader>kp`.",
+  "",
   "## Costos",
-  "Con la API, cada mensaje cuesta según los tokens (se muestran al final de cada respuesta).",
+  "Con la API, cada mensaje cuesta según los tokens. Al final de cada respuesta ves los tokens, lo que costó,",
+  "lo gastado en el mes y lo que te queda: `(1313 tokens · US$0,004 · mes US$1,23 · quedan ≈US$98,77)`.",
+  "- `:IASaldo` o `<leader>a$`: detalle del gasto (mes, sesión, por modelo).",
+  "- `:IASaldo 87.40`: anota el saldo que ves en la consola (la API no lo informa). Desde ahí se le resta",
+  "  lo que gastes en Neovim; anótalo de nuevo cada semana o cuando lleguen los créditos del mes.",
   "El límite de 200 USD que pusiste en la consola de Anthropic protege tu gasto.",
 }
 
 function M.ayuda()
   M.flotante("IA: guía rápida", M.guia)
+end
+
+--- Textos comunes de las instrucciones (prompts/comun.lua), para usarlos también en Copilot.
+function M.comun()
+  local ok, comun = pcall(dofile, vim.fs.joinpath(vim.fn.stdpath("config"), "prompts", "comun.lua"))
+  return ok and comun or {}
 end
 
 --- Avisos de progreso: «Pensando…» mientras responde y qué hacer al terminar.

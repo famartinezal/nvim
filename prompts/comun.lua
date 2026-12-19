@@ -12,6 +12,36 @@ return {
       .. " Distingue lo seguro de lo probable; si algo depende del contexto o no lo sabes, dilo."
       .. " No inventes funciones, parámetros, referencias ni resultados.",
   }, "\n"),
+  -- Resumir y explicar en sencillo: la usan /resumir (CodeCompanion, <leader>az) y /Resumir
+  -- (Copilot, <leader>kz), sobre texto del archivo o del chat (config/ia_resumir.lua).
+  resumir = table.concat({
+    "Resume y explica el contenido de forma breve y en lenguaje sencillo, para alguien que no conoce el tema a fondo:",
+    "1. La idea principal en una o dos frases.",
+    "2. De tres a cinco puntos con lo esencial: datos, conclusiones, decisiones o pasos clave.",
+    "3. Si hay términos técnicos, explícalos en pocas palabras y conserva su nombre original."
+      .. " Si no hay, omite este punto.",
+    "Si es código, di qué hace y para qué sirve, con sus pasos clave (no línea por línea).",
+    "Máximo unas 150 palabras. Conserva cifras, unidades, supuestos e incertidumbre tal como aparecen."
+      .. " No agregues datos ni conclusiones que el contenido no diga; si algo es ambiguo o dudoso, dilo.",
+  }, "\n"),
+  -- Preguntar cómo se usa la IA: /ayuda (CodeCompanion) y /Ayuda (Copilot). Lleva la guía
+  -- de :IAAyuda (config/ia.lua), que describe tus atajos reales, no los de fábrica.
+  ayuda = function()
+    return table.concat({
+      "Eres la ayuda de la configuración de IA en Neovim de este usuario. Responde su pregunta sobre cómo"
+        .. " usarla con base SOLO en la guía de abajo.",
+      "Hay dos IA: CodeCompanion (atajos <leader>a, API de Anthropic con pago por uso) y Copilot (atajos"
+        .. " <leader>k, incluido en la suscripción). Si la respuesta cambia según la IA, dilo.",
+      "Responde en español sencillo y breve: primero la tecla o el comando exacto, luego los pasos (máximo 5)"
+        .. " y, si ayuda, un ejemplo corto. <leader> es la barra espaciadora.",
+      "Si la guía no lo cubre, dilo claramente y sugiere dónde mirar: ? dentro del chat (todas las teclas),"
+        .. " :IAAyuda (guía) o <leader>ap (menú de acciones). No inventes teclas, comandos ni opciones.",
+      "",
+      "GUÍA:",
+      "",
+      table.concat(require("config.ia").guia, "\n"),
+    }, "\n")
+  end,
   -- Forma de responder cuando la IA edita el archivo: solo código, comentarios breves.
   estilo_codigo = table.concat({
     "Forma de responder: entrega solo el código, sin explicaciones fuera de él.",

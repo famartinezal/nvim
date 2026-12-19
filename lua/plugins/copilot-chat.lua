@@ -37,7 +37,12 @@ local prompts = {
   FixError = "Please explain the error in the following text and provide a solution.",
   BetterNamings = "Please provide better names for the following variables and functions.",
   Documentation = "Please document the following code with the docstring style of its language (NumPy style for Python, roxygen2 for R, Julia docstrings, rustdoc for Rust, REM comments for .bat).",
-  Summarize = "Please summarize the following text.",
+  -- Resumir y explicar en sencillo: misma instrucción que /resumir de CodeCompanion
+  -- (prompts/comun.lua). Reemplaza a Summarize, que solo pedía «summarize».
+  Resumir = {
+    description = "📝 Resumir y explicar en sencillo (breve)",
+    prompt = require("config.ia_resumir").instruccion(),
+  },
   Spelling = "Please correct any grammar and spelling errors in the following text.",
   Wording = "Please improve the grammar and wording of the following text.",
   Concise = "Please rewrite the following text to make it more concise.",
@@ -133,7 +138,6 @@ local etiquetas = {
   Documentation = "🧩 Documentar el código (docstrings)",
   Optimize = "🧩 Optimizar velocidad o memoria",
   Commit = "🧩 Redactar el mensaje de commit",
-  Summarize = "✍️ Resumir el texto",
   Spelling = "✍️ Corregir ortografía y gramática",
   Wording = "✍️ Mejorar la redacción",
   Concise = "✍️ Hacer el texto más breve",
@@ -155,8 +159,8 @@ local function elegir_instruccion()
     end
   end
   -- Primero las instrucciones científicas, luego código y texto
-  local orden = { ["🌍"] = 1, ["🔬"] = 1, ["🐘"] = 1, ["📡"] = 1, ["🌾"] = 1, ["📄"] = 1, ["🦀"] = 1, ["📋"] = 1,
-    ["☁️"] = 1, ["💰"] = 1, ["🧹"] = 1, ["♻️"] = 1, ["🧩"] = 2, ["✍️"] = 3 }
+  local orden = { ["❓"] = 0, ["🌍"] = 1, ["🔬"] = 1, ["🐘"] = 1, ["📡"] = 1, ["🌾"] = 1, ["📄"] = 1, ["🦀"] = 1, ["📋"] = 1,
+    ["☁️"] = 1, ["💰"] = 1, ["🧹"] = 1, ["♻️"] = 1, ["🧩"] = 2, ["📝"] = 2, ["✍️"] = 3 }
   local function grupo(e)
     for icono, n in pairs(orden) do
       if e.texto:sub(1, #icono) == icono then return n end
@@ -176,7 +180,12 @@ local function elegir_instruccion()
     end),
   }, function(e)
     if not e then return end
-    if e.nombre == "Commit" then
+    if e.nombre == "Ayuda" then
+      -- La duda se escribe primero: enviar /Ayuda solo no tendría pregunta
+      require("config.copilot_generate")._caja("Copilot · ¿qué quieres saber de la IA?", function(texto)
+        require("CopilotChat").ask("/Ayuda " .. texto, { resources = {} })
+      end, "preguntar")
+    elseif e.nombre == "Commit" then
       vim.cmd("CopilotChatCommit") -- usa los cambios preparados en Git, no el archivo
     elseif visual then
       vim.cmd("CopilotChat" .. e.nombre)
@@ -187,6 +196,8 @@ local function elegir_instruccion()
 end
 
 -- Aceptar la respuesta del chat (Ctrl+Enter con el cursor en la respuesta; también Ctrl+y).
+-- Desde el 2026-12-18 el cambio no se escribe de una vez: se abre en el archivo para
+-- revisarlo parte por parte (Ctrl+y un bloque, Ctrl+Enter todo, Esc nada).
 -- El complemento cambia el archivo por el bloque de código y solo respeta las líneas
 -- si la respuesta las indica ("start_line=… end_line=…"); si no, borraba el resto del
 -- archivo (pasó el 2026-12-12). Aquí:
@@ -290,17 +301,27 @@ local function aceptar_con_cuidado(source)
     proteccion.avisar_descartados(n, sel.s, sel.e, "Copilot")
   end
 
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, despues)
-  if source.winnr and vim.api.nvim_win_is_valid(source.winnr) then
-    vim.api.nvim_win_set_buf(source.winnr, buf)
-  end
-  if sel then
-    -- La selección sigue cubriendo el texto ya cambiado, para aceptar otra respuesta
-    sel.e = math.max(sel.s, sel.e + #despues - #antes)
-    local select = require("CopilotChat.select")
-    select.set(buf, source.winnr, sel.s, sel.e)
-    select.highlight(buf)
-  end
+  -- No se escribe de una vez: se revisa parte por parte en el archivo (config/ia_revision.lua).
+  -- Ctrl+y acepta un bloque, Ctrl+Enter todo, Esc nada. Se cierra el chat para ver el archivo.
+  local rango = sel and { sel.s, sel.e } or nil
+  require("CopilotChat").close()
+  vim.schedule(function()
+    if source.winnr and vim.api.nvim_win_is_valid(source.winnr) then
+      vim.api.nvim_win_set_buf(source.winnr, buf)
+    end
+    require("config.ia_revision").revisar({
+      buf = buf, win = source.winnr, antes = antes, despues = despues, rango = rango, origen = "Copilot",
+      al_terminar = function(final)
+        if sel then
+          -- La selección sigue cubriendo el texto que quedó, para aceptar otra respuesta
+          sel.e = math.max(sel.s, sel.e + #final - #antes)
+          local select = require("CopilotChat.select")
+          select.set(buf, source.winnr, sel.s, sel.e)
+          select.highlight(buf)
+        end
+      end,
+    })
+  end)
 end
 
 -- Pregunta libre (usa la selección visual si existe).
@@ -413,7 +434,21 @@ return {
       },
 
       -- Utilidades de texto
-      { "<leader>kz", chat_cmd("Summarize"), mode = { "n", "v" }, desc = "✍️ Resumir el texto" },
+      -- z, igual que <leader>az en CodeCompanion. Con texto seleccionado dentro del chat de
+      -- Copilot, el resumen se pide en ese mismo chat.
+      {
+        "<leader>kz",
+        function()
+          if vim.fn.mode():match("^[vV\22]") and vim.bo.filetype == "copilot-chat" then
+            local lineas = require("config.ia_resumir").seleccion()
+            vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+            return require("config.ia_resumir").en_chat_copilot(lineas)
+          end
+          chat_cmd("Resumir")()
+        end,
+        mode = { "n", "v" },
+        desc = "📝 Resumir y explicar en sencillo (selección, archivo o texto del chat)",
+      },
       -- g de «gramática»: la s es «enviar a Claude» en <leader>a
       { "<leader>kg", chat_cmd("Spelling"), mode = { "n", "v" }, desc = "✍️ Corregir ortografía y gramática" },
       { "<leader>kW", chat_cmd("Wording"), mode = { "n", "v" }, desc = "✍️ Mejorar la redacción" },
@@ -468,7 +503,8 @@ return {
         row = nil, -- nil: centrada
         col = nil, -- nil: centrada
         title = " Copilot Chat ",
-        footer = nil,
+        -- Sobre una respuesta con código, Ctrl+Enter o Ctrl+y la lleva al archivo para revisarla
+        footer = " Ctrl+Enter enviar · Ctrl+y llevar al archivo · ¿Dudas? /Ayuda · gh teclas ",
         zindex = 40, -- encima del código, debajo de avisos y menús
         blend = 0, -- Transparencia 0-100
       },
@@ -538,6 +574,12 @@ return {
         end,
       })
 
+      -- /Ayuda: preguntar cómo se usa la IA, con la misma guía que /ayuda de CodeCompanion
+      -- (prompts/comun.lua). Se agrega antes de setup, que crea los comandos de cada instrucción.
+      local ayuda = require("config.ia").comun().ayuda
+      if ayuda then
+        opts.prompts.Ayuda = { description = "❓ Preguntar cómo usar la IA (teclas, instrucciones, costos)", prompt = ayuda() }
+      end
       chat.setup(opts)
       -- Quitar de <leader>kp las instrucciones del complemento que repiten las propias (Fix ≈ FixCode, Docs ≈ Documentation)
       local cfg = require("CopilotChat.config")
