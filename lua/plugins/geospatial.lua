@@ -7,6 +7,17 @@ vim.filetype.add({
     kml = "xml",
     gpx = "xml",
     shp = "text", -- Shapefile (binario, pero útil para una vista básica)
+    -- .qml son dos formatos: estilo de capa de QGIS (XML) o interfaz de Qt (QML).
+    -- Se decide por el contenido: si empieza con «<» es XML. Archivo vacío: QML.
+    qml = function(_, buf)
+      for _, linea in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 20, false)) do
+        local texto = vim.trim(linea:gsub("^\239\187\191", "")) -- sin BOM
+        if texto ~= "" then
+          return texto:sub(1, 1) == "<" and "xml" or "qml"
+        end
+      end
+      return "qml"
+    end,
     env = "sh",
   },
   filename = {
