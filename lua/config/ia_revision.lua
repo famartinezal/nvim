@@ -48,7 +48,9 @@ end
 
 --- Muestra el cambio en el archivo y deja que lo aceptes o rechaces por bloques.
 --- `volver` es el atajo que reabre el chat, para seguir con el bloque siguiente.
----@param opts { buf: integer, win?: integer, antes: string[], despues: string[], rango?: integer[], origen: string, volver?: string, al_terminar?: fun(final: string[]) }
+--- Para las sugerencias (config/ia_sugerencias.lua): `banner` y `aviso` cambian la ayuda, `activar`
+--- cambia lo que hace Ctrl+Enter y `al_cerrar` reemplaza el aviso final.
+---@param opts { buf: integer, win?: integer, antes: string[], despues: string[], rango?: integer[], origen: string, volver?: string, al_terminar?: fun(final: string[]), banner?: fun(): string?, aviso?: string, activar?: fun(), al_cerrar?: fun(descartado: boolean, cambio: boolean) }
 function M.revisar(opts)
   local buf = opts.buf
   -- Con una revisión sin terminar, el archivo tiene escrito texto que aún no aceptas
@@ -73,10 +75,33 @@ function M.revisar(opts)
   enfocar(buf, opts.win)
   local antes = opts.antes
 
-  local function terminar()
+  -- Al cerrar la revisión, CodeCompanion borra sus teclas del archivo, y con ellas las tuyas (en R
+  -- y Quarto, Ctrl+Enter ejecuta código): se guardan y se devuelven
+  local mias = {}
+  vim.api.nvim_buf_call(buf, function()
+    for _, k in pairs(require("codecompanion.config").interactions.shared.keymaps) do
+      for modo, tecla in pairs(k.modes) do
+        local m = type(tecla) == "string" and vim.fn.maparg(tecla, modo, false, true) or {}
+        if m.buffer == 1 then mias[#mias + 1] = m end
+      end
+    end
+  end)
+  local function devolver_teclas()
+    if vim.api.nvim_buf_is_valid(buf) then
+      vim.api.nvim_buf_call(buf, function()
+        for _, m in ipairs(mias) do pcall(vim.fn.mapset, m) end
+      end)
+    end
+  end
+
+  local function terminar(descartado)
+    devolver_teclas()
     local final = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     if opts.al_terminar then
       pcall(opts.al_terminar, final)
+    end
+    if opts.al_cerrar then
+      return opts.al_cerrar(descartado == true, not vim.deep_equal(final, antes))
     end
     if vim.deep_equal(final, antes) then
       return avisar("Rechazaste todo: el texto quedó como estaba.", nil, { timeout = 4000 })
@@ -98,7 +123,7 @@ function M.revisar(opts)
     diff_id = math.random(10000000),
     inline = true,
     hunk_actions = true,
-    banner = require("codecompanion.interactions.inline.ui").build_diff_banner(),
+    banner = opts.banner and opts.banner() or require("codecompanion.interactions.inline.ui").build_diff_banner(),
     -- terminar() va después de que CodeCompanion cierre la revisión: al cerrarla reescribe
     -- el archivo, y eso invalidaba la marca de la selección que se pone al terminar
     keymaps = {
@@ -110,14 +135,31 @@ function M.revisar(opts)
       on_reject = function(d)
         d:remove_inline_marks()
         vim.api.nvim_buf_set_lines(buf, 0, -1, false, d.diff.from.lines)
-        vim.schedule(terminar)
+        vim.schedule(function() terminar(true) end)
       end,
       on_always_accept = function() end, -- no aplica: aquí no hay un chat que recuerde el permiso
     },
   })
   activas[buf] = diff_ui
+  if diff_ui and opts.activar then
+    vim.keymap.set("n", "<C-CR>", function()
+      if diff_ui:warn_if_edited() then
+        return
+      end
+      -- Se cierra como con Esc (conserva lo ya aceptado) y se abre la revisión con todas
+      diff_ui.keymaps.on_reject = function(d)
+        d:remove_inline_marks()
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, d.diff.from.lines)
+        vim.schedule(function()
+          devolver_teclas()
+          opts.activar()
+        end)
+      end
+      require("codecompanion.diff.keymaps").reject_change.callback(diff_ui)
+    end, { buffer = buf, nowait = true, desc = "Mostrar todas las sugerencias" })
+  end
   local n = diff_ui and diff_ui.hunks or 0
-  avisar(("Revisa el cambio de %s: %d bloque%s.\n%s"):format(opts.origen, n, n == 1 and "" or "s", AYUDA),
+  avisar(opts.aviso or ("Revisa el cambio de %s: %d bloque%s.\n%s"):format(opts.origen, n, n == 1 and "" or "s", AYUDA),
     nil, { timeout = 12000 })
   return diff_ui
 end

@@ -14,6 +14,7 @@ local M = {}
 
 M.por_parte = 200 -- líneas por petición
 M.a_la_vez = 3 -- peticiones simultáneas
+M.ancho = 80 -- columnas de un comentario, con su sangría: más largo, el linter de R avisa
 
 local trabajo -- el único en curso, o el que espera a que lo revises
 
@@ -246,12 +247,32 @@ end
 -- Juntar y revisar
 ----------------------------------------------------------------------------------------------
 
+--- Columnas que ocupa. No es strdisplaywidth(): esa suma la marca de línea partida de la ventana.
+local function columnas(s)
+  return vim.api.nvim_strwidth((s:gsub("\t", (" "):rep(vim.bo.tabstop))))
+end
+
+--- Reparte un texto en líneas de hasta `ancho` columnas, sin partir palabras.
+local function ajustar(texto, ancho)
+  local res, actual = {}, ""
+  for palabra in texto:gmatch("%S+") do
+    local junto = actual == "" and palabra or (actual .. " " .. palabra)
+    if actual ~= "" and columnas(junto) > ancho then
+      res[#res + 1], actual = actual, palabra
+    else
+      actual = junto
+    end
+  end
+  if actual ~= "" then res[#res + 1] = actual end
+  return res
+end
+
 --- Pone los comentarios sobre sus líneas. Devuelve las líneas nuevas y cuántos entraron.
 function M.insertar(buf, comentarios)
   local lineas = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local res, baja = formatos(buf, lineas)
   local dentro = textos_largos(buf)
-  local en = {}
+  local en, parrafo = {}, nil
   for _, c in ipairs(comentarios) do
     local n = c.n >= 1 and c.n <= #lineas and sitio(buf, lineas, res, baja, dentro, c.n)
     if n then
@@ -262,9 +283,20 @@ function M.insertar(buf, comentarios)
       if cola ~= "" then texto = vim.trim((texto:gsub(vim.pesc(cola), ""))) end
       -- Los títulos con «----» salen en el esquema de Positron y RStudio
       if c.titulo then texto = texto .. " ----" end
-      local l = lineas[n]:match("^%s*") .. f:gsub("%%s", function() return texto end)
-      if texto ~= "" and vim.trim(l) ~= vim.trim(lineas[n - 1] or "") and vim.trim(l) ~= vim.trim(lineas[n]) then
-        en[#en + 1] = { n = n, linea = l }
+      local sangria = lineas[n]:match("^%s*")
+      local function linea(t) return sangria .. f:gsub("%%s", function() return t end) end
+      local l = vim.trim(linea(texto))
+      if texto ~= "" and l ~= vim.trim(lineas[n - 1] or "") and l ~= vim.trim(lineas[n]) then
+        -- Las frases seguidas sobre una misma línea forman un párrafo; títulos y viñetas van aparte
+        local suelto = c.titulo or texto:match("^[-*•] ") or texto:match("^%d+[.)] ")
+        if parrafo and parrafo.n == n and parrafo.de == c.n and not suelto and not parrafo.titulo then
+          parrafo.texto = parrafo.texto .. " " .. texto
+        else
+          parrafo = { n = n, de = c.n, texto = texto, titulo = c.titulo }
+          en[#en + 1] = parrafo
+        end
+        local libre = math.max(40, M.ancho - columnas(linea("")))
+        parrafo.lineas = vim.tbl_map(linea, c.titulo and { texto } or ajustar(parrafo.texto, libre))
       end
     end
   end
@@ -272,7 +304,7 @@ function M.insertar(buf, comentarios)
     local por_linea, nuevas = {}, {}
     for _, x in ipairs(lista) do
       por_linea[x.n] = por_linea[x.n] or {}
-      table.insert(por_linea[x.n], x.linea)
+      vim.list_extend(por_linea[x.n], x.lineas)
     end
     for i, l in ipairs(lineas) do
       vim.list_extend(nuevas, por_linea[i] or {})

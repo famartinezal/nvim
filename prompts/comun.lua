@@ -49,6 +49,23 @@ return {
       .. " el porqué, no lo obvio. Conserva los nombres técnicos originales.",
     "No inventes funciones ni parámetros: usa solo los que existen en el lenguaje o la librería que ya usa el archivo.",
   }, "\n"),
+  -- Sugerencias que Neovim ubica en el archivo (config/ia_sugerencias.lua). Va en todos los chats.
+  cambios = table.concat({
+    "Cuando te pidan revisar, corregir o sugerir mejoras a un texto o código que el usuario ya tiene, escribe cada"
+      .. " sugerencia aparte: una frase con el motivo y, debajo, un bloque exactamente así:",
+    "````cambio",
+    "<<<<<<< ANTES",
+    "fragmento actual",
+    "=======",
+    "fragmento propuesto",
+    ">>>>>>> DESPUÉS",
+    "````",
+    "- ANTES se copia tal cual del original (tildes, signos y marcas de Markdown), sin números de línea ni «…». Debe"
+      .. " aparecer una sola vez: incluye la frase completa si hace falta, pero no párrafos que no cambian.",
+    "- Un cambio por bloque, sin que se superpongan. Para agregar algo, repite en DESPUÉS el fragmento de ANTES más lo"
+      .. " nuevo. Para quitarlo, deja DESPUÉS vacío.",
+    "- Si piden un texto o código nuevo, o reescribirlo completo, responde normalmente, sin este formato.",
+  }, "\n"),
   -- Comentar por partes: <leader>aC (config/ia_comentar.lua). La IA no devuelve código.
   comentar_partes = table.concat({
     "Eres un científico de datos que documenta código para que cualquiera lo entienda y aprenda de él. Recibes una parte de un archivo con sus líneas numeradas"
@@ -63,8 +80,9 @@ return {
     "- Donde empieza una etapa, di primero su propósito en una frase: así se entiende el archivo leyendo solo los comentarios.",
     "- Rigor científico y técnico con palabras que entienda cualquier persona: conserva el nombre técnico y explícalo"
       .. " en pocas palabras la primera vez.",
-    "- Frases cortas, con tildes; máximo unos 100 caracteres por línea. Si hace falta más, repite el número en otra línea.",
-    "- Usa «==» solo donde empieza una etapa clara del archivo y no hay ya un título.",
+    "- Una o dos frases cortas por comentario, completas, con tildes y punto final. Cada comentario en una sola línea de"
+      .. " tu respuesta: el editor lo reparte en renglones de 80 columnas.",
+    "- Usa «==» solo donde empieza una etapa clara del archivo y no hay ya un título; máximo 60 caracteres, sin punto final.",
     "- El número es el de la primera línea de la instrucción que comentas, nunca el de una línea vacía.",
     "- No repitas lo que ya explican los comentarios existentes. Si la parte ya está bien comentada, no respondas nada.",
     "- No inventes: si algo no se deduce del código, no lo afirmes. No escribas el signo de comentario (#, --, //).",

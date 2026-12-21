@@ -449,6 +449,8 @@ return {
                   .. " límites del método e incertidumbre, y no presentes correlación como causalidad.",
                 "Separa lo comprobado, lo inferido y lo recomendado cuando aplique. No inventes funciones,"
                   .. " parámetros, referencias ni resultados; si no estás seguro, dilo.",
+                "",
+                ia.comun().cambios,
               }, "\n")
             end,
           },
@@ -487,6 +489,10 @@ return {
             -- Detener la respuesta pasa de q a Ctrl+c.
             close = { modes = { n = "q", i = "<C-c>" } },
             stop = { modes = { n = "<C-c>" } },
+            -- } y { avanzan por párrafos, como en cualquier archivo. De fábrica cambiaban de chat y,
+            -- con uno solo abierto, parecían dañadas (2026-12-21).
+            next_chat = { modes = { n = "g}" } },
+            previous_chat = { modes = { n = "g{" } },
             guia_ia = {
               modes = { n = "gh" }, description = "Guía rápida de la IA",
               callback = function() ia.ayuda() end,
