@@ -30,7 +30,7 @@ return {
         "shfmt", -- Shell script formatter
         "shellcheck", -- Linter para scripts bash
         -- "bibtex-tidy", -- BibTeX formatter (commented - enable if needed)
-        -- "sqlfluff", -- SQL formatter and linter (commented - enable if needed)
+        "sql-formatter", -- SQL: PostgreSQL/PostGIS y DuckDB (ver formatting.lua)
 
         -- Geospatial/Data workflows
         "taplo", -- TOML LSP (pyproject.toml, config files)

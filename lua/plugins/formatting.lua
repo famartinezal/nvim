@@ -5,6 +5,14 @@ return {
   "stevearc/conform.nvim",
   event = { "BufReadPre", "BufNewFile" },
   cmd = { "ConformInfo" },
+  keys = {
+    { "<leader>cF", function()
+      if vim.tbl_contains({ "quarto", "rmd" }, vim.bo.filetype) then
+        return require("config.formato_bloques").formatear()
+      end
+      require("conform").format({ formatters = { "injected" }, timeout_ms = 3000 })
+    end, mode = { "n", "x" }, desc = "Dar formato a los bloques de código (Quarto, Markdown)" },
+  },
   -- Nota: <leader>qx (formatear un bloque de Quarto con otter) se gestiona en quarto.lua
   opts = {
     -- LazyVim ya formatea al guardar; aquí solo se fijan el tiempo y el respaldo
@@ -67,17 +75,38 @@ return {
       tex = { "latexindent" },
 
       -- Formatos de datos científicos
-      csv = { "prettierd", stop_after_first = true },
-      tsv = { "prettierd", stop_after_first = true },
+      -- Son datos: no se formatean (prettierd tampoco sabe leerlos)
+      csv = { lsp_format = "never" },
+      tsv = { lsp_format = "never" },
 
       -- Quarto no se formatea: prettierd lo excluye en su condición (abajo)
 
       -- Configuraciones y deployment
-      dockerfile = { "prettierd", stop_after_first = true },
-      sql = { "prettierd", stop_after_first = true },
+      -- SQL de PostgreSQL/PostGIS y DuckDB. Antes era prettierd, que no sabe leer SQL y se quedaba
+      -- colgado (2026-12-21). Dialecto: lo deduce, o «-- dialecto: duckdb» en las primeras líneas.
+      sql = { "sql_local", lsp_format = "never", timeout_ms = 10000 },
     },
 
     formatters = {
+      -- sql-formatter (de Mason) con los ajustes de scripts/formatear_sql.mjs
+      sql_local = {
+        command = "node",
+        args = function()
+          return {
+            vim.fs.joinpath(vim.fn.stdpath("config"), "scripts", "formatear_sql.mjs"),
+            vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "packages", "sql-formatter", "node_modules", "sql-formatter"),
+            "$FILENAME",
+          }
+        end,
+        stdin = true,
+        condition = function(_, ctx)
+          -- Un volcado de más de 1 MB no es código para formatear
+          return vim.fn.getfsize(ctx.filename) < 1024 * 1024
+            and vim.fn.executable("node") == 1
+            and vim.fn.isdirectory(vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "packages", "sql-formatter")) == 1
+        end,
+      },
+
       prettierd = {
         options = { ext_parsers = {} },
         timeout = 15000,
