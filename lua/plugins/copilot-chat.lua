@@ -204,11 +204,14 @@ end
 -- - Con selección: el bloque se aplica solo dentro de ella; lo que cambie fuera, o en
 --   otro archivo, se ignora.
 -- - Sin selección: se aplica si la respuesta indica sus líneas; si no (código nuevo), se
---   inserta debajo de la línea donde estaba el cursor en el archivo (2026-12-13).
+--   inserta debajo de la línea donde estaba el cursor en el archivo (2026-12-13), también
+--   con revisión (2026-12-21; antes quedaba escrito sin preguntar).
+-- Fuera de una respuesta, Ctrl+y toma el último código de la IA (al terminar de responder, el
+-- cursor queda en tu mensaje vacío y la tecla no hacía nada).
 -- En modo visual dentro del chat, Ctrl+y inserta lo seleccionado de la misma forma.
 
--- Inserta líneas debajo del cursor de la ventana de origen del chat. Si no hay un archivo
--- donde escribir (el tablero de inicio, una ventana especial), las copia al registro.
+-- Revisa la inserción de esas líneas debajo del cursor de la ventana de origen del chat. Si no
+-- hay un archivo donde escribir (el tablero de inicio, una ventana especial), las copia.
 local function insertar_en_origen(lineas, source)
   while #lineas > 0 and not lineas[#lineas]:find("%S") do
     table.remove(lineas)
@@ -224,21 +227,48 @@ local function insertar_en_origen(lineas, source)
     return
   end
   local fila = vim.api.nvim_win_get_cursor(win)[1]
-  vim.api.nvim_buf_set_lines(buf, fila, fila, false, lineas)
-  -- El cursor queda en la última línea insertada: otro Ctrl+y agrega el código a continuación
-  vim.api.nvim_win_set_cursor(win, { fila + #lineas, 0 })
-  local nombre = vim.fs.basename(vim.api.nvim_buf_get_name(buf))
-  vim.notify(
-    ("Insertadas %d líneas en %s, debajo de la línea %d (para deshacer: u en el archivo)."):format(#lineas, nombre ~= "" and nombre or "el archivo", fila),
-    vim.log.levels.INFO,
-    { title = "Copilot" }
-  )
+  require("CopilotChat").close()
+  vim.schedule(function()
+    require("config.ia_revision").insertar({
+      buf = buf, win = win, fila = fila, lineas = lineas, origen = "Copilot", volver = "<leader>kq",
+    })
+  end)
+end
+
+local function tiene_codigo(mensaje)
+  local ROLE = require("CopilotChat.constants").ROLE
+  return mensaje and mensaje.role == ROLE.ASSISTANT and mensaje.section and #(mensaje.section.blocks or {}) > 0
+end
+
+-- Último bloque de código que escribió la IA en el chat.
+local function ultimo_bloque(chat)
+  local mensajes = chat:get_messages()
+  for i = #mensajes, 1, -1 do
+    if tiene_codigo(mensajes[i]) then
+      local bloques = mensajes[i].section.blocks
+      return bloques[#bloques]
+    end
+  end
+end
+
+-- ¿El cursor está en tu mensaje y no has escrito nada? Las líneas «> …» son contexto fijo.
+local function mensaje_vacio(chat)
+  local ROLE = require("CopilotChat.constants").ROLE
+  local mensaje = chat:get_message(nil, true)
+  if not (mensaje and mensaje.role == ROLE.USER) then
+    return false
+  end
+  for _, l in ipairs(vim.split(mensaje.content or "", "\n", { plain = true })) do
+    if l:find("%S") and not l:match("^> ") then
+      return false
+    end
+  end
+  return true
 end
 
 local function bloque_bajo_cursor(chat)
-  local ROLE = require("CopilotChat.constants").ROLE
   local mensaje = chat:get_message(nil, true)
-  if not (mensaje and mensaje.role == ROLE.ASSISTANT and mensaje.section and #(mensaje.section.blocks or {}) > 0) then
+  if not tiene_codigo(mensaje) then
     return nil
   end
   local fila = vim.api.nvim_win_get_cursor(chat.winnr)[1]
@@ -253,9 +283,9 @@ end
 
 local function aceptar_con_cuidado(source)
   local chat = require("CopilotChat").chat
-  local block = chat and chat:visible() and bloque_bajo_cursor(chat)
+  local block = chat and chat:visible() and (bloque_bajo_cursor(chat) or ultimo_bloque(chat))
   if not block then
-    return
+    return vim.notify("La IA aún no ha escrito ningún bloque de código en este chat.", vim.log.levels.WARN, { title = "Copilot" })
   end
   local proteccion = require("config.ia_proteccion")
   local h = vim.deepcopy(block.header)
@@ -287,10 +317,17 @@ local function aceptar_con_cuidado(source)
         return ignorar(("la respuesta es para otro archivo (%s)"):format(vim.fs.basename(h.filename)))
       end
       local texto = type(block.content) == "table" and table.concat(block.content, "\n") or tostring(block.content or "")
-      return insertar_en_origen(vim.split(texto, "\n", { plain = true }), source)
+      local nuevas = vim.split(texto, "\n", { plain = true })
+      -- Si es una versión de código que ya está en el archivo (p. ej. con comentarios), va en su sitio
+      local s, e = require("config.ia_revision").lineas_que_reescribe(buf, nuevas)
+      if not s then
+        return insertar_en_origen(nuevas, source)
+      end
+      h.start_line, h.end_line = s, e
+    else
+      -- Sin líneas indicadas: el bloque reemplaza exactamente la selección
+      h.start_line, h.end_line = sel.s, sel.e
     end
-    -- Sin líneas indicadas: el bloque reemplaza exactamente la selección
-    h.start_line, h.end_line = sel.s, sel.e
   end
 
   local antes = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
@@ -310,7 +347,7 @@ local function aceptar_con_cuidado(source)
       vim.api.nvim_win_set_buf(source.winnr, buf)
     end
     require("config.ia_revision").revisar({
-      buf = buf, win = source.winnr, antes = antes, despues = despues, rango = rango, origen = "Copilot",
+      buf = buf, win = source.winnr, antes = antes, despues = despues, rango = rango, origen = "Copilot", volver = "<leader>kq",
       al_terminar = function(final)
         if sel then
           -- La selección sigue cubriendo el texto que quedó, para aceptar otra respuesta
@@ -504,7 +541,7 @@ return {
         col = nil, -- nil: centrada
         title = " Copilot Chat ",
         -- Sobre una respuesta con código, Ctrl+Enter o Ctrl+y la lleva al archivo para revisarla
-        footer = " Ctrl+Enter enviar · Ctrl+y llevar al archivo · ¿Dudas? /Ayuda · gh teclas ",
+        footer = " Ctrl+Enter enviar · Ctrl+y revisar el código en el archivo · gh teclas ",
         zindex = 40, -- encima del código, debajo de avisos y menús
         blend = 0, -- Transparencia 0-100
       },
@@ -531,8 +568,10 @@ return {
           insert = "<C-CR>",
           callback = function(source)
             local chat = require("CopilotChat").chat
-            if chat and chat:visible() and bloque_bajo_cursor(chat) then
-              return aceptar_con_cuidado(source)
+            if chat and chat:visible() and vim.fn.mode() == "n" then
+              if bloque_bajo_cursor(chat) or (mensaje_vacio(chat) and ultimo_bloque(chat)) then
+                return aceptar_con_cuidado(source)
+              end
             end
             return require("CopilotChat.config.mappings").submit_prompt.callback(source)
           end,

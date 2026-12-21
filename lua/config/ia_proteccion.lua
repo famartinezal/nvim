@@ -177,7 +177,7 @@ function M.codecompanion()
         if not ok or not chat then
           return
         end
-        local enviar = require("codecompanion.interactions.chat.keymaps").send.callback
+        local enviar = require("config.ia_aplicar").enviar_o_aplicar
         local bufs = chat.prompt and chat.prompt.get_bufnrs and chat.prompt:get_bufnrs() or { chat.bufnr }
         for _, b in ipairs(bufs) do
           if vim.api.nvim_buf_is_valid(b) then

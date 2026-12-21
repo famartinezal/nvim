@@ -21,7 +21,7 @@ local ia = require("config.ia")
 local descripciones = {
   ["interactions.chat.keymaps"] = {
     options = "Opciones y atajos", completion = "Menú de autocompletado",
-    send = "Enviar el mensaje", regenerate = "Repetir la última respuesta",
+    send = "Enviar (o revisar el código)", regenerate = "Repetir la última respuesta",
     close = "Cerrar el chat", stop = "Detener la respuesta",
     clear = "Borrar todo el chat", codeblock = "Insertar bloque de código",
     yank_code = "Copiar el último código", sync_all = "Contexto en vivo (sí/no)",
@@ -363,11 +363,34 @@ return {
       adapters = {
         http = {
           anthropic = function()
-            local lista_modelos = require("codecompanion.adapters.http.anthropic").schema.model.choices
+            local fabrica = require("codecompanion.adapters.http.anthropic")
+            local lista_modelos = fabrica.schema.model.choices
             -- ia_gasto lee el consumo de cada respuesta para mostrar lo gastado y lo que queda
             return require("config.ia_gasto").vigilar(require("codecompanion.adapters").extend("anthropic", {
               env = { api_key = function() return ia.leer_clave() end },
+              -- Los modelos nuevos firman su razonamiento con la conversación exacta. Pedir /ayuda (u otra
+              -- instrucción, /rules o herramientas) a mitad del chat cambia el system prompt y Anthropic
+              -- respondía «Error 400: Invalid signature in thinking block». Con drop_block descarta ese
+              -- razonamiento viejo y contesta; los mensajes del chat se conservan.
+              headers = { ["anthropic-beta"] = "thinking-binding-controls-2026-08-01" },
+              handlers = {
+                form_parameters = function(self, params, messages)
+                  params = fabrica.handlers.form_parameters(self, params, messages)
+                  local modelo = tostring(params.model or "")
+                  if modelo:find("^claude%-%a+%-5%-5") or modelo:find("^claude%-fable%-5%-[12]") then
+                    params.thinking = params.thinking or { type = "adaptive" } -- igual que omitirlo
+                    if params.thinking.type == "adaptive" then
+                      params.thinking.block_binding = { prefix_mismatch_behavior = "drop_block" }
+                    end
+                  end
+                  return params
+                end,
+              },
               schema = {
+                -- Largo máximo de cada respuesta. De fábrica son 4096 tokens mientras no carga la lista de
+                -- modelos: al pedir «comenta este archivo» el código llegaba cortado (2026-12-21). Es un
+                -- tope, no un gasto: se paga solo lo que la IA escribe.
+                max_tokens = { default = 32000 },
                 model = {
                   default = ia.modelo,
                   -- La lista de modelos se pide en segundo plano: codecompanion esperaba
@@ -419,7 +442,29 @@ return {
           keymaps = {
             -- Una sola orden para enviar en todos los complementos de IA: Ctrl+Enter
             -- (en modo normal e insertar). Enter hace una nueva línea, como en cualquier texto.
-            send = { modes = { n = "<C-CR>", i = "<C-CR>" } },
+            -- Sobre un bloque de código de la IA, lo lleva al archivo para revisarlo, como Ctrl+y.
+            send = {
+              modes = { n = "<C-CR>", i = "<C-CR>" },
+              callback = function(chat) require("config.ia_aplicar").enviar_o_aplicar(chat) end,
+            },
+            -- Código de la respuesta al archivo, con revisión (config/ia_aplicar.lua)
+            revisar_codigo = {
+              modes = { n = "<C-y>" }, description = "Código al archivo (lo revisas)",
+              callback = function() require("config.ia_aplicar").aplicar(false) end,
+            },
+            revisar_codigo_debajo = {
+              modes = { n = "gP" }, description = "Código debajo del cursor",
+              callback = function() require("config.ia_aplicar").aplicar(true) end,
+            },
+            -- Ocultas en el menú `?`: gp repite Ctrl+y, y ese menú falla con teclas del modo visual
+            revisar_codigo_gp = {
+              modes = { n = "gp" }, hide = true, description = "Código al archivo (igual que Ctrl+y)",
+              callback = function() require("config.ia_aplicar").aplicar(false) end,
+            },
+            revisar_seleccionado = {
+              modes = { x = "<C-y>" }, hide = true, description = "Llevar lo seleccionado al archivo (lo revisas)",
+              callback = function() require("config.ia_aplicar").aplicar_seleccionado() end,
+            },
             -- Cerrar, igual en todos los chats: Esc (sale de escribir) y luego q.
             -- Detener la respuesta pasa de q a Ctrl+c.
             close = { modes = { n = "q", i = "<C-c>" } },
@@ -477,7 +522,7 @@ return {
         chat = {
           -- Al final de cada respuesta: tokens, su costo, lo gastado en el mes y lo que queda
           token_count = function(tokens, adapter) return require("config.ia_gasto").texto_tokens(tokens, adapter) end,
-          intro_message = "Ctrl+Enter envía · gp lleva el código al archivo · ? atajos · ¿Dudas? /ayuda y tu pregunta",
+          intro_message = "Ctrl+Enter envía · Ctrl+y revisa el código en tu archivo · ? atajos · ¿Dudas? /ayuda",
           -- Flotante, centrada y con bordes redondeados (antes, dividida abajo)
           window = { layout = "float", width = 0.85, height = 0.85, border = "rounded" },
           title = { text = { buffer = function(m) return m.title or "Chat con IA" end } },
