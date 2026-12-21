@@ -13,7 +13,7 @@
 local M = {}
 
 M.archivo_clave = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion", "anthropic_key")
-M.modelo = "claude-sonnet-5-5"
+M.modelo = "claude-sonnet-5-6"
 -- El modelo elegido con <leader>am se recuerda entre sesiones
 M.archivo_modelo = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion", "modelo")
 do
@@ -26,10 +26,12 @@ do
     end
   end
 end
--- Modelos que se muestran mientras llega la lista completa de Anthropic
+-- Modelos que se muestran mientras llega la lista completa de Anthropic: los vigentes en
+-- diciembre de 2026 (https://platform.claude.com/docs/en/models/overview). Por millón de
+-- tokens, entrada / salida: Sonnet 2 / 10 US$ · Opus 4 / 20 · Haiku 0,10 / 0,50
 M.modelos_basicos = {
-  ["claude-sonnet-5-5"] = { formatted_name = "Claude Sonnet 5.5" },
-  ["claude-opus-5-5"] = { formatted_name = "Claude Opus 5.5" },
+  ["claude-sonnet-5-6"] = { formatted_name = "Claude Sonnet 5.6" },
+  ["claude-opus-5-6"] = { formatted_name = "Claude Opus 5.6" },
   ["claude-haiku-5-5"] = { formatted_name = "Claude Haiku 5.5" },
   -- El más capaz, pero 4 veces el precio de Sonnet (8 / 40 US$ por millón de tokens)
   ["claude-fable-5-2"] = { formatted_name = "Claude Fable 5.2" },

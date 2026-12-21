@@ -17,6 +17,8 @@ M.archivo = vim.fs.joinpath(vim.fn.stdpath("data"), "codecompanion", "gasto.json
 -- Fuente: https://platform.claude.com/docs/en/about-claude/pricing (consultada el 2026-12-18).
 local precios = {
   ["claude-fable-5-2"] = { 8, 10, 16, 0.20, 40 },
+  ["claude-opus-5-6"] = { 4, 5, 8, 0.20, 20 }, -- los 5.6 se agregaron el 2026-12-21
+  ["claude-sonnet-5-6"] = { 2, 2.50, 4, 0.10, 10 },
   ["claude-opus-5-5"] = { 4, 5, 8, 0.20, 20 },
   ["claude-sonnet-5-5"] = { 2, 2.50, 4, 0.10, 10 },
   ["claude-haiku-5-5"] = { 0.10, 0.125, 0.20, 0.01, 0.50 },

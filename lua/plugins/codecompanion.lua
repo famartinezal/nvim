@@ -377,7 +377,8 @@ return {
                 form_parameters = function(self, params, messages)
                   params = fabrica.handlers.form_parameters(self, params, messages)
                   local modelo = tostring(params.model or "")
-                  if modelo:find("^claude%-%a+%-5%-5") or modelo:find("^claude%-fable%-5%-[12]") then
+                  -- Opus, Sonnet y Haiku desde 5.5 (en los 5.6 el error sale siempre), y Fable 5.1 y 5.2
+                  if modelo:find("^claude%-%a+%-5%-[5-9]") or modelo:find("^claude%-fable%-5%-[12]") then
                     params.thinking = params.thinking or { type = "adaptive" } -- igual que omitirlo
                     if params.thinking.type == "adaptive" then
                       params.thinking.block_binding = { prefix_mismatch_behavior = "drop_block" }
