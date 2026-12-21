@@ -15,6 +15,8 @@
 --   gP          lo inserta siempre debajo del cursor (ignora la selección enviada).
 -- Desde el archivo, sin abrir el chat:
 --   <leader>ay  trae aquí el último bloque del chat (en visual, reemplaza lo seleccionado).
+-- Si el destino es Markdown o Quarto, va la respuesta completa, con texto y marcas ```, o solo el
+-- bloque del cursor (config/ia_texto.lua).
 -- Las teclas del chat se asignan en plugins/codecompanion.lua, así salen también en su menú `?`.
 --
 -- Ayudas visuales: encima del código que se llevaría Ctrl+y se lee qué va a pasar, y el
@@ -86,11 +88,12 @@ end
 
 --- Recorre el chat: sus bloques de código (```…```), cada uno con el mensaje al que pertenece
 --- y si es de la IA, y el último mensaje. Los encabezados son los de `roles`
---- (plugins/codecompanion.lua): «## Yo» y «## IA (…)».
+--- (plugins/codecompanion.lua): «## Yo» y «## IA (…)». Al final devuelve todos los mensajes.
 local function leer_chat(buf)
   local lineas = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local res, abierto, de = {}, nil, {}
   local mensaje = { num = 0, ia = false, ini = 0 }
+  local mensajes = {}
   -- Respuesta cortada: el bloque quedó sin su ``` final. Llega hasta el mensaje siguiente o el
   -- final del chat, sin su última línea, que suele estar a medias.
   local function cerrar_cortado(hasta)
@@ -109,7 +112,14 @@ local function leer_chat(buf)
     local cerca, resto = l:match("^%s*(`+)(.*)$")
     if cerca and #cerca >= 3 and not resto:find("`", 1, true) then
       if not abierto then
-        abierto = { ini = i, n = #cerca, ia = mensaje.ia, mensaje = mensaje.num }
+        abierto = { ini = i, n = #cerca, ia = mensaje.ia, mensaje = mensaje.num, anidados = 0,
+          lang = vim.trim(resto), sangria = l:match("^%s*") }
+        abierto.doc = require("config.ia_texto").es_documento(abierto)
+      elseif abierto.doc and #cerca >= abierto.n and vim.trim(resto) ~= "" then
+        -- Un ```r dentro de un ```markdown: su cierre no es el del bloque de afuera
+        abierto.anidados = abierto.anidados + 1
+      elseif abierto.anidados > 0 and #cerca >= abierto.n then
+        abierto.anidados = abierto.anidados - 1
       elseif #cerca >= abierto.n and vim.trim(resto) == "" then
         abierto.fin = i
         abierto.lineas = vim.list_slice(lineas, abierto.ini + 1, i - 1)
@@ -118,13 +128,17 @@ local function leer_chat(buf)
       end
     elseif not abierto and (l:match("^## Yo%s*$") or l:match("^## IA %(")) then
       mensaje = { num = mensaje.num + 1, ia = l:match("^## IA") ~= nil, ini = i }
+      mensajes[#mensajes + 1] = mensaje
     end
     de[i] = mensaje.num
   end
   if abierto and abierto.ia then
     cerrar_cortado(#lineas)
   end
-  return res, mensaje, lineas, de
+  for i, m in ipairs(mensajes) do
+    m.fin = mensajes[i + 1] and mensajes[i + 1].ini - 1 or #lineas
+  end
+  return res, mensaje, lineas, de, mensajes
 end
 
 --- Bloque que se llevaría Ctrl+y: el del cursor; si no hay, el más cercano hacia arriba de
@@ -155,6 +169,38 @@ local function elegir_bloque(buf, fila)
     end
   end
   return ultimo, false
+end
+
+--- Lo que se llevaría a una nota Markdown o Quarto: el bloque del cursor o, si no está en uno, la
+--- respuesta completa donde está (desde tu mensaje, la anterior). Sin `fila`, la última.
+local function elegir_texto(buf, fila, destino_buf)
+  local todos, _, lineas, _, mensajes = leer_chat(buf)
+  local respuesta
+  for _, m in ipairs(mensajes) do
+    if m.ia and (not fila or m.ini <= fila or not respuesta) then
+      respuesta = m
+    end
+  end
+  if not respuesta then
+    return nil
+  end
+  local r = { lineas = lineas, ini = respuesta.ini + 1, fin = respuesta.fin }
+  -- El razonamiento de la IA no es parte de la respuesta
+  local razona
+  for i = r.ini, r.fin do
+    if lineas[i] == "### Reasoning" then
+      razona = true
+    elseif razona and lineas[i] == "### Response" then
+      r.ini, razona = i + 1, false
+    end
+  end
+  if razona then
+    return nil
+  end
+  r.bloques = vim.tbl_filter(function(b) return b.mensaje == respuesta.num and b.ini >= r.ini end, todos)
+  r.solo = fila and vim.iter(todos):find(function(b) return fila >= b.ini and fila <= b.fin end) or nil
+  while r.ini < r.fin and not lineas[r.ini]:find("%S") do r.ini = r.ini + 1 end
+  return require("config.ia_texto").pieza(r, destino_buf)
 end
 
 --- ¿Tu mensaje está sin escribir? El contexto que agrega el chat («> Context:») no cuenta.
@@ -224,6 +270,39 @@ local function destino(forzar_insertar, b)
   return nil
 end
 
+-- La pista se recalcula cada vez que mueves el cursor: si nada cambió, se reutiliza el resultado
+local guardado = {}
+
+--- Pieza y destino cuando el archivo es Markdown o Quarto. nil, nil, false si no lo es.
+local function para_nota(chat_buf, fila, forzar)
+  local sel_buf, s, e = rango_guardado()
+  if forzar then
+    sel_buf, s, e = nil, nil, nil
+  end
+  local base = destino(true)
+  local buf = sel_buf or (base and base.buf)
+  if not (buf and require("config.ia_texto").es_texto(buf)) then
+    return nil, nil, false
+  end
+  local win = base and base.buf == buf and base.win or nil
+  local cursor = base and base.buf == buf and base.fila or vim.api.nvim_buf_line_count(buf)
+  local clave = table.concat({ chat_buf, vim.api.nvim_buf_get_changedtick(chat_buf), fila, tostring(forzar), buf,
+    vim.api.nvim_buf_get_changedtick(buf), s or 0, e or 0, cursor }, ":")
+  if guardado.clave == clave then
+    return guardado.pieza, guardado.d, true
+  end
+  local p = elegir_texto(chat_buf, fila, buf)
+  local d = p and require("config.ia_texto").destino(p, { buf = buf, fila = cursor, s = s, e = e, forzar = forzar })
+  if d then
+    d.buf, d.win = buf, win
+    d.texto = d.nuevo and ("pone el texto en %s"):format(nombre_de(buf))
+      or d.modo == "reemplazar" and ("actualiza las líneas %d–%d de %s"):format(d.s, d.e, nombre_de(buf))
+      or ("pone el %s después de la línea %d de %s"):format(d.que, d.fila, nombre_de(buf))
+  end
+  guardado = { clave = clave, pieza = p, d = d }
+  return p, d, true
+end
+
 local function ocultar_chat(chat_buf)
   local ok, chat = pcall(function() return require("codecompanion").buf_get_chat(chat_buf) end)
   if ok and chat and chat.ui and chat.ui.hide then
@@ -244,7 +323,7 @@ local function revisar_reemplazo(d, lineas)
   local total_antes = vim.api.nvim_buf_line_count(d.buf)
   require("config.ia_revision").reemplazar({
     buf = d.buf, win = d.win, s = d.s, e = d.e, lineas = lineas, origen = ORIGEN, volver = VOLVER,
-    al_terminar = not d.automatico and function(final)
+    al_terminar = not d.automatico and not d.nuevo and function(final)
       -- La selección pasa a cubrir el texto que quedó, para aplicar otra respuesta encima.
       -- Solo cambió lo de adentro, así que su final se corre lo mismo que el archivo.
       local fin = d.e + #final - total_antes
@@ -287,6 +366,18 @@ local function revisar(d, lineas)
   })
 end
 
+--- Igual que llevar(), con una pieza para Markdown o Quarto.
+local function llevar_a_nota(p, d)
+  if not p then
+    return avisar("La IA aún no ha respondido nada en este chat.", vim.log.levels.WARN)
+  end
+  if parar_si_cortado(p, d) then
+    return
+  end
+  ocultar_chat(vim.api.nvim_get_current_buf())
+  revisar(d, d.lineas)
+end
+
 --- Cierra el chat y abre en el archivo la revisión de ese bloque.
 local function llevar(b, forzar_insertar)
   local chat_buf = vim.api.nvim_get_current_buf()
@@ -304,6 +395,10 @@ end
 
 --- Desde el chat (Ctrl+y, gp, gP): lleva al archivo el bloque bajo el cursor, o el último.
 function M.aplicar(forzar_insertar)
+  local p, d, es_nota = para_nota(vim.api.nvim_get_current_buf(), vim.api.nvim_win_get_cursor(0)[1], forzar_insertar == true)
+  if es_nota then
+    return llevar_a_nota(p, d)
+  end
   local b = elegir_bloque(vim.api.nvim_get_current_buf(), vim.api.nvim_win_get_cursor(0)[1])
   if not b then
     return avisar("La IA aún no ha escrito ningún bloque de código en este chat.", vim.log.levels.WARN)
@@ -318,6 +413,19 @@ function M.aplicar_seleccionado()
   if s > e then s, e = e, s end
   local lineas = vim.api.nvim_buf_get_lines(0, s - 1, e, false)
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+  local base, texto = destino(true), require("config.ia_texto")
+  if base and texto.es_texto(base.buf) then
+    -- Líneas de un bloque de código del chat: en la nota necesitan sus marcas
+    local b = vim.iter((leer_chat(vim.api.nvim_get_current_buf()))):find(function(x) return s > x.ini and e < x.fin end)
+    local solo = b and { lineas = lineas, lang = b.lang, sangria = "", ini = s } or nil
+    local p = texto.pieza({ lineas = lineas, ini = 1, fin = #lineas, bloques = {}, solo = solo }, base.buf)
+    if not p then
+      return avisar("No seleccionaste texto.", vim.log.levels.WARN)
+    end
+    local d = texto.destino(p, { buf = base.buf, fila = base.fila, forzar = true })
+    d.buf, d.win = base.buf, base.win
+    return llevar_a_nota(p, d)
+  end
   llevar({ lineas = lineas }, true)
 end
 
@@ -327,6 +435,15 @@ end
 function M.enviar_o_aplicar(chat)
   local buf = vim.api.nvim_get_current_buf()
   if buf == chat.bufnr and vim.fn.mode() == "n" then
+    local fila = vim.api.nvim_win_get_cursor(0)[1]
+    local p, _, es_nota = para_nota(buf, fila, false)
+    if es_nota then
+      local _, dentro = elegir_bloque(buf, fila)
+      if p and (dentro or mensaje_vacio(buf)) then
+        return M.aplicar(false)
+      end
+      return require("codecompanion.interactions.chat.keymaps").send.callback(chat)
+    end
     local b, dentro = elegir_bloque(buf, vim.api.nvim_win_get_cursor(0)[1])
     if b and b.ia and (dentro or mensaje_vacio(buf)) then
       return M.aplicar(false)
@@ -341,6 +458,26 @@ function M.pegar_ultimo(visual)
   local ok, chat = pcall(function() return require("codecompanion").last_chat() end)
   if not (ok and chat and chat.bufnr and vim.api.nvim_buf_is_valid(chat.bufnr)) then
     return avisar("Aún no hay ningún chat con código. Abre uno con <leader>aq.", vim.log.levels.WARN)
+  end
+  local actual, texto = vim.api.nvim_get_current_buf(), require("config.ia_texto")
+  if texto.es_texto(actual) then
+    local p = elegir_texto(chat.bufnr, nil, actual)
+    if not p then
+      return avisar("En el último chat la IA aún no ha respondido.", vim.log.levels.WARN)
+    end
+    local s, e
+    if visual then
+      s, e = vim.fn.line("v"), vim.fn.line(".")
+      if s > e then s, e = e, s end
+      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+    end
+    local win = vim.api.nvim_get_current_win()
+    local d = texto.destino(p, { buf = actual, fila = vim.api.nvim_win_get_cursor(win)[1], s = s, e = e, reemplazar = visual })
+    d.buf, d.win = actual, win
+    if not parar_si_cortado(p, d) then
+      revisar(d, d.lineas)
+    end
+    return
   end
   local b = elegir_bloque(chat.bufnr, nil)
   if not b then
@@ -384,11 +521,15 @@ local function pista(buf)
   if win == -1 or vim.api.nvim_get_current_buf() ~= buf then
     return
   end
-  local b = elegir_bloque(buf, vim.api.nvim_win_get_cursor(win)[1])
+  local fila = vim.api.nvim_win_get_cursor(win)[1]
+  local b, d, es_nota = para_nota(buf, fila, false)
+  if not es_nota then
+    b = elegir_bloque(buf, fila)
+    d = b and destino(false, b)
+  end
   if not b then
     return
   end
-  local d = destino(false, b)
   local ancho = vim.api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff - 2
   local texto = b.cortado and not (d and d.automatico)
       and que_quepa(ancho, { "⚠ La respuesta se cortó: pide «repite el código completo»", "⚠ Código incompleto" })
@@ -399,7 +540,7 @@ local function pista(buf)
         "Ctrl+y → revisar en el archivo",
       })
       or que_quepa(ancho, { "Ctrl+y → abre antes un archivo · gy copiar", "gy copiar" })
-  vim.api.nvim_buf_set_extmark(buf, ns_pista, #b.lineas > 0 and b.ini or b.ini - 1, 0, {
+  vim.api.nvim_buf_set_extmark(buf, ns_pista, #b.lineas > 0 and (not es_nota or b.explicito) and b.ini or b.ini - 1, 0, {
     virt_lines = { { { " " .. texto .. " ", "DiagnosticVirtualTextHint" } } }, virt_lines_above = true,
   })
 end

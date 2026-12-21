@@ -159,8 +159,9 @@ end
 --- este archivo» la respuesta se insertaba debajo del cursor y todo quedaba duplicado (2026-12-21).
 --- Cuenta las líneas de código iguales, sin mirar comentarios, vacías ni las de solo signos.
 --- `cortado`: a la respuesta le falta el final; no se tocan las líneas a las que no llegó.
-function M.lineas_que_reescribe(buf, nuevas, cortado)
-  local viejas = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+--- `viejas`: solo estas líneas, en vez de todo el archivo (un bloque de Quarto, p. ej.).
+function M.lineas_que_reescribe(buf, nuevas, cortado, viejas)
+  viejas = viejas or vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local function cuenta(l)
     local t = vim.trim(l)
     return #t:gsub("[^%w]", "") >= 4 and not (t:match("^#") or t:match("^%-%-") or t:match("^//") or t:match("^%%"))

@@ -259,6 +259,21 @@ local function seleccion_al_chat()
   })
 end
 
+-- Comentar desde el menú de acciones: la selección, si la hay; si no, todo el archivo.
+local entrada_comentar = {
+  name = "📝 Comentar el código (selección o archivo)",
+  interaction = " ",
+  description = "Comentarios breves, rigurosos y en lenguaje sencillo; no cambia el código y los revisas uno por uno",
+  type = "static",
+  opts = { stop_context_insertion = true },
+  callback = function(ctx)
+    local sel = ctx and ctx.is_visual
+    vim.schedule(function()
+      require("config.ia_comentar").comentar(sel and ctx.start_line or nil, sel and ctx.end_line or nil)
+    end)
+  end,
+}
+
 -- Entrada «Opciones del chat» para el menú de acciones (<leader>ap). Va después de la ayuda.
 local function entrada_opciones()
   local items = {}
@@ -314,6 +329,7 @@ return {
   cmd = { "CodeCompanion", "CodeCompanionChat", "CodeCompanionActions" },
   init = function()
     ia.comandos() -- :IAClave, :IAEstado, :IAAyuda, disponibles desde el arranque
+    require("config.ia_comentar").comandos() -- :IAComentar: comentar archivos largos por partes
     require("config.ia_gasto").comandos() -- :IASaldo: lo gastado y lo que queda
     ia.avisos() -- «La IA está trabajando…» y qué teclas usar al revisar cambios
     require("config.ia_aplicar").setup() -- gp / gP en el chat y <leader>ay: código al archivo
@@ -332,7 +348,8 @@ return {
     resumir("v"),
     resumir("n"),
     instruccion("<leader>af", "corregir", "🧩 Corregir errores de la selección (cambios revisables)"),
-    instruccion("<leader>aC", "comentar", "🧩 Comentar la selección: explica el porqué (revisable)"),
+    con_ia("<leader>aC", "IAComentar", "🧩 Comentar la selección: explica el porqué (revisable)", "v"),
+    con_ia("<leader>aC", "IAComentar", "🧩 Comentar el archivo, aunque sea largo (revisable)", "n"),
     instruccion("<leader>aD", "documentar", "🧩 Documentar funciones: roxygen2, docstrings (revisable)"),
     instruccion("<leader>ar", "revisar", "🧩 Revisar la selección"),
     instruccion("<leader>ar", "revisar", "🧩 Revisar el archivo", "n"),
@@ -353,7 +370,7 @@ return {
     -- /ayuda en el chat: se ve al elegirlo y funciona también escrito completo
     require("config.ia_ayuda").setup()
     -- Menú de acciones (<leader>ap) en español, con la ayuda y las opciones del chat de primeras
-    require("config.ia_paleta").preparar({ entrada_ayuda, entrada_opciones() })
+    require("config.ia_paleta").preparar({ entrada_ayuda, entrada_comentar, entrada_opciones() })
     ia.ajustar_ui()
     ia.traducir_titulos()
   end,

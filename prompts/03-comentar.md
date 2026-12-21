@@ -4,6 +4,8 @@ interaction: inline
 description: "Agrega comentarios breves en español a la selección (el porqué de cada paso); no cambia el código"
 opts:
   alias: comentar
+  # Fuera del menú: la reemplaza <leader>aC (lua/config/ia_comentar.lua), que no reescribe el código
+  enabled: false
   auto_submit: true
   modes:
     - v
