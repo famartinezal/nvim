@@ -16,7 +16,6 @@ This document tests hover functionality in Quarto files with embedded code chunk
 # Position cursor on 'numpy', 'pandas', 'len', 'print' and press K
 import numpy as np
 import pandas as pd
-
 data = [1, 2, 3, 4, 5]
 arr = np.array(data)  # hover on 'np' or 'array'
 print(f"Array length: {len(arr)}")  # hover on 'len' or 'print'
@@ -66,3 +65,5 @@ Plot.plot({  // hover on 'Plot'
 - If LSP is working, should show comprehensive documentation
 - If LSP fails, should show fallback documentation
 - Quarto files should use otter.nvim for embedded languages
+
+  Hola

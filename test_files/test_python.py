@@ -27,8 +27,11 @@ def test_function():
     return str(length)  # hover on 'str'
 
 
+# OJO: Es una prueba para ver si funciona el hover en palabras como 'for', 'in', 'range', 'random', 'print', etc.
+##
 ## Agregar todo para hacer después
-## TODO
+# PENDIENTE: Esta es una prueba para ver si funciona el hover en palabras como 'for', 'in', 'range', 'random', 'print', etc.
+##
 
 for i in range(5):  # hover on 'range'
     random_number = random.randint(1, 10)  # hover on 'random'
