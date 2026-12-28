@@ -44,6 +44,9 @@ return {
 
       -- Configuración mínima para evitar conflictos
       vim.g.vimtex_disable_version_warning = 1
+      -- En los .Rnw el resaltado lo hace el analizador rnoweb de Treesitter, y VimTeX
+      -- avisaba de eso cada vez que se abría uno.
+      vim.g.vimtex_log_ignore = { "Syntax highlighting is controlled by Treesitter" }
       vim.g.vimtex_complete_enabled = 0
       vim.g.vimtex_imaps_enabled = 0
 
