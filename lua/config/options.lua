@@ -53,7 +53,7 @@ vim.o.foldlevelstart = 99
 
 -- Sin archivos de respaldo ni avisos de recarga
 vim.opt.backup = false
-vim.opt.writebackup = false
+vim.opt.writebackup = true
 
 -- Silenciar confirmaciones de archivo
 vim.opt.shortmess:append("F")  -- No mostrar info de archivo al editar

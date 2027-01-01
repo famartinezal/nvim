@@ -4,7 +4,7 @@ local archivo = vim.fn.stdpath("state") .. "/sumatra-nvim-server.txt"
 
 local function publicar()
   local servidor = vim.v.servername
-  if not servidor or servidor == "" then
+  if not servidor or servidor == "" or #vim.api.nvim_list_uis() == 0 then
     return
   end
 

@@ -41,12 +41,15 @@ function SaveFile()
   end
   local filename = vim.fn.expand("%:t") -- Get only the filename
   local success, err = pcall(function()
-    vim.cmd("silent! write") -- Try to save the file without showing the default message
+    vim.cmd("silent write") -- Try to save the file without showing the default message
   end)
-  if success then
-    vim.notify(filename .. " Saved!") -- Show only the custom message if successful
-  else
+  if not success then
     vim.notify("Error: " .. err, vim.log.levels.ERROR) -- Show the error message if it fails
+  elseif vim.bo.modified then
+    -- Si se rechaza la confirmación de escritura, `write` termina sin error y sin guardar
+    vim.notify(filename .. " NO se guardó", vim.log.levels.ERROR)
+  else
+    vim.notify(filename .. " Saved!") -- Show only the custom message if successful
   end
 end
 
